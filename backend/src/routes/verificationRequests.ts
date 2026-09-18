@@ -405,13 +405,24 @@ router.patch('/:id', isAdmin, async (req: Request, res: Response) => {
     await Scholarship.markVerified(updated.scholarship_id, session.userId);
   }
 
-  // The in-app inbox already shows the answer as unread; the email brings the
-  // student back to it. Only on the first resolution, so a corrected verdict
-  // does not mail them twice.
-  if (status === 'resolved' && before.status !== 'resolved' && updated.submitted_by_email) {
+  // Email the student the result — verdict and the reviewer's explanation — as
+  // well as marking it unread in the inbox. Only on the first resolution, so
+  // a corrected verdict does not mail them twice.
+  if (
+    status === 'resolved' &&
+    before.status !== 'resolved' &&
+    updated.submitted_by_email &&
+    isVerdict(updated.verdict)
+  ) {
     background(
       'verdict email',
-      sendVerdictEmail(updated.submitted_by_email, updated.submitted_by_name ?? 'there', updated.submitted_title)
+      sendVerdictEmail(updated.submitted_by_email, {
+        name: updated.submitted_by_name ?? 'there',
+        requestTitle: updated.submitted_title,
+        verdict: updated.verdict,
+        response: updated.admin_response,
+        reviewerName: updated.reviewed_by_name
+      })
     );
   }
 

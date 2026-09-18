@@ -173,35 +173,60 @@ const deliver = async (to: string, subject: string, html: string, label: string)
 const escapeHtml = (value: string): string =>
   value.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
+type EmailVerdict = 'legitimate' | 'scam' | 'outdated' | 'unverifiable';
+
+/** Same wording as the verify page (frontend/messages, verify.*), so email and inbox agree. */
+const VERDICT_EMAIL: Record<EmailVerdict, { en: string; km: string; color: string; background: string }> = {
+  legitimate: { en: 'Looks legitimate', km: 'មើលទៅពិតប្រាកដ', color: '#047857', background: '#ECFDF5' },
+  scam: { en: 'Scam — do not apply', km: 'ក្លែងក្លាយ — កុំដាក់ពាក្យ', color: '#BE123C', background: '#FFF1F2' },
+  outdated: { en: 'Out of date', km: 'ហួសសម័យ', color: '#92400E', background: '#FFFBEB' },
+  unverifiable: { en: 'Could not verify', km: 'មិនអាចផ្ទៀងផ្ទាត់បាន', color: '#334155', background: '#F1F5F9' }
+};
+
+export interface VerdictEmailInput {
+  name: string;
+  requestTitle: string;
+  verdict: EmailVerdict;
+  /** The reviewer's explanation to the student, if they wrote one. */
+  response: string | null;
+  reviewerName: string | null;
+}
+
 /**
- * Tells a student their verification request has been answered.
- *
- * Deliberately says only *that* there is an answer, not what it is: a verdict
- * like "scam" sitting in an inbox without the reviewer's explanation beside it
- * is easy to misread or forward out of context. The in-app inbox holds the
- * full answer. Bilingual because accounts do not record a language.
+ * The result email: the verdict and the reviewer's own explanation, together,
+ * so the verdict is never read without the reason for it. Bilingual because
+ * accounts do not record a language. Everything the student or reviewer typed
+ * is escaped — this HTML is sent to a real inbox.
  */
-export const sendVerdictEmail = async (to: string, name: string, requestTitle: string): Promise<void> => {
-  if (process.env.NODE_ENV === 'test') return;
+export const buildVerdictEmail = (input: VerdictEmailInput): { subject: string; html: string } => {
+  const verdict = VERDICT_EMAIL[input.verdict];
   const inboxLink = `${process.env.FRONTEND_URL}/verify`;
+  const response = input.response?.trim()
+    ? `<p style="margin: 12px 0 0; color: #1F2937; text-align: left; white-space: pre-line;">${escapeHtml(input.response.trim())}</p>`
+    : '';
+  const reviewer = input.reviewerName
+    ? `<p style="margin: 12px 0 0; font-size: 12px; color: #6B7280; text-align: left;">Checked by ${escapeHtml(input.reviewerName)} · បានពិនិត្យដោយ ${escapeHtml(input.reviewerName)}</p>`
+    : '';
 
-  if (!process.env.BREVO_API_KEY && !process.env.MAILERSEND_API_KEY) {
-    console.log(`📧 [DEV] Verdict email for ${to}: "${requestTitle}" has an answer → ${inboxLink}`);
-    return;
-  }
-
-  const subject = 'Your scholarship check has an answer · ការត្រួតពិនិត្យអាហារូបករណ៍របស់អ្នកមានចម្លើយហើយ';
-  const title = escapeHtml(requestTitle);
+  const subject = `Result: ${verdict.en} · លទ្ធផល៖ ${verdict.km}`;
 
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; text-align: center;">
-      <h2>Hi ${escapeHtml(name)},</h2>
-      <p>Our team has finished checking what you sent us:</p>
-      <p style="font-weight: bold; background: #F3F4F6; padding: 12px; border-radius: 8px;">${title}</p>
-      <p>សួស្តី! ក្រុមការងាររបស់យើងបានពិនិត្យរួចរាល់នូវអ្វីដែលអ្នកបានផ្ញើមក។</p>
+      <h2>Hi ${escapeHtml(input.name)},</h2>
+      <p>Our team has finished checking what you sent us:<br/>
+         ក្រុមការងាររបស់យើងបានពិនិត្យរួចរាល់នូវអ្វីដែលអ្នកបានផ្ញើមក៖</p>
+      <p style="font-weight: bold; background: #F3F4F6; padding: 12px; border-radius: 8px;">${escapeHtml(input.requestTitle)}</p>
+
+      <div style="background: ${verdict.background}; border: 1px solid ${verdict.color}; border-radius: 12px; padding: 16px 20px; margin: 24px 0;">
+        <p style="margin: 0; font-size: 20px; font-weight: bold; color: ${verdict.color}; text-align: left;">${verdict.en}</p>
+        <p style="margin: 4px 0 0; font-size: 16px; font-weight: bold; color: ${verdict.color}; text-align: left;">${verdict.km}</p>
+        ${response}
+        ${reviewer}
+      </div>
+
       <div style="margin: 30px 0;">
         <a href="${inboxLink}" style="display:inline-block; padding:14px 28px; background-color:#4F46E5; color:#ffffff; text-decoration:none; border-radius:8px; font-weight:bold; font-size:16px;">
-          See the answer · មើលចម្លើយ
+          View in Domner · មើលនៅក្នុង Domner
         </a>
       </div>
       <p style="font-size: 12px; color: #999;">
@@ -210,6 +235,19 @@ export const sendVerdictEmail = async (to: string, name: string, requestTitle: s
       </p>
     </div>
   `;
+
+  return { subject, html };
+};
+
+/** Emails a student the result of their verification request. */
+export const sendVerdictEmail = async (to: string, input: VerdictEmailInput): Promise<void> => {
+  if (process.env.NODE_ENV === 'test') return;
+  const { subject, html } = buildVerdictEmail(input);
+
+  if (!process.env.BREVO_API_KEY && !process.env.MAILERSEND_API_KEY) {
+    console.log(`📧 [DEV] Verdict email for ${to} — ${subject}${input.response ? ` — "${input.response}"` : ''}`);
+    return;
+  }
 
   await deliver(to, subject, html, 'Verdict email');
 };

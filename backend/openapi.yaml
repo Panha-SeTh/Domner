@@ -783,7 +783,9 @@ paths:
       description: |
         Setting `status` to `resolved` requires a `verdict`, stamps the reviewer
         and time, and marks the answer unread so it surfaces in the student's
-        inbox. `reviewing` claims a request without answering it yet.
+        inbox. The first resolution also emails the student the result — the
+        verdict and `response` — in English and Khmer. `reviewing` claims a
+        request without answering it yet.
       requestBody:
         required: true
         content:
