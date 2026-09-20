@@ -155,7 +155,7 @@ const UNI_MAP: Record<string, UniversityItem> = {
     name: "Paragon International University",
     shortName: "Paragon.U",
     location: "Phnom Penh",
-    image: "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=600&auto=format&fit=crop&q=80",
+    image: "https://images.unsplash.com/photo-1562774053-701939374585?w=600&auto=format&fit=crop&q=80",
     websiteUrl: "https://paragoniu.edu.kh",
   },
   AUPP: {
