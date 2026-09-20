@@ -8,6 +8,9 @@ async function main() {
         user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
         amount DECIMAL(10, 2) NOT NULL,
         status VARCHAR(20) DEFAULT 'PENDING',
+        payment_method VARCHAR(20) DEFAULT 'ABA',
+        provider_tran_id VARCHAR(100),
+        receipt_key VARCHAR(255),
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
@@ -15,6 +18,14 @@ async function main() {
     
     await pool.query(`
       ALTER TABLE users ADD COLUMN IF NOT EXISTS premium_until TIMESTAMP;
+    `);
+
+    // Ensure new columns exist for manual payments
+    await pool.query(`
+      ALTER TABLE transactions 
+      ADD COLUMN IF NOT EXISTS payment_method VARCHAR(20) DEFAULT 'ABA',
+      ADD COLUMN IF NOT EXISTS provider_tran_id VARCHAR(100),
+      ADD COLUMN IF NOT EXISTS receipt_key VARCHAR(255);
     `);
 
     console.log("✅ Database updated successfully.");

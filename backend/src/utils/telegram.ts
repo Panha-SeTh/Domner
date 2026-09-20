@@ -86,6 +86,7 @@ export const notifyTeamWithPhoto = async (text: string, photoBuffer: Buffer, fil
 
     const res = await fetch(`https://api.telegram.org/bot${TOKEN()}/sendPhoto`, {
       method: 'POST',
+      headers: form.getHeaders(),
       body: form as any,
     });
 
