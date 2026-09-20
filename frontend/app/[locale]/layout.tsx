@@ -107,9 +107,6 @@ export async function generateMetadata({
         'max-snippet': -1,
       },
     },
-    icons: {
-      icon: '/favicon.ico',
-    },
   };
 }
 
@@ -155,7 +152,7 @@ export default async function LocaleLayout({
         name: 'Domner',
         alternateName: ['domner.app', 'ដំណើរ'],
         url: 'https://domner.app',
-        logo: 'https://domner.app/favicon.ico',
+        logo: 'https://domner.app/icon.png',
       },
     ],
   };
