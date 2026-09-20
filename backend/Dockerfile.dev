@@ -5,7 +5,7 @@ COPY package*.json ./
 # NOTE: do NOT add --omit=optional here. esbuild (pulled in by tsx) ships its
 # platform binary as an optionalDependency; omitting it makes the container
 # fail at startup with "@esbuild/linux-x64 could not be found".
-RUN npm install
+RUN npm install && npm install --os=linux --libc=musl --cpu=x64 sharp
 COPY . .
 RUN mkdir -p /app/uploads/campaigns && chown -R node:node /app/uploads
 USER node

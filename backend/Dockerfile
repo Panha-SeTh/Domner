@@ -5,9 +5,9 @@ RUN apk update && apk upgrade --no-cache libssl3 libcrypto3
 
 WORKDIR /app
 
-# Install dependencies (retaining optional dependencies for tsx/esbuild platform binary)
+# Install dependencies (retaining optional dependencies for tsx/esbuild platform binary and sharp)
 COPY package*.json ./
-RUN npm ci
+RUN npm ci && npm install --os=linux --libc=musl --cpu=x64 sharp
 
 # Copy application source code
 COPY . .
