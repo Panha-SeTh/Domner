@@ -4,8 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "start": "tsx src/server.ts",
-    "dev": "tsx watch src/server.ts",
+    "start": "tsx create-db.ts && tsx src/server.ts",
+    "dev": "tsx create-db.ts && tsx watch src/server.ts",
     "seed": "tsx src/seeds/seed.ts",
     "seed:preview": "tsx src/seeds/preview.ts",
     "test": "tsx --test --test-concurrency=1 src/tests/*.test.ts",
