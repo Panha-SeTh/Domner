@@ -152,4 +152,43 @@ describe('Security', () => {
       );
     });
   });
+
+  /**
+   * A source-level check rather than a behavioural one, deliberately.
+   *
+   * Whether a generator is cryptographically secure cannot be observed from its
+   * output without a statistical test, and a statistical test of six digits
+   * would be slow and flaky. What can be checked exactly is that the insecure
+   * generator is not reachable from the code that mints secrets — which is the
+   * actual regression: `Math.random` sat in the resend-verification path while
+   * registration and the Google path both used `crypto.randomInt`, so an
+   * attacker able to trigger resends could recover the PRNG state and predict
+   * the next code.
+   */
+  describe('Secret generation', () => {
+    it('never mints verification codes or tokens with Math.random', async () => {
+      const fs = await import('node:fs/promises');
+      const path = await import('node:path');
+
+      const sensitive = ['routes/auth.ts', 'models/EmailVerification.ts', 'utils/email.ts'];
+      const offenders: string[] = [];
+
+      for (const file of sensitive) {
+        const full = path.join(__dirname, '..', file);
+        const source = await fs.readFile(full, 'utf8');
+        source.split('\n').forEach((line, i) => {
+          // Ignore the comment that explains why Math.random is not used here.
+          if (/Math\.random/.test(line) && !/^\s*(\/\/|\*)/.test(line)) {
+            offenders.push(`${file}:${i + 1}`);
+          }
+        });
+      }
+
+      assert.deepEqual(
+        offenders,
+        [],
+        'use crypto.randomInt / crypto.randomUUID for anything a user must not be able to predict'
+      );
+    });
+  });
 });

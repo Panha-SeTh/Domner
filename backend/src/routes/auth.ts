@@ -205,7 +205,12 @@ router.post('/resend-verification', authLimiter, async (req: Request, res: Respo
       return res.status(400).json({ error: 'Email is already verified.' });
     }
 
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    // crypto.randomInt, not Math.random, which is what this used to be.
+    // Math.random is a fast PRNG, not a secure one: its internal state can be
+    // recovered from a handful of outputs, and this endpoint hands an attacker
+    // as many outputs as they care to request. Registration and the Google path
+    // already generated codes this way; this one had been missed.
+    const code = crypto.randomInt(100000, 999999).toString();
     await EmailVerification.create(user.id, code);
     await sendVerificationEmail(user.email, code);
 
