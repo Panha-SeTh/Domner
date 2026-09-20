@@ -8,6 +8,12 @@
  * changing both until the last `pool.query` is gone, at which point the raw
  * statements can be dropped in favour of drizzle-kit migrations.
  *
+ * `drizzle-kit` is deliberately NOT installed until that day comes. It was a
+ * dependency for a while without a config file, a script or a single call, and
+ * its own dependency tree was the only thing failing the CI security audit —
+ * an unused tool cannot be worth a permanently red build. Bring it back with
+ * `npm i -D drizzle-kit` when the first real migration is written.
+ *
  * Properties are named exactly like their columns — `source_url`, not
  * `sourceUrl`. That is not Drizzle's usual convention, and it is deliberate:
  * every route, test, OpenAPI definition and frontend type in this project
