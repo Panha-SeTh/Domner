@@ -323,7 +323,7 @@ export interface ApiVerificationAttachment {
 }
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(public status: number, message: string, public data?: any) {
     super(message);
     this.name = "ApiError";
   }
@@ -503,7 +503,7 @@ export const submitVerificationRequest = async ({ images, ...fields }: SubmitVer
     body: form,
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(res.status, data.error || `Request failed (${res.status})`);
+  if (!res.ok) throw new ApiError(res.status, data.error || `Request failed (${res.status})`, data);
   return data as SubmitResult;
 };
 
@@ -684,15 +684,15 @@ export async function uploadCampaignMedia(file: File): Promise<UploadMediaRespon
     let errorMsg = "Failed to upload file";
     if (res.status === 413) {
       errorMsg = "File exceeds the 150MB limit. Please upload a file smaller than 150MB or use a YouTube / TikTok video link.";
-    } else {
-      try {
-        const err = await res.json();
-        if (err.error) errorMsg = err.error;
-      } catch {
-        // ignore
-      }
     }
-    throw new Error(errorMsg);
+    let errData;
+    try {
+      errData = await res.json();
+      if (errData.error) errorMsg = errData.error;
+    } catch {
+      // ignore
+    }
+    throw new ApiError(res.status, errorMsg, errData);
   }
 
   return await res.json();
@@ -714,3 +714,85 @@ export interface InquiryResponse {
 
 export const submitInquiry = (input: InquiryInput) =>
   sendJson<InquiryResponse>("POST", "/inquiries", input);
+
+export interface GenerateAbaQrInput {
+  amount: number;
+  currency?: string;
+  items?: Array<{ name: string; quantity: number; price: number }>;
+}
+
+export interface GenerateAbaQrResponse {
+  success: boolean;
+  tran_id: string;
+  data: {
+    qrString: string;
+    qrImage: string;
+    abapay_deeplink: string;
+    app_store: string;
+    play_store: string;
+    amount: number;
+    currency: string;
+    status: {
+      code: string;
+      message: string;
+      trace_id: string;
+    }
+  };
+}
+
+export const generateAbaQr = (input: GenerateAbaQrInput) =>
+  sendJson<GenerateAbaQrResponse>("POST", "/payments/aba/generate-qr", input);
+
+export interface PaymentStatusResponse {
+  status: string;
+}
+
+export const checkPaymentStatus = (tranId: string) =>
+  get<PaymentStatusResponse>(`/payments/aba/status/${encodeURIComponent(tranId)}`);
+
+export interface SubmitManualPaymentInput {
+  amount: number;
+  providerTranId?: string;
+  receiptImage?: File;
+}
+
+export const submitManualPayment = async (input: SubmitManualPaymentInput) => {
+  const formData = new FormData();
+  formData.append("amount", String(input.amount));
+  if (input.providerTranId) formData.append("providerTranId", input.providerTranId);
+  if (input.receiptImage) formData.append("receiptImage", input.receiptImage);
+
+  const res = await fetch(`${API_BASE}/payments/manual`, {
+    method: "POST",
+    credentials: "include",
+    body: formData,
+  });
+
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.error || `HTTP error! status: ${res.status}`);
+  }
+
+  return res.json();
+};
+
+/* ------------------------------------------------------------------ */
+/* Admin: Manual Payments Management                                   */
+/* ------------------------------------------------------------------ */
+
+export interface ApiManualPayment {
+  tran_id: string;
+  user_id: number;
+  user_name: string;
+  user_email: string;
+  amount: string;
+  status: string;
+  provider_tran_id: string | null;
+  receipt_key: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export const fetchManualPayments = () => get<ApiManualPayment[]>("/payments/manual");
+export const approvePayment = (tranId: string) => sendJson("POST", `/payments/${tranId}/approve`, {});
+export const rejectPayment = (tranId: string) => sendJson("POST", `/payments/${tranId}/reject`, {});

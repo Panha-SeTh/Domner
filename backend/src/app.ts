@@ -143,6 +143,7 @@ app.use('/universities', universitiesRoutes);
 app.use('/saved', savedRoutes);
 app.use('/verification-requests', verificationRoutes);
 app.use('/inquiries', inquiryLimiter, inquiriesRoutes);
+app.use('/payments', require('./routes/payments').default);
 // Public uploads directory (campaign banners, media assets)
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 

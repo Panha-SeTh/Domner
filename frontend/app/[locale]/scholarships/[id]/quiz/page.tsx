@@ -26,12 +26,15 @@ import {
 } from "@/app/data/quiz";
 import { SCHOLARSHIPS_DATA } from "@/app/data/scholarships";
 import Footer from "@/app/components/Footer";
+import { useAuth } from "@/app/context/AuthContext";
 
 export default function ScholarshipQuizPage() {
   const t = useTranslations("quiz"); 
   const routeParams = useParams();
   const id = typeof routeParams?.id === "string" ? routeParams.id : "";
 
+  const { isPremium, loading: authLoading } = useAuth();
+  
   // Check if this is the Techo Digital Talent Scholarship 2026 (CADT)
   const isCadt = useMemo(() => isCadtTechoScholarship(id), [id]);
 
@@ -274,6 +277,43 @@ export default function ScholarshipQuizPage() {
     setIsSubjectOpen(false);
     setIsLevelOpen(false);
   };
+
+  if (authLoading) {
+    return <div className="min-h-screen grid place-items-center bg-powder"><div className="w-8 h-8 rounded-full border-4 border-sky-deep border-t-transparent animate-spin"></div></div>;
+  }
+
+  if (!isPremium) {
+    return (
+      <main className="min-h-screen bg-powder font-sans selection:bg-sitomo selection:text-sky-deep flex items-center justify-center p-6">
+        <div className="bg-white max-w-lg w-full rounded-3xl shadow-xl shadow-sky/5 p-10 text-center border border-sky/15 relative overflow-hidden">
+          <div className="absolute top-0 inset-x-0 h-2 bg-gradient-to-r from-sitomo via-sky-deep to-sitomo" />
+          <div className="w-20 h-20 bg-sky/10 rounded-full flex items-center justify-center mx-auto mb-6">
+            <Trophy className="w-10 h-10 text-sky-deep" />
+          </div>
+          <h1 className="text-3xl font-display font-black tracking-tight text-blue-ink mb-4">
+            Premium Feature
+          </h1>
+          <p className="text-gray-body leading-relaxed mb-8">
+            Interactive quizzes and mock exams are exclusively available to Premium members. Upgrade your account to unlock unlimited access to all quizzes and supercharge your exam preparation.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <Link
+              href={`/scholarships/${id}`}
+              className="px-6 py-3 rounded-full text-sm font-bold text-gray-body hover:bg-powder transition-colors"
+            >
+              Back to Scholarship
+            </Link>
+            <Link
+              href="/pricing"
+              className="px-6 py-3 rounded-full text-sm font-bold bg-sky-deep text-white shadow-lg shadow-sky/30 hover:bg-blue-ink transition-colors flex items-center justify-center gap-2"
+            >
+              Unlock Premium
+            </Link>
+          </div>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-powder text-blue-ink flex flex-col justify-between">

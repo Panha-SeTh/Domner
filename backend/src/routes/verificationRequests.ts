@@ -16,7 +16,7 @@ import { isAuthenticated } from '../middleware/auth';
 import { isAdmin } from '../middleware/admin';
 import { checkLink } from '../utils/linkCheck';
 import { verifyUrl } from '../utils/verifyPipeline';
-import { notifyNewRequest } from '../utils/telegram';
+import { notifyNewRequest, notifyVerificationAnswered } from '../utils/telegram';
 import { sendVerdictEmail } from '../utils/email';
 import { background } from '../utils/background';
 import { getStorage } from '../utils/storage';
@@ -144,6 +144,23 @@ const parsePageParams = (
  */
 router.post('/', isAuthenticated, verificationLimiter, acceptImages, async (req: Request, res: Response) => {
   const session = req.session as any;
+
+  // Freemium vs Premium Limits
+  const user = await User.findById(session.userId);
+  if (!user) return res.status(401).json({ error: 'Unauthorized' });
+
+  const isPremium = user.premium_until && new Date(user.premium_until) > new Date();
+  const recentCount = await VerificationRequest.countRecentByUser(session.userId, 7);
+  const limit = isPremium ? 100 : 5;
+
+  if (recentCount >= limit) {
+    return res.status(403).json({ 
+      error: `You have reached your limit of ${limit} checks per week. ${isPremium ? 'Please wait until next week.' : 'Upgrade to Premium to check up to 100 links per week!'}`,
+      limitReached: true,
+      isPremium
+    });
+  }
+
   const { url, title, note, scholarshipId } = req.body ?? {};
   const files = ((req as any).files as Express.Multer.File[] | undefined) ?? [];
 
@@ -244,7 +261,6 @@ router.post('/', isAuthenticated, verificationLimiter, acceptImages, async (req:
 
   // Alert the review team after responding: a Telegram outage must not fail
   // a student's submission.
-  const user = await User.findById(session.userId);
   background(
     'telegram alert',
     notifyNewRequest({
@@ -443,19 +459,25 @@ router.patch('/:id', isAdmin, async (req: Request, res: Response) => {
   if (
     status === 'resolved' &&
     before.status !== 'resolved' &&
-    updated.submitted_by_email &&
     isVerdict(updated.verdict)
   ) {
     background(
-      'verdict email',
-      sendVerdictEmail(updated.submitted_by_email, {
-        name: updated.submitted_by_name ?? 'there',
-        requestTitle: updated.submitted_title,
-        verdict: updated.verdict,
-        response: updated.admin_response,
-        reviewerName: updated.reviewed_by_name
-      })
+      'telegram answer notification',
+      notifyVerificationAnswered(String(id), updated.reviewed_by_name ?? 'Admin', updated.verdict, updated.submitted_by_name, updated.submitted_by_email)
     );
+
+    if (updated.submitted_by_email) {
+      background(
+        'verdict email',
+        sendVerdictEmail(updated.submitted_by_email, {
+          name: updated.submitted_by_name ?? 'there',
+          requestTitle: updated.submitted_title,
+          verdict: updated.verdict,
+          response: updated.admin_response,
+          reviewerName: updated.reviewed_by_name
+        })
+      );
+    }
   }
 
   const [withFiles] = await withAttachments([updated]);

@@ -52,11 +52,10 @@ const EmailVerification = {
 
   findByToken: async (token: string): Promise<number | null> => {
     const hashedToken = hashToken(token);
-    const res = await pool.query(
-      'SELECT user_id FROM email_verifications WHERE code = $1 AND expires_at > NOW()',
-      [hashedToken]
+    const res = await db.execute(
+      sql`SELECT user_id FROM email_verifications WHERE code = ${hashedToken} AND expires_at > NOW()`
     );
-    return res.rows.length > 0 ? res.rows[0].user_id : null;
+    return res.rows.length > 0 ? Number(res.rows[0].user_id) : null;
   },
 
   deleteByUserId: async (userId: number): Promise<void> => {

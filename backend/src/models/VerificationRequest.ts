@@ -142,6 +142,13 @@ const VerificationRequest = {
     return rows[0] as VerificationRequestWithUser | undefined;
   },
 
+  countRecentByUser: async (userId: number, days: number = 7): Promise<number> => {
+    const res = await db.execute(
+      sql`SELECT COUNT(*) as count FROM verification_requests WHERE user_id = ${userId} AND created_at >= NOW() - INTERVAL '${sql.raw(String(days))} days'`
+    );
+    return Number(res.rows[0].count);
+  },
+
   /** One student's own requests — their inbox. Newest first. */
   listForUser: async (userId: number): Promise<VerificationRequestWithUser[]> => {
     const rows = await withUser()

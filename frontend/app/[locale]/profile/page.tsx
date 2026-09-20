@@ -55,7 +55,7 @@ const validateUrl = (value: string, label = "URL"): string => {
 export default function ProfilePage() {
   const t = useTranslations("profile");
   const tCommon = useTranslations("common");
-  const { user, loading: authLoading, updateProfile, uploadAvatar, removeAvatar, changePassword } = useAuth();
+  const { user, loading: authLoading, isPremium, updateProfile, uploadAvatar, removeAvatar, changePassword } = useAuth();
 
   const [name, setName] = useState("");
   const [bio, setBio] = useState("");
@@ -270,6 +270,17 @@ export default function ProfilePage() {
                       </Badge>
                       {user.auth_provider === "google" && (
                         <Badge tone="outline">{t("signedInWithGoogle")}</Badge>
+                      )}
+                      
+                      {/* Premium / Freemium Tag */}
+                      {isPremium ? (
+                        <Badge tone="teal" className="!bg-sky-deep !text-white !border-transparent">
+                          Premium Account (Until {formatDate(user.premium_until!)})
+                        </Badge>
+                      ) : (
+                        <Badge tone="outline" className="!text-sky-deep !border-sky !bg-sitomo/10">
+                          Freemium Account
+                        </Badge>
                       )}
                     </div>
 

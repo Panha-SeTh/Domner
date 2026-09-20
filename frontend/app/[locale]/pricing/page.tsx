@@ -3,8 +3,14 @@
 import { useState } from "react";
 import { useLocale } from "next-intl";
 import { Link } from "@/src/i18n";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/app/context/AuthContext";
 import Footer from "@/app/components/Footer";
 import ContactModal from "@/app/components/ContactModal";
+import PaymentOptionsModal from "@/app/components/PaymentOptionsModal";
+import AbaQrModal from "@/app/components/AbaQrModal";
+import ManualPaymentModal from "@/app/components/ManualPaymentModal";
+import { generateAbaQr, type GenerateAbaQrResponse } from "@/app/lib/api";
 import {
   PREMIUM_DURATION_OPTIONS,
   PRICING_FAQS,
@@ -21,18 +27,65 @@ import {
   ArrowUpRight,
   ShieldCheck,
   HelpCircle,
+  Loader2,
 } from "lucide-react";
 
 export default function PricingPage() {
   const locale = useLocale();
   const isKm = locale === "km";
 
-  // Duration toggle: 1 Month, 3 Months, 6 Months (as requested)
   const [duration, setDuration] = useState<BillingDuration>("3m");
   const [contactOpen, setContactOpen] = useState(false);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
 
+  const [qrModalOpen, setQrModalOpen] = useState(false);
+  const [optionsModalOpen, setOptionsModalOpen] = useState(false);
+  const [manualModalOpen, setManualModalOpen] = useState(false);
+
+  const [qrData, setQrData] = useState<GenerateAbaQrResponse["data"] | null>(null);
+  const [tranId, setTranId] = useState<string | null>(null);
+  const [isGeneratingQr, setIsGeneratingQr] = useState(false);
+
+  const { user } = useAuth();
+  const router = useRouter();
+
   const activeOption = PREMIUM_DURATION_OPTIONS[duration];
+
+  const handleUpgradeClick = async () => {
+    if (!user) {
+      router.push(`/auth/signin?plan=premium&duration=${duration}`);
+      return;
+    }
+    setOptionsModalOpen(true);
+  };
+
+  const handleSelectAba = async () => {
+    setOptionsModalOpen(false);
+    try {
+      setIsGeneratingQr(true);
+      const amount = Number(activeOption.price.replace('$', ''));
+      const res = await generateAbaQr({ 
+        amount, 
+        items: [{ name: `Premium Subscription (${activeOption.periodLabel})`, quantity: 1, price: amount }] 
+      });
+      
+      if (res.success && res.data) {
+        setQrData(res.data);
+        setTranId(res.tran_id);
+        setQrModalOpen(true);
+      }
+    } catch (err) {
+      console.error("Failed to generate QR:", err);
+      alert("Failed to generate payment QR. Please try again.");
+    } finally {
+      setIsGeneratingQr(false);
+    }
+  };
+
+  const handleSelectManual = () => {
+    setOptionsModalOpen(false);
+    setManualModalOpen(true);
+  };
 
   const toggleFaq = (index: number) => {
     setOpenFaqIndex(openFaqIndex === index ? null : index);
@@ -302,13 +355,24 @@ export default function PricingPage() {
 
             {/* Bottom Button */}
             <div className="mt-8 pt-2">
-              <Link
-                href={`/auth/signin?plan=premium&duration=${duration}`}
-                className="w-full py-3 px-5 rounded-md text-sm font-extrabold bg-sky-deep hover:bg-sky-dark text-white shadow-sm hover:shadow-md transition-all duration-150 text-center flex items-center justify-center gap-1.5 active:scale-98 cursor-pointer"
+              <button
+                type="button"
+                onClick={handleUpgradeClick}
+                disabled={isGeneratingQr}
+                className="w-full py-3 px-5 rounded-md text-sm font-extrabold bg-sky-deep hover:bg-sky-dark text-white shadow-sm hover:shadow-md transition-all duration-150 text-center flex items-center justify-center gap-1.5 active:scale-98 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
               >
-                <span>Upgrade to Premium — {activeOption.price}</span>
-                <ArrowUpRight className="w-4 h-4" />
-              </Link>
+                {isGeneratingQr ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Processing...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Upgrade to Premium — {activeOption.price}</span>
+                    <ArrowUpRight className="w-4 h-4" />
+                  </>
+                )}
+              </button>
             </div>
           </div>
 
@@ -445,6 +509,29 @@ export default function PricingPage() {
         isOpen={contactOpen}
         onClose={() => setContactOpen(false)}
         initialMode="promote"
+      />
+
+      {/* ── Payment Options Modal ── */}
+      <PaymentOptionsModal
+        isOpen={optionsModalOpen}
+        onClose={() => setOptionsModalOpen(false)}
+        onSelectAba={handleSelectAba}
+        onSelectManual={handleSelectManual}
+      />
+
+      {/* ── Manual Payment Modal ── */}
+      <ManualPaymentModal
+        isOpen={manualModalOpen}
+        onClose={() => setManualModalOpen(false)}
+        amount={Number(activeOption.price.replace('$', ''))}
+      />
+
+      {/* ── ABA QR Modal ── */}
+      <AbaQrModal
+        isOpen={qrModalOpen}
+        onClose={() => setQrModalOpen(false)}
+        qrData={qrData}
+        tranId={tranId}
       />
     </div>
   );

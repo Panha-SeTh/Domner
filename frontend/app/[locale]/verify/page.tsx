@@ -326,7 +326,14 @@ export default function VerifyPage() {
       setScreenshots([]);
       await loadRequests();
     } catch (err) {
-      setError(err instanceof Error ? err.message : tCommon("error"));
+      if (err instanceof Error && (err as any).data?.limitReached) {
+        setError(
+          (err as any).data.error +
+          " <a href='/pricing' class='text-sky-deep font-bold underline hover:text-blue-ink ml-1'>Upgrade to Premium</a>"
+        );
+      } else {
+        setError(err instanceof Error ? err.message : tCommon("error"));
+      }
     } finally {
       setSubmitting(false);
     }
@@ -590,9 +597,11 @@ export default function VerifyPage() {
                 </div>
 
                 {error && (
-                  <div className="rounded-md bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-700 font-medium" role="alert">
-                    {error}
-                  </div>
+                  <div 
+                    className="rounded-md bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-700 font-medium" 
+                    role="alert"
+                    dangerouslySetInnerHTML={{ __html: error }}
+                  />
                 )}
 
                 <div className="flex flex-wrap items-center gap-3">

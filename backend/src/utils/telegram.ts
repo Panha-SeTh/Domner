@@ -14,6 +14,7 @@
  */
 
 import dotenv from 'dotenv';
+import FormData from 'form-data';
 
 const TOKEN = () => {
   if (!process.env.TELEGRAM_BOT_TOKEN) dotenv.config();
@@ -65,6 +66,37 @@ export const notifyTeam = async (text: string): Promise<boolean> => {
     return true;
   } catch (err) {
     console.error('Telegram notification error:', err instanceof Error ? err.message : err);
+    return false;
+  }
+};
+
+/**
+ * Sends a message along with a photo to the Telegram group.
+ */
+export const notifyTeamWithPhoto = async (text: string, photoBuffer: Buffer, filename: string): Promise<boolean> => {
+  if (!isTelegramConfigured()) return false;
+  if (process.env.NODE_ENV === 'test') return false;
+
+  try {
+    const form = new FormData();
+    form.append('chat_id', CHAT_ID());
+    form.append('caption', text);
+    form.append('parse_mode', 'MarkdownV2');
+    form.append('photo', photoBuffer, { filename });
+
+    const res = await fetch(`https://api.telegram.org/bot${TOKEN()}/sendPhoto`, {
+      method: 'POST',
+      body: form as any,
+    });
+
+    if (!res.ok) {
+      console.error('❌ Telegram photo notification failed:', res.status, await res.text().catch(() => ''));
+      return false;
+    }
+    console.log('✅ Telegram photo sent successfully');
+    return true;
+  } catch (err) {
+    console.error('Telegram photo error:', err instanceof Error ? err.message : err);
     return false;
   }
 };
@@ -162,4 +194,91 @@ export const notifyNewInquiry = async (inquiry: InquiryAlert): Promise<boolean> 
   return notifyTeam(lines.join('\n'));
 };
 
+export const notifyPaymentSuccess = async (data: { tranId: string, amount: string | number, currency: string, userId: number, userName: string, userEmail?: string, status: string }): Promise<boolean> => {
+  const text = 
+    `💰 *Payment Success*\n\n` +
+    `*User:* ${escape(data.userName)} \\(ID: ${escape(String(data.userId))}\\)\n` +
+    (data.userEmail ? `*Email:* ${escape(data.userEmail)}\n` : '') +
+    `*Amount:* ${escape(String(data.amount))} ${escape(data.currency)}\n` +
+    `*Status:* ${escape(data.status)}\n` +
+    `*Tran ID:* ${escape(data.tranId)}`;
+  return notifyTeam(text);
+};
 
+export const notifyPaymentRejected = async (data: { tranId: string, amount: string | number, currency: string, userId: number, userName: string, userEmail?: string, adminName: string }): Promise<boolean> => {
+  const text = 
+    `❌ *Payment Rejected*\n\n` +
+    `*User:* ${escape(data.userName)} \\(ID: ${escape(String(data.userId))}\\)\n` +
+    (data.userEmail ? `*Email:* ${escape(data.userEmail)}\n` : '') +
+    `*Amount:* ${escape(String(data.amount))} ${escape(data.currency)}\n` +
+    `*Tran ID:* ${escape(data.tranId)}\n` +
+    `*Rejected By:* ${escape(data.adminName)}`;
+  return notifyTeam(text);
+};
+
+export interface ManualPaymentAlert {
+  tranId: string;
+  providerTranId?: string;
+  amount: number;
+  currency: string;
+  userId?: number;
+  userName?: string;
+  userEmail?: string;
+}
+
+export const notifyManualPayment = async (payment: ManualPaymentAlert, photoBuffer?: Buffer, filename?: string): Promise<boolean> => {
+  const time = getCambodiaTimestamp();
+  
+  const lines = [
+    `🔔 *Manual Payment Pending Approval*`,
+    '',
+    `🆔 *Internal ID:* \`${escape(payment.tranId)}\``,
+    payment.providerTranId ? `🏦 *Bank Transaction ID:* \`${escape(payment.providerTranId)}\`` : '',
+    `💰 *Amount:* ${escape(String(payment.amount))} ${escape(payment.currency)}`,
+    payment.userId ? `👤 *User ID:* \\#${escape(String(payment.userId))}` : '',
+    payment.userName ? `📛 *User Name:* ${escape(payment.userName)}` : '',
+    payment.userEmail ? `📧 *Email:* ${escape(payment.userEmail)}` : '',
+    '',
+    `Please review the receipt and approve via the Admin portal\\.`,
+    `⏰ *Time:* ${escape(time)} \\(Cambodia\\)`
+  ].filter(Boolean);
+
+  const text = lines.join('\n');
+  if (photoBuffer && filename) {
+    return notifyTeamWithPhoto(text, photoBuffer, filename);
+  } else {
+    return notifyTeam(text);
+  }
+};
+
+export const notifyRoleChange = async (userId: number, userName: string, userEmail: string, newRole: string, adminName: string): Promise<boolean> => {
+  const text = 
+    `👤 *User Role Changed*\n\n` +
+    `*User ID:* ${escape(String(userId))}\n` +
+    `*Name:* ${escape(userName)}\n` +
+    `*Email:* ${escape(userEmail)}\n` +
+    `*New Role:* ${escape(newRole.toUpperCase())}\n` +
+    `*Changed By:* ${escape(adminName)}`;
+  return notifyTeam(text);
+};
+
+export const notifyPremiumUpgrade = async (userId: number, userName: string, userEmail: string, adminName: string): Promise<boolean> => {
+  const text = 
+    `⭐ *Premium Granted (Manual)*\n\n` +
+    `*User ID:* ${escape(String(userId))}\n` +
+    `*Name:* ${escape(userName)}\n` +
+    `*Email:* ${escape(userEmail)}\n` +
+    `*Granted By:* ${escape(adminName)}`;
+  return notifyTeam(text);
+};
+
+export const notifyVerificationAnswered = async (requestId: string, adminName: string, verdict: string, userName?: string, userEmail?: string): Promise<boolean> => {
+  const text = 
+    `✅ *Verification Request Answered*\n\n` +
+    `*Request ID:* ${escape(requestId)}\n` +
+    (userName ? `*Submitter:* ${escape(userName)}\n` : '') +
+    (userEmail ? `*Email:* ${escape(userEmail)}\n` : '') +
+    `*Answered By:* ${escape(adminName)}\n` +
+    `*Verdict:* ${escape(verdict)}`;
+  return notifyTeam(text);
+};

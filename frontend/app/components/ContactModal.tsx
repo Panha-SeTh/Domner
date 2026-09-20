@@ -13,6 +13,9 @@ import {
   MessageCircle,
   Sparkles,
 } from "lucide-react";
+import { submitInquiry } from "@/app/lib/api";
+import { usePathname } from "@/src/i18n";
+import { useAuth } from "@/app/context/AuthContext";
 
 export interface ContactModalProps {
   isOpen: boolean;
@@ -28,6 +31,8 @@ export default function ContactModal({
   const t = useTranslations("opportunities");
   const tFooter = useTranslations("footer");
   const lenis = useLenis();
+  const pathname = usePathname();
+  const { user } = useAuth();
 
   const [mode, setMode] = useState<"general" | "promote">(initialMode);
   const [inquiryOrg, setInquiryOrg] = useState("");
@@ -43,6 +48,8 @@ export default function ContactModal({
       setMode(initialMode);
       setInquirySubmitted(false);
       setInquiryContact("");
+      setInquiryOrg("");
+      setInquiryMsg("");
     }
   }
 
@@ -68,19 +75,32 @@ export default function ContactModal({
 
   if (!isOpen) return null;
 
-  const handleSendInquiry = (e: React.FormEvent) => {
+  const handleSendInquiry = async (e: React.FormEvent) => {
     e.preventDefault();
-    const subjectPrefix =
-      mode === "promote"
-        ? "Promote with Domner"
-        : "Contact Domner Inquiry";
-    const subject = `${subjectPrefix} — ${inquiryOrg}`;
-    const body = `${inquiryMsg}\n\n— Contact Info: ${inquiryContact}\n— From: ${inquiryOrg}`;
+    if (!user) {
+      window.location.href = `/auth/signin?next=${encodeURIComponent(pathname || "/")}`;
+      return;
+    }
+    
+    if (!inquiryOrg.trim() || !inquiryContact.trim() || !inquiryMsg.trim()) return;
 
-    window.location.href = `mailto:${PROMOTE_CONTACT.email}?subject=${encodeURIComponent(
-      subject
-    )}&body=${encodeURIComponent(body)}`;
-    setInquirySubmitted(true);
+    try {
+      await submitInquiry({
+        organization: inquiryOrg.trim(),
+        contact: inquiryContact.trim(),
+        message: inquiryMsg.trim(),
+        sourcePage: mode === "promote" ? "ContactModal-Promote" : "ContactModal-General",
+      });
+      setInquirySubmitted(true);
+    } catch (err: unknown) {
+      console.error("Failed to submit inquiry:", err);
+      // Fallback to mailto if API fails to avoid blocking the user
+      const subjectPrefix = mode === "promote" ? "Promote with Domner" : "Contact Domner Inquiry";
+      const subject = `${subjectPrefix} — ${inquiryOrg}`;
+      const body = `${inquiryMsg}\n\n— Contact Info: ${inquiryContact}\n— From: ${inquiryOrg}`;
+      window.location.href = `mailto:${PROMOTE_CONTACT.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      setInquirySubmitted(true);
+    }
   };
 
   return (
@@ -223,10 +243,10 @@ export default function ContactModal({
         {inquirySubmitted ? (
           <div className="p-4 rounded-lg bg-sitomo dark:bg-cyan-950/30 border border-sky/20 dark:border-cyan-800/30 text-center text-blue-ink dark:text-white text-xs font-medium">
             <p className="font-bold text-sm mb-1 text-sky-deep dark:text-sky-bright">
-              {t("emailAppOpened")}
+              {t("inquirySuccessTitle", { fallback: "Thank You" })}
             </p>
             <p className="text-gray-body dark:text-gray-300">
-              {t("emailMessageAddressed", { email: PROMOTE_CONTACT.email })}
+              {t("inquirySuccessDesc", { fallback: "We have received your inquiry directly on Telegram and will get back to you within 24 hours." })}
             </p>
             <button
               type="button"

@@ -254,3 +254,92 @@ export const sendVerdictEmail = async (to: string, input: VerdictEmailInput): Pr
 
   await deliver(to, subject, html, 'Verdict email');
 };
+
+export const sendPremiumWelcomeEmail = async (to: string, name: string): Promise<void> => {
+  if (process.env.NODE_ENV === 'test') return;
+  const subject = `Welcome to Domner Premium! · សូមស្វាគមន៍មកកាន់ Domner Premium!`;
+  
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; text-align: center;">
+      <h2>Hi ${escapeHtml(name)},</h2>
+      <p>Your account has been successfully upgraded to <strong>Domner Premium</strong>!<br/>
+         គណនីរបស់អ្នកត្រូវបានដំឡើងទៅ <strong>Domner Premium</strong> ដោយជោគជ័យ!</p>
+         
+      <div style="background: #F0F9FF; border: 1px solid #0EA5E9; border-radius: 12px; padding: 16px 20px; margin: 24px 0;">
+        <p style="margin: 0; font-size: 16px; font-weight: bold; color: #0369A1; text-align: left;">
+          You can now verify up to 100 links per week and access all premium quizzes.<br/><br/>
+          ឥឡូវនេះអ្នកអាចផ្ទៀងផ្ទាត់តំណភ្ជាប់រហូតដល់ ១០០ ក្នុងមួយសប្តាហ៍ និងប្រើប្រាស់សំណួរពិសេសៗទាំងអស់។
+        </p>
+      </div>
+
+      <div style="margin: 30px 0;">
+        <a href="${process.env.FRONTEND_URL}/profile" style="display:inline-block; padding:14px 28px; background-color:#4F46E5; color:#ffffff; text-decoration:none; border-radius:8px; font-weight:bold; font-size:16px;">
+          View Profile · មើលប្រវត្តិរូប
+        </a>
+      </div>
+    </div>
+  `;
+
+  if (!process.env.BREVO_API_KEY && !process.env.MAILERSEND_API_KEY) {
+    console.log(`📧 [DEV] Premium Welcome email for ${to}`);
+    return;
+  }
+
+  await deliver(to, subject, html, 'Premium Welcome email');
+};
+
+export const sendRoleChangeEmail = async (to: string, name: string, newRole: string): Promise<void> => {
+  if (process.env.NODE_ENV === 'test') return;
+  const subject = `Your role has been updated · តួនាទីរបស់អ្នកត្រូវបានធ្វើបច្ចុប្បន្នភាព`;
+  
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; text-align: center;">
+      <h2>Hi ${escapeHtml(name)},</h2>
+      <p>An administrator has changed your account role.<br/>
+         អ្នកគ្រប់គ្រងបានផ្លាស់ប្តូរតួនាទីគណនីរបស់អ្នក។</p>
+         
+      <div style="background: #F3F4F6; border-radius: 12px; padding: 16px 20px; margin: 24px 0;">
+        <p style="margin: 0; font-size: 18px; font-weight: bold; color: #1F2937; text-align: center;">
+          New Role / តួនាទីថ្មី៖ ${escapeHtml(newRole.toUpperCase())}
+        </p>
+      </div>
+    </div>
+  `;
+
+  if (!process.env.BREVO_API_KEY && !process.env.MAILERSEND_API_KEY) {
+    console.log(`📧 [DEV] Role Change email for ${to} to ${newRole}`);
+    return;
+  }
+
+  await deliver(to, subject, html, 'Role Change email');
+};
+
+export const sendPaymentRejectedEmail = async (to: string, name: string): Promise<void> => {
+  if (process.env.NODE_ENV === 'test') return;
+  const subject = `Notice regarding your payment · ព័ត៌មានអំពីការបង់ប្រាក់របស់អ្នក`;
+  
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; text-align: center;">
+      <h2>Hi ${escapeHtml(name)},</h2>
+      <p>We are sorry to inform you that your manual payment submission could not be verified and has been rejected by our team.<br/>
+         យើងសូមអភ័យទោសដែលការបញ្ជូនការបង់ប្រាក់របស់អ្នកមិនអាចផ្ទៀងផ្ទាត់បាន ហើយត្រូវបានបដិសេធដោយក្រុមការងាររបស់យើង។</p>
+         
+      <div style="background: #FEE2E2; border-radius: 12px; padding: 16px 20px; margin: 24px 0;">
+        <p style="margin: 0; font-size: 16px; font-weight: bold; color: #991B1B; text-align: left;">
+          Please ensure that you uploaded a valid receipt or correct transaction ID.<br/><br/>
+          សូមប្រាកដថាអ្នកបានបញ្ចូលបង្កាន់ដៃត្រឹមត្រូវ ឬលេខសម្គាល់ប្រតិបត្តិការត្រឹមត្រូវ។
+        </p>
+      </div>
+
+      <p>If you believe this was a mistake or need further assistance, please contact our support team.<br/>
+         ប្រសិនបើអ្នកគិតថានេះជាការភាន់ច្រឡំ ឬត្រូវការជំនួយបន្ថែម សូមទាក់ទងក្រុមគាំទ្ររបស់យើង។</p>
+    </div>
+  `;
+
+  if (!process.env.BREVO_API_KEY && !process.env.MAILERSEND_API_KEY) {
+    console.log(`📧 [DEV] Payment Rejected email for ${to}`);
+    return;
+  }
+
+  await deliver(to, subject, html, 'Payment Rejected email');
+};

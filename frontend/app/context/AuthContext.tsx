@@ -23,6 +23,7 @@ interface AuthContextType {
   user: User | null;
   loading: boolean;
   isLoggingOut: boolean;
+  isPremium: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, password: string, locale?: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -155,12 +156,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await changePasswordRequest(currentPassword, newPassword);
   }, []);
 
+  const isPremium = Boolean(user?.premium_until && new Date(user.premium_until) > new Date());
+
   return (
     <AuthContext.Provider
       value={{
         user,
         loading,
         isLoggingOut,
+        isPremium,
         login,
         register,
         logout,

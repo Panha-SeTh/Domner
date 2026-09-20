@@ -14,6 +14,7 @@ export interface User {
   website: string | null;
   date_of_birth: string | null;
   gender: string | null;
+  premium_until: string | null;
   created_at: string;
 }
 
