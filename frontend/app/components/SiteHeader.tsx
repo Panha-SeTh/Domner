@@ -12,6 +12,7 @@ const SECTIONS: Record<string, NonNullable<HeaderProps["activeNav"]>> = {
   opportunities: "opportunities",
   workshops: "opportunities",
   verify: "verify",
+  pricing: "pricing",
   saved: "saved",
   profile: "profile",
 };
