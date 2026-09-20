@@ -4,6 +4,7 @@ import db from '../db';
 import { users, verificationAttachments, verificationRequests } from '../db/schema';
 import type { NewAttachment } from './VerificationAttachment';
 import type { LinkCheck } from '../utils/linkCheck';
+import type { VerificationReport } from '../utils/verifyPipeline';
 
 export const REQUEST_STATUSES = ['pending', 'reviewing', 'resolved'] as const;
 export type RequestStatus = (typeof REQUEST_STATUSES)[number];
@@ -25,6 +26,12 @@ export interface VerificationRequest {
   submitted_title: string;
   note: string | null;
   auto_check: LinkCheck | null;
+  /**
+   * The full pipeline report — scraped page, rule screening and AI judgement.
+   * Null until the background check finishes, and null forever if it could not
+   * run, so every reader has to treat it as an enrichment rather than a fact.
+   */
+  auto_report: VerificationReport | null;
   status: RequestStatus;
   verdict: Verdict | null;
   admin_response: string | null;
@@ -79,6 +86,7 @@ const withUser = () =>
       submitted_title: verificationRequests.submitted_title,
       note: verificationRequests.note,
       auto_check: verificationRequests.auto_check,
+      auto_report: verificationRequests.auto_report,
       status: verificationRequests.status,
       verdict: verificationRequests.verdict,
       admin_response: verificationRequests.admin_response,
@@ -183,6 +191,20 @@ const VerificationRequest = {
       );
 
     return Number(row.count);
+  },
+
+  /**
+   * Attaches the full pipeline report to a request already answered for.
+   *
+   * Runs after the student has their 201, so it is deliberately incapable of
+   * affecting them: a failure here leaves `auto_report` null and the request
+   * keeps the instant offline check it was created with.
+   */
+  saveAutoReport: async (id: number, report: VerificationReport): Promise<void> => {
+    await db
+      .update(verificationRequests)
+      .set({ auto_report: report })
+      .where(eq(verificationRequests.id, id));
   },
 
   markRead: async (id: number, userId: number): Promise<void> => {

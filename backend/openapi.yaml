@@ -731,7 +731,116 @@ paths:
                 properties:
                   deleted: { type: integer }
                   failed: { type: integer, description: Objects storage refused to delete; retried next run. }
+                  reportsDeleted:
+                    type: integer
+                    description: Expired rows removed from the automated link-report cache.
         '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /link-checks:
+    post:
+      tags: [Verification]
+      summary: Check a link automatically, in seconds
+      description: |
+        The machine's answer to "is this scholarship real?", as opposed to
+        `/verification-requests`, which is a person's answer in hours.
+
+        Runs five steps and reports each one: the URL is normalised and hashed,
+        the cache is searched, the page is fetched and stripped down to its
+        text, that text is screened for known scam patterns, and finally Gemini
+        judges the provider's credibility and how much the page actually
+        discloses. Every step after the first is allowed to fail — an
+        unreachable site or a missing AI key produces a report that says so,
+        never an error.
+
+        Answers are cached by URL, not by user, so a link someone already
+        checked comes back in milliseconds with `cached: true`. Links pointing
+        inside a private network are refused without being fetched.
+
+        Limited to 30 checks per account per hour, since a miss costs a page
+        fetch and an AI call.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url:
+                  type: string
+                  maxLength: 2048
+                  examples: ['https://cadt.edu.kh/scholarship/']
+                note:
+                  type: string
+                  maxLength: 2000
+                  description: Anything the student wrote alongside the link; screened with the page.
+                refresh:
+                  type: boolean
+                  description: Re-check instead of using the cache. Ignored unless the caller is an admin.
+      responses:
+        '200':
+          description: The finished report
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  report: { $ref: '#/components/schemas/VerificationReport' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429':
+          description: 30 checks from this account in the last hour
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /link-checks/stream:
+    get:
+      tags: [Verification]
+      summary: The same check, streamed step by step
+      description: |
+        Identical to `POST /link-checks`, but sends each step as a server-sent
+        event as it completes, so the UI can show progress rather than a
+        spinner. A cold check takes several seconds and a student has no other
+        way to tell a slow check from a hung one.
+
+        Events are `step` (one per stage, carrying a `ReportStep`) followed by
+        exactly one `report` (a `VerificationReport`) or `error`. The server
+        closes the connection after the last event.
+
+        A GET with the link in the query string because `EventSource` cannot
+        set request headers; the session cookie authenticates.
+      parameters:
+        - name: url
+          in: query
+          required: true
+          schema: { type: string, maxLength: 2048 }
+        - name: refresh
+          in: query
+          required: false
+          description: '`true` re-checks instead of using the cache. Ignored unless the caller is an admin.'
+          schema: { type: string, enum: ['true'] }
+      responses:
+        '200':
+          description: An event stream of steps, then the report
+          content:
+            text/event-stream:
+              schema:
+                type: string
+                examples:
+                  - |
+                    event: step
+                    data: {"key":"normalize","label":"Address checked","status":"ok","detail":"...","durationMs":1}
+
+                    event: report
+                    data: {"trustScore":82,"level":"low","steps":[]}
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429':
+          description: 30 checks from this account in the last hour
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 
   /verification-requests/{id}/attachments/{attachmentId}:
     parameters:
@@ -1469,6 +1578,78 @@ components:
           type: string
           enum: [official, organisation, news, social_media, unknown]
 
+    ReportStep:
+      type: object
+      description: One stage of the automated pipeline, as it completed.
+      properties:
+        key:
+          type: string
+          enum: [normalize, cache, fetch, rules, ai]
+        label: { type: string, description: The stage name, for the progress UI. }
+        status:
+          type: string
+          enum: [ok, warning, failed, skipped]
+          description: |
+            `failed` and `skipped` are normal: a site may be unreachable, or AI
+            assessment may not be configured. The report is still valid.
+        detail: { type: string, description: One line saying what this step found. }
+        durationMs: { type: integer }
+
+    VerificationReport:
+      type: object
+      description: |
+        The full automated report for a URL: normalisation, cache, scrape, rule
+        screening and AI assessment.
+
+        **`trustScore` counts the opposite way to `LinkCheck.score`.** Here
+        higher is *safer* (100 = nothing concerning found), because the number
+        is shown to students as confidence. `LinkCheck.score` counts risk, where
+        higher is worse.
+      properties:
+        url: { type: string, description: The normalised URL that was actually checked. }
+        urlHash: { type: string, description: SHA-256 of the normalised URL — the cache key. }
+        hostname: { type: [string, 'null'] }
+        trustScore:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: Higher is SAFER.
+        level:
+          type: string
+          enum: [low, caution, high]
+          description: Risk banding. `high` means a student should not proceed.
+        summary: { type: string, description: One sentence, safe to render on its own. }
+        steps:
+          type: array
+          items: { $ref: '#/components/schemas/ReportStep' }
+        findings:
+          type: array
+          items: { type: string }
+          description: Concerns, in plain English, safe to show a student directly.
+        passed:
+          type: array
+          items: { type: string }
+          description: What the pipeline could positively confirm.
+        sourceType:
+          type: string
+          enum: [official, organisation, news, social_media, unknown]
+        engine:
+          type: string
+          enum: [rules, 'rules+ai']
+          description: '`rules` when no AI key is configured or the AI call failed.'
+        cached: { type: boolean, description: Served from a previous check rather than freshly run. }
+        checkedAt: { type: string, format: date-time }
+        ai:
+          type: [object, 'null']
+          description: The structured half of the AI judgement. Null when AI did not run.
+          properties:
+            providerCredibility:
+              type: string
+              enum: [named_and_checkable, named_but_unverifiable, not_named]
+            eligibilityTransparency:
+              type: string
+              enum: [clear, partial, absent]
+
     VerificationRequest:
       type: object
       description: A student asking us to check whether a scholarship is real.
@@ -1482,6 +1663,14 @@ components:
         submitted_title: { type: string }
         note: { type: [string, 'null'], description: What the student wants to know. }
         auto_check: { $ref: '#/components/schemas/LinkCheck' }
+        auto_report:
+          oneOf:
+            - $ref: '#/components/schemas/VerificationReport'
+            - type: 'null'
+          description: |
+            The full pipeline report, attached in the background after the
+            request was accepted. Null until it lands, and null for good if the
+            page could never be read — so treat it as an enrichment, not a fact.
         status: { type: string, enum: [pending, reviewing, resolved] }
         verdict: { type: [string, 'null'], enum: [legitimate, scam, outdated, unverifiable, null] }
         admin_response: { type: [string, 'null'] }

@@ -235,6 +235,10 @@ export const verificationRequests = pgTable('verification_requests', {
   submitted_title: text('submitted_title').notNull(),
   note: text('note'),
   auto_check: jsonb('auto_check'),
+  // The full pipeline report, filled in after the response (see routes/linkChecks.ts).
+  // Separate from auto_check rather than replacing it: the instant offline pass
+  // is what the student is shown on submit, and it must not wait on a scrape.
+  auto_report: jsonb('auto_report'),
   status: text('status').notNull().default('pending'),
   verdict: text('verdict'),
   admin_response: text('admin_response'),
@@ -259,6 +263,34 @@ export const verificationAttachments = pgTable('verification_attachments', {
   height: integer('height').notNull(),
   size_bytes: integer('size_bytes').notNull(),
   created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+});
+
+/**
+ * The automated link report, cached by URL rather than by request.
+ *
+ * Keyed on the SHA-256 of the *normalised* URL (see utils/urlIdentity.ts), so
+ * the same page pasted by fifty students is scraped and sent to Gemini once.
+ * That is what keeps the feature inside a free AI tier, and it is also why the
+ * row is not tied to a user: the answer to "is this page a scam?" is the same
+ * answer for everyone who asks.
+ *
+ * `expires_at` exists because the answer does go stale — deadlines pass and
+ * domains change hands — so a cached report is served only while it is fresh.
+ */
+export const urlVerifications = pgTable('url_verifications', {
+  id: serial('id').primaryKey(),
+  url_hash: text('url_hash').notNull().unique(),
+  normalized_url: text('normalized_url').notNull(),
+  hostname: text('hostname'),
+  /** 0-100, HIGHER IS SAFER. Mirrors report.trustScore for cheap sorting. */
+  trust_score: integer('trust_score').notNull(),
+  level: text('level').notNull(),
+  /** 'rules' when no AI key was configured or the call failed, else 'rules+ai'. */
+  engine: text('engine').notNull(),
+  report: jsonb('report').notNull(),
+  hit_count: integer('hit_count').notNull().default(0),
+  checked_at: timestamp('checked_at', { withTimezone: true }).notNull().defaultNow(),
+  expires_at: timestamp('expires_at', { withTimezone: true }).notNull()
 });
 
 export const contentAudit = pgTable('content_audit', {

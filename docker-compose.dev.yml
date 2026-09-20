@@ -45,6 +45,11 @@ services:
       - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}
       - GOOGLE_CALLBACK_URL=${GOOGLE_CALLBACK_URL:-http://localhost:5000/auth/google/callback}
       - SAFE_BROWSING_API_KEY=${SAFE_BROWSING_API_KEY:-}
+      # Optional — the AI half of POST /link-checks. Blank leaves the pipeline
+      # running on pattern checks alone (`engine: "rules"`), which is a
+      # supported state rather than a broken one.
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_MODEL=${GEMINI_MODEL:-}
       # Optional — Telegram alert to the review team on each verification
       # request. Disabled unless both are set in .env.
       - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}

@@ -259,7 +259,9 @@ describe('Verification request screenshots', () => {
         .get('/verification-requests/attachments/purge')
         .set('Authorization', 'Bearer test-cron-secret');
       assert.equal(right.status, 200);
-      assert.deepEqual(right.body, { deleted: 0, failed: 0 });
+      // `reportsDeleted` is the second sweep sharing this cron entry: expired
+      // rows in the automated link-report cache (see models/UrlVerification).
+      assert.deepEqual(right.body, { deleted: 0, failed: 0, reportsDeleted: 0 });
     });
   });
 });

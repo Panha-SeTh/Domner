@@ -9,11 +9,13 @@ import VerificationRequest, {
   type VerificationRequest as VerificationRequestRow
 } from '../models/VerificationRequest';
 import VerificationAttachment, { type NewAttachment } from '../models/VerificationAttachment';
+import UrlVerification from '../models/UrlVerification';
 import Scholarship from '../models/Scholarship';
 import User from '../models/User';
 import { isAuthenticated } from '../middleware/auth';
 import { isAdmin } from '../middleware/admin';
 import { checkLink } from '../utils/linkCheck';
+import { verifyUrl } from '../utils/verifyPipeline';
 import { notifyNewRequest } from '../utils/telegram';
 import { sendVerdictEmail } from '../utils/email';
 import { background } from '../utils/background';
@@ -257,6 +259,28 @@ router.post('/', isAuthenticated, verificationLimiter, acceptImages, async (req:
     })
   );
 
+  // The slow half of the check, after the student already has their answer.
+  //
+  // `checkLink` above is offline and instant, which is what the submit button
+  // needs. Actually opening the page and asking Gemini about it takes seconds,
+  // and a scholarship site that hangs must not hang the form — so the full
+  // report is fetched in the background and attached to the row when it lands.
+  // The reviewer sees it when they open the queue; the student sees it on their
+  // next inbox load. If it never arrives, `auto_report` stays null and nothing
+  // downstream depends on it.
+  //
+  // Not under test: the fixtures submit real-looking links, and a suite that
+  // quietly fetched cadt.edu.kh on every run would be slow, flaky and rude to
+  // the site. The pipeline itself is covered directly in linkChecks.test.ts.
+  if (urlToCheck && process.env.NODE_ENV !== 'test') {
+    background(
+      `pipeline report for request ${created.id}`,
+      verifyUrl(urlToCheck, { extraText: `${submittedTitle} ${submittedNote}`.trim() }).then(report =>
+        VerificationRequest.saveAutoReport(created.id, report)
+      )
+    );
+  }
+
   const [request] = await withAttachments([created]);
   res.status(201).json({ request, autoCheck });
 });
@@ -276,7 +300,15 @@ router.get('/attachments/purge', async (req: Request, res: Response) => {
     return res.status(401).json({ error: 'Unauthorized' });
   }
 
-  res.json(await purgeExpiredAttachments());
+  // Both nightly sweeps run from this one cron entry rather than two: the free
+  // Vercel plan allows a small number of scheduled jobs, and expiring a cached
+  // link report is the same kind of housekeeping as expiring a screenshot.
+  const [attachments, reports] = await Promise.all([
+    purgeExpiredAttachments(),
+    UrlVerification.purgeExpired()
+  ]);
+
+  res.json({ ...attachments, reportsDeleted: reports.deleted });
 });
 
 /** The student's own requests — their inbox. */

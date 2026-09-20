@@ -21,6 +21,7 @@
     "@vercel/functions": "^3.9.8",
     "aws4fetch": "^1.0.20",
     "bcryptjs": "^3.0.3",
+    "cheerio": "^1.2.0",
     "connect-pg-simple": "^10.0.0",
     "connect-redis": "^10.0.0",
     "cors": "^2.8.6",

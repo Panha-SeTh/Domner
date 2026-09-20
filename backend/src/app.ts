@@ -20,6 +20,7 @@ const majorsRoutes = require('./routes/majors');
 const universitiesRoutes = require('./routes/universities');
 const savedRoutes = require('./routes/saved');
 const verificationRoutes = require('./routes/verificationRequests');
+const linkCheckRoutes = require('./routes/linkChecks');
 
 const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:3000';
 const isProduction = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
@@ -134,6 +135,7 @@ app.use('/majors', majorsRoutes);
 app.use('/universities', universitiesRoutes);
 app.use('/saved', savedRoutes);
 app.use('/verification-requests', verificationRoutes);
+app.use('/link-checks', linkCheckRoutes);
 
 /** Unknown route — JSON, so clients never have to parse an HTML error page. */
 app.use((req: Request, res: Response) => {
