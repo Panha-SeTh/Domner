@@ -7,7 +7,7 @@ WORKDIR /app
 
 # Install dependencies (retaining optional dependencies for tsx/esbuild platform binary and sharp)
 COPY package*.json ./
-RUN npm ci && npm install --os=linux --libc=musl --cpu=x64 sharp
+RUN npm install && npm install --os=linux --libc=musl --cpu=x64 sharp
 
 # Copy application source code
 COPY . .

@@ -59,9 +59,6 @@
     "typescript": "^5.8.2",
     "yaml": "^2.9.0"
   },
-  "optionalDependencies": {
-    "@img/sharp-linuxmusl-x64": "^0.35.4"
-  },
   "overrides": {
     "uuid": "^11.1.1"
   }
