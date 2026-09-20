@@ -51,12 +51,14 @@
     "adminDashboard": "Admin dashboard",
     "isThisScholarshipReal": "Is this scholarship real?",
     "askToCheckScholarship": "Ask us to check whether a scholarship is real",
+    "pricing": "Pricing",
     "profile": "Profile"
   },
   "footer": {
     "explore": "Explore",
     "tools": "Tools",
     "about": "About",
+    "pricing": "Pricing & Plans",
     "careers": "Careers",
     "majors": "Majors",
     "universities": "Universities",
@@ -76,6 +78,11 @@
     "brandDescription": "A Digital Information Literacy platform helping students make informed decisions about their future.",
     "copyright": "© 2026 Domner. Built to help students navigate digital information responsibly.",
     "project": "A Digital Information Literacy project."
+  },
+  "pricing": {
+    "title": "Flexible Plans Built For Scale",
+    "badge": "Simple, Transparent Pricing",
+    "subtitle": "Start catching calls, promoting opportunities, and scaling operations today. Clear tiers, predictable costs, and zero lock-in."
   },
   "home": {
     "closingSoon": "Closing soon",

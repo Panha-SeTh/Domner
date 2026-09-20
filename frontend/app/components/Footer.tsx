@@ -60,6 +60,7 @@ export default function Footer({ className = "" }: FooterProps) {
   const toolsSection: { heading: string; links: FooterLinkItem[] } = {
     heading: t("tools"),
     links: [
+      { label: t("pricing"), href: "/pricing" },
       { label: t("informationCheck"), href: "/verify" },
       { label: t("savedOpportunities"), href: "/saved" },
       { label: t("adminPortal"), href: "/admin" },

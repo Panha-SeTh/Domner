@@ -1,5 +1,5 @@
 import { Link } from "@/src/i18n";
-import { AlertTriangle, Calendar, Clock, ShieldCheck } from "lucide-react";
+import { AlertTriangle, Calendar, Clock } from "lucide-react";
 import SaveItemButton from "./SaveItemButton";
 import { deadlineLabel, deadlineState, type ScholarshipView } from "@/app/lib/adapters";
 
@@ -39,6 +39,9 @@ export default function ScholarshipCard({
           <img
             src={scholarship.image}
             alt=""
+            onError={(e) => {
+              e.currentTarget.src = "/images/scholarships/campus.jpg";
+            }}
             className={`w-full h-full object-cover ${closed ? "grayscale" : ""}`}
           />
 
@@ -130,6 +133,9 @@ export default function ScholarshipCard({
       <img
         src={scholarship.image}
         alt={scholarship.title}
+        onError={(e) => {
+          e.currentTarget.src = "/images/scholarships/campus.jpg";
+        }}
         className={`absolute inset-0 w-full h-full object-cover object-center ${
           closed ? "grayscale" : ""
         }`}

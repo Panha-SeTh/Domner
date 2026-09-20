@@ -26,6 +26,7 @@ import {
   Sun,
   Moon,
   UserCircle,
+  Sparkles,
 } from "lucide-react";
 import { useTheme } from "@/app/context/ThemeContext";
 import { UKFlag, CambodiaFlag } from "./FlagIcons";
@@ -38,6 +39,7 @@ type NavKey =
   | "opportunities"
   | "workshops"
   | "verify"
+  | "pricing"
   | "saved"
   | "profile";
 
@@ -146,6 +148,7 @@ export default function Header({ variant = "default", activeNav, className = "" 
     { key: "universities", href: "/universities", label: t("universities"), icon: GraduationCap },
     { key: "scholarships", href: "/scholarships", label: t("scholarships"), icon: Coins },
     { key: "opportunities", href: "/opportunities", label: t("opportunities"), icon: Users },
+    { key: "pricing", href: "/pricing", label: t("pricing"), icon: Sparkles },
   ];
 
   const desktopLink = (active: boolean) =>
