@@ -1339,8 +1339,8 @@ export const UNIVERSITIES_DATA: University[] = [
     shortName: "NUM",
     location: "Phnom Penh",
     type: "Public",
-    image: "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=600&auto=format&fit=crop&q=80",
-    heroImage: "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=1600&auto=format&fit=crop&q=80",
+    image: "/images/universities/num.jpg",
+    heroImage: "/images/universities/num.jpg",
     description:
       "Public university focused on business, economics, management, finance, accounting, IT and related fields.",
     popularMajors: [
@@ -1426,13 +1426,13 @@ export const UNIVERSITIES_DATA: University[] = [
     ],
     applicationDeadline: "September 08, 2026",
     facilities: [
-      { name: "NUM Digital Innovation Center", image: "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=600&auto=format&fit=crop&q=80" },
+      { name: "NUM Digital Innovation Center", image: "/images/universities/num.jpg" },
       { name: "Stock Exchange Simulation Room", image: "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=600&auto=format&fit=crop&q=80" },
     ],
     scholarship: {
       title: "ÆON & NUM Undergraduate Merit Grants",
       deadline: "22 Sep, 2026",
-      image: "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=600&auto=format&fit=crop&q=80",
+      image: "/images/universities/num.jpg",
     },
     mapImage: "https://images.unsplash.com/photo-1524661135-423995f22d0b?w=900&auto=format&fit=crop&q=80",
     mapUrl: "https://maps.app.goo.gl/YFAB1qB7Lxt139p49",
