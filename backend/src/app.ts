@@ -23,6 +23,7 @@ const savedRoutes = require('./routes/saved');
 const verificationRoutes = require('./routes/verificationRequests');
 const inquiriesRoutes = require('./routes/inquiries');
 import campaignRoutes from './routes/campaigns';
+const linkCheckRoutes = require('./routes/linkChecks');
 
 const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:3000';
 const isProduction = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
@@ -146,6 +147,7 @@ app.use('/inquiries', inquiryLimiter, inquiriesRoutes);
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 app.use('/campaigns', campaignRoutes);
+app.use('/link-checks', linkCheckRoutes);
 
 /** Unknown route — JSON, so clients never have to parse an HTML error page. */
 app.use((req: Request, res: Response) => {

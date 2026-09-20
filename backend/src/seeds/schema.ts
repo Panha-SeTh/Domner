@@ -165,6 +165,7 @@ const TABLES: string[] = [
     submitted_title TEXT NOT NULL,
     note TEXT,
     auto_check JSONB,
+    auto_report JSONB,
     status TEXT NOT NULL DEFAULT 'pending'
       CHECK (status IN ('pending', 'reviewing', 'resolved')),
     verdict TEXT
@@ -174,6 +175,46 @@ const TABLES: string[] = [
     reviewed_at TIMESTAMPTZ,
     read_by_user BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`,
+  /**
+   * Screenshots attached to a verification request. Only metadata lives here —
+   * the bytes are in object storage under `storage_key` (see utils/storage.ts).
+   * A separate table rather than columns, so listing the queue never drags
+   * image rows along. CASCADE: an attachment means nothing without its request.
+   */
+  `CREATE TABLE IF NOT EXISTS verification_attachments (
+    id SERIAL PRIMARY KEY,
+    request_id INTEGER NOT NULL REFERENCES verification_requests(id) ON DELETE CASCADE,
+    storage_key TEXT NOT NULL UNIQUE,
+    mime TEXT NOT NULL,
+    width INTEGER NOT NULL,
+    height INTEGER NOT NULL,
+    size_bytes INTEGER NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`,
+  /**
+   * The cached automated report for a URL, keyed on the SHA-256 of its
+   * normalised form (see utils/urlIdentity.ts).
+   *
+   * Not tied to a user or a request on purpose: "is this page a scam?" has the
+   * same answer for everyone who asks, so the fiftieth student to paste a link
+   * is answered from here in milliseconds instead of costing another scrape and
+   * another Gemini call. `expires_at` is what stops that thrift becoming a lie —
+   * deadlines pass and domains change hands, so a report is only served while
+   * it is still fresh.
+   */
+  `CREATE TABLE IF NOT EXISTS url_verifications (
+    id SERIAL PRIMARY KEY,
+    url_hash TEXT NOT NULL UNIQUE,
+    normalized_url TEXT NOT NULL,
+    hostname TEXT,
+    trust_score INTEGER NOT NULL CHECK (trust_score BETWEEN 0 AND 100),
+    level TEXT NOT NULL CHECK (level IN ('low', 'caution', 'high')),
+    engine TEXT NOT NULL CHECK (engine IN ('rules', 'rules+ai')),
+    report JSONB NOT NULL,
+    hit_count INTEGER NOT NULL DEFAULT 0,
+    checked_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    expires_at TIMESTAMPTZ NOT NULL
   )`,
   /**
    * Who changed which catalogue row, when, and why. Written by every admin
@@ -235,6 +276,7 @@ const TABLES: string[] = [
  * databases made before a column was added need it bolted on explicitly.
  */
 const ADD_COLUMNS: Array<[string, string]> = [
+  ['verification_requests', 'auto_report JSONB'],
   ['users', 'is_verified BOOLEAN NOT NULL DEFAULT FALSE'],
   ['users', 'avatar_data BYTEA'],
   ['users', 'avatar_mime TEXT'],
@@ -329,7 +371,17 @@ const ADD_CONSTRAINTS: string[] = [
   `CREATE INDEX IF NOT EXISTS verification_requests_unread_idx
      ON verification_requests (user_id)
      WHERE status = 'resolved' AND read_by_user = FALSE`,
-  `CREATE INDEX IF NOT EXISTS IDX_session_expire ON session (expire)`
+  `CREATE INDEX IF NOT EXISTS IDX_session_expire ON session (expire)`,
+  `CREATE INDEX IF NOT EXISTS verification_attachments_request_idx
+     ON verification_attachments (request_id)`,
+  /**
+   * The cache lookup is always `WHERE url_hash = $1 AND expires_at > NOW()`,
+   * and the UNIQUE constraint on url_hash already indexes the first half. This
+   * second index serves the sweep that deletes stale rows, which would
+   * otherwise scan the whole table every night.
+   */
+  `CREATE INDEX IF NOT EXISTS url_verifications_expiry_idx
+     ON url_verifications (expires_at)`
 ];
 
 /** Columns the source spreadsheets do not supply: relaxed rather than faked. */
@@ -353,7 +405,9 @@ export const TABLE_NAMES = [
   'email_verifications',
   'saved_items',
   'reports',
+  'verification_attachments',
   'verification_requests',
+  'url_verifications',
   'content_audit',
   'scholarships',
   'universities',
@@ -378,6 +432,13 @@ export const createTables = async (pool: Pool): Promise<void> => {
 };
 
 export const applyMigrations = async (pool: Pool): Promise<void> => {
+  // Startup runs only applyMigrations, never the seeder — so a table added
+  // after a database was first built (content_audit, verification_attachments)
+  // would otherwise never exist there, and the index statements below would
+  // fail on it and abort every migration after them. All IF NOT EXISTS, so
+  // this is a no-op on an up-to-date database.
+  await createTables(pool);
+
   await pool.query(`
     CREATE TABLE IF NOT EXISTS campaigns (
       id SERIAL PRIMARY KEY,
@@ -397,7 +458,6 @@ export const applyMigrations = async (pool: Pool): Promise<void> => {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `);
-
   for (const [table, definition] of ADD_COLUMNS) {
     await pool.query(`ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS ${definition}`);
   }

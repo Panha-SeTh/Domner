@@ -145,6 +145,37 @@ const inquiryLimiter = rateLimit({
 });
 
 /**
+ * Per-account limiter for automated link checks.
+ *
+ * A miss on this endpoint scrapes a page and spends one Gemini call, and the
+ * free AI tier is a daily bucket shared by every user of the app — so one
+ * account working through a list of links could exhaust the day's quota for
+ * everybody. 30/hour is far above what a student checking their own
+ * opportunities needs, and far below what it takes to drain the tier.
+ *
+ * Cache hits cost neither a scrape nor a call, but still count: the limit is
+ * cheap to stay under, and exempting hits would mean the limiter could be
+ * probed to learn which links are already in our cache.
+ *
+ * Mount AFTER isAuthenticated — the key relies on a signed-in session.
+ */
+const linkCheckLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  max: 30,
+  store: storeFor('linkcheck'),
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => `user:${req.session.userId}`,
+  skipFailedRequests: true,
+  // Covered directly in src/tests/linkChecks.test.ts.
+  skip: () => process.env.NODE_ENV === 'test',
+  message: {
+    error:
+      "You've checked a lot of links in the last hour. Please wait a little before checking another."
+  }
+});
+
+/**
  * Session cookie configuration.
  * - httpOnly: JS on the page can't read the cookie (mitigates XSS cookie theft)
  * - secure: cookie only sent over HTTPS (set NODE_ENV=production in prod!)
@@ -163,6 +194,7 @@ module.exports = {
   generalLimiter,
   verificationLimiter,
   inquiryLimiter,
+  linkCheckLimiter,
   sessionCookieConfig,
   // Exposed for graceful shutdown, and so the session store can share this
   // connection rather than opening a second one (see src/app.ts).

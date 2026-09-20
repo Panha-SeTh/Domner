@@ -246,6 +246,45 @@ export interface ApiLinkCheck {
   sourceType: string;
 }
 
+/** One stage of the automated pipeline, as it completed. */
+export interface ApiReportStep {
+  key: "normalize" | "cache" | "fetch" | "rules" | "ai";
+  label: string;
+  /** `failed` and `skipped` are normal — the report is still valid without them. */
+  status: "ok" | "warning" | "failed" | "skipped";
+  detail: string;
+  durationMs: number;
+}
+
+/**
+ * The full automated report: normalisation, cache, scrape, rule screening and
+ * AI assessment.
+ *
+ * Note `trustScore` counts the OPPOSITE way to `ApiLinkCheck.score`. Here
+ * higher is safer, because it is shown to students as confidence; there higher
+ * is riskier. Never render one with the other's colour scale.
+ */
+export interface ApiVerificationReport {
+  url: string;
+  urlHash: string;
+  hostname: string | null;
+  /** 0–100, higher is SAFER. */
+  trustScore: number;
+  level: RiskLevel;
+  summary: string;
+  steps: ApiReportStep[];
+  findings: string[];
+  passed: string[];
+  sourceType: string;
+  engine: "rules" | "rules+ai";
+  cached: boolean;
+  checkedAt: string;
+  ai: {
+    providerCredibility: "named_and_checkable" | "named_but_unverifiable" | "not_named";
+    eligibilityTransparency: "clear" | "partial" | "absent";
+  } | null;
+}
+
 export interface ApiVerificationRequest {
   id: number;
   user_id: number | null;
@@ -254,6 +293,12 @@ export interface ApiVerificationRequest {
   submitted_title: string;
   note: string | null;
   auto_check: ApiLinkCheck | null;
+  /**
+   * The full pipeline report, attached in the background after the request was
+   * accepted. Null until it lands, and null for good if the page could never be
+   * read — so always render `auto_check` as the fallback, never assume this.
+   */
+  auto_report: ApiVerificationReport | null;
   status: RequestStatus;
   verdict: Verdict | null;
   admin_response: string | null;
@@ -264,6 +309,17 @@ export interface ApiVerificationRequest {
   submitted_by_name?: string | null;
   submitted_by_email?: string | null;
   reviewed_by_name?: string | null;
+  /** Screenshots the student attached. Removed 90 days after the answer. */
+  attachments?: ApiVerificationAttachment[];
+}
+
+export interface ApiVerificationAttachment {
+  id: number;
+  mime: string;
+  width: number;
+  height: number;
+  size_bytes: number;
+  created_at: string;
 }
 
 export class ApiError extends Error {
@@ -424,14 +480,119 @@ export interface SubmitVerificationInput {
   title?: string;
   note?: string;
   scholarshipId?: number;
+  /** Up to three screenshots, already downscaled (see lib/imageResize.ts). */
+  images?: Blob[];
 }
 
-export const submitVerificationRequest = (input: SubmitVerificationInput) =>
-  sendJson<{ request: ApiVerificationRequest; autoCheck: ApiLinkCheck }>(
-    "POST",
-    "/verification-requests",
-    input
+type SubmitResult = { request: ApiVerificationRequest; autoCheck: ApiLinkCheck };
+
+/** JSON when there is nothing to upload; multipart when there are screenshots. */
+export const submitVerificationRequest = async ({ images, ...fields }: SubmitVerificationInput) => {
+  if (!images?.length) return sendJson<SubmitResult>("POST", "/verification-requests", fields);
+
+  const form = new FormData();
+  for (const [key, value] of Object.entries(fields)) {
+    if (value !== undefined) form.append(key, String(value));
+  }
+  images.forEach((image, i) => form.append("images", image, `screenshot-${i + 1}.jpg`));
+
+  // No Content-Type header: the browser sets the multipart boundary itself.
+  const res = await fetch(`${API_BASE}/verification-requests`, {
+    method: "POST",
+    credentials: "include",
+    body: form,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(res.status, data.error || `Request failed (${res.status})`);
+  return data as SubmitResult;
+};
+
+/**
+ * One screenshot, as a Blob. Fetched rather than put in an <img src> because
+ * the endpoint needs the session cookie, and an <img> to another origin will
+ * not reliably send it.
+ */
+export const fetchVerificationAttachment = async (requestId: number, attachmentId: number) => {
+  const res = await fetch(
+    `${API_BASE}/verification-requests/${requestId}/attachments/${attachmentId}`,
+    { credentials: "include" }
   );
+  if (!res.ok) throw new ApiError(res.status, `Could not load image (${res.status})`);
+  return res.blob();
+};
+
+/* ------------------------------------------------------------------ */
+/* Automated link checks — the instant answer                          */
+/* ------------------------------------------------------------------ */
+
+/** One-shot check. Resolves when the whole pipeline has finished. */
+export const checkLinkNow = (url: string, note?: string) =>
+  sendJson<{ report: ApiVerificationReport }>("POST", "/link-checks", { url, note });
+
+export interface LinkCheckStreamHandlers {
+  onStep?: (step: ApiReportStep) => void;
+  onReport?: (report: ApiVerificationReport) => void;
+  onError?: (message: string) => void;
+}
+
+/**
+ * The same check, but each step arrives as it completes.
+ *
+ * Returns a cancel function — call it when the component unmounts or the
+ * student edits the link, or the browser keeps the connection open and
+ * EventSource silently reconnects on close, re-running the whole check.
+ *
+ * `withCredentials` is what carries the session cookie cross-origin; the API's
+ * CORS allowlist already permits it.
+ */
+export function streamLinkCheck(url: string, handlers: LinkCheckStreamHandlers): () => void {
+  const source = new EventSource(
+    `${API_BASE}/link-checks/stream?url=${encodeURIComponent(url)}`,
+    { withCredentials: true }
+  );
+
+  let finished = false;
+  const close = () => {
+    finished = true;
+    source.close();
+  };
+
+  source.addEventListener("step", (event) => {
+    try {
+      handlers.onStep?.(JSON.parse((event as MessageEvent).data));
+    } catch {
+      // A malformed frame is not worth failing the whole check over.
+    }
+  });
+
+  source.addEventListener("report", (event) => {
+    try {
+      handlers.onReport?.(JSON.parse((event as MessageEvent).data));
+    } catch {
+      handlers.onError?.("The report could not be read.");
+    }
+    close();
+  });
+
+  source.addEventListener("error", (event) => {
+    // Two different things arrive here: our own `error` event, which carries a
+    // message, and EventSource's transport error, which carries none. Only the
+    // second means the connection itself failed.
+    const data = (event as MessageEvent).data;
+    if (data) {
+      try {
+        handlers.onError?.(JSON.parse(data).error);
+      } catch {
+        handlers.onError?.("The check could not be completed.");
+      }
+    } else if (!finished) {
+      handlers.onError?.("The connection to the checker was lost.");
+    }
+    close();
+  });
+
+  return close;
+}
 
 /** The student's own requests, with a count of answers they haven't opened. */
 export const fetchMyVerificationRequests = () =>

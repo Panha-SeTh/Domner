@@ -15,14 +15,21 @@ import {
   AlertTriangle,
   ExternalLink,
   X,
+  ImagePlus,
 } from "lucide-react";
 import Footer from "@/app/components/Footer";
+import AttachmentGallery from "@/app/components/AttachmentGallery";
+import LiveCheckPanel from "@/app/components/LiveCheckPanel";
+import { downscaleImage, MAX_SCREENSHOTS } from "@/app/lib/imageResize";
 import { Button, EmptyState } from "@/app/components/ui";
 import { useAuth } from "@/app/context/AuthContext";
 import {
   fetchMyVerificationRequests,
+  streamLinkCheck,
   submitVerificationRequest,
   type ApiLinkCheck,
+  type ApiReportStep,
+  type ApiVerificationReport,
   type ApiVerificationRequest,
   type RiskLevel,
   type Verdict,
@@ -116,8 +123,40 @@ export default function VerifyPage() {
   const [error, setError] = useState("");
   const [lastCheck, setLastCheck] = useState<ApiLinkCheck | null>(null);
 
+  /* The instant automated check — separate from sending the link for review. */
+  const [liveSteps, setLiveSteps] = useState<ApiReportStep[]>([]);
+  const [liveReport, setLiveReport] = useState<ApiVerificationReport | null>(null);
+  const [liveRunning, setLiveRunning] = useState(false);
+  const [liveError, setLiveError] = useState("");
+  /** Closes the open event stream. Held in a ref so unmount can reach it. */
+  const cancelLiveCheck = useRef<(() => void) | null>(null);
+
   const [requests, setRequests] = useState<ApiVerificationRequest[]>([]);
   const [loadingRequests, setLoadingRequests] = useState(true);
+
+  // Screenshots attached to the signed-in form: the original file plus a preview URL.
+  const screenshotInputRef = useRef<HTMLInputElement>(null);
+  const [screenshots, setScreenshots] = useState<Array<{ file: File; preview: string }>>([]);
+  const [preparing, setPreparing] = useState(false);
+
+  const addScreenshots = (files: FileList | null) => {
+    if (!files?.length) return;
+    setError("");
+    const incoming = Array.from(files).filter((f) => f.type.startsWith("image/"));
+    const room = Math.max(MAX_SCREENSHOTS - screenshots.length, 0);
+
+    if (incoming.length > room) setError(t("tooManyScreenshots", { max: MAX_SCREENSHOTS }));
+    else if (incoming.length < files.length) setError(t("onlyImages"));
+
+    const added = incoming.slice(0, room).map((file) => ({ file, preview: URL.createObjectURL(file) }));
+    setScreenshots([...screenshots, ...added]);
+    if (screenshotInputRef.current) screenshotInputRef.current.value = "";
+  };
+
+  const removeScreenshot = (index: number) => {
+    URL.revokeObjectURL(screenshots[index].preview);
+    setScreenshots(screenshots.filter((_, i) => i !== index));
+  };
 
   // File upload state for "Upload here"
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -215,6 +254,44 @@ export default function VerifyPage() {
     })();
   }, [authLoading, user]);
 
+  /**
+   * Runs the automated check on whatever is in the link box, without sending
+   * anything for human review.
+   *
+   * Deliberately a separate action from the form's submit: this one is free,
+   * instant and answers most questions on its own, while submitting queues a
+   * person and is worth reserving for what the machine could not settle.
+   */
+  function runLiveCheck() {
+    const target = url.trim();
+    if (!target) return;
+
+    cancelLiveCheck.current?.();
+    setLiveSteps([]);
+    setLiveReport(null);
+    setLiveError("");
+    setLiveRunning(true);
+
+    cancelLiveCheck.current = streamLinkCheck(target, {
+      onStep: (step) =>
+        // Replace rather than append when a key repeats, so a re-run never
+        // shows the same stage twice.
+        setLiveSteps((current) => [...current.filter((s) => s.key !== step.key), step]),
+      onReport: (report) => {
+        setLiveReport(report);
+        setLiveRunning(false);
+      },
+      onError: (message) => {
+        setLiveError(message);
+        setLiveRunning(false);
+      },
+    });
+  }
+
+  // An open stream outlives the page without this, and EventSource reconnects
+  // on close — which would re-run the whole check against a dead component.
+  useEffect(() => () => cancelLiveCheck.current?.(), []);
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError("");
@@ -222,15 +299,31 @@ export default function VerifyPage() {
     setSubmitting(true);
 
     try {
+      let images: Blob[] = [];
+      if (screenshots.length > 0) {
+        setPreparing(true);
+        try {
+          images = await Promise.all(screenshots.map((s) => downscaleImage(s.file)));
+        } catch {
+          setError(t("notAnImage"));
+          return;
+        } finally {
+          setPreparing(false);
+        }
+      }
+
       const result = await submitVerificationRequest({
         url: url.trim() || undefined,
         title: title.trim() || undefined,
         note: note.trim() || undefined,
+        images,
       });
       setLastCheck(result.autoCheck);
       setUrl("");
       setTitle("");
       setNote("");
+      screenshots.forEach((s) => URL.revokeObjectURL(s.preview));
+      setScreenshots([]);
       await loadRequests();
     } catch (err) {
       setError(err instanceof Error ? err.message : tCommon("error"));
@@ -443,24 +536,108 @@ export default function VerifyPage() {
                   </p>
                 </div>
 
+                <div>
+                  <span className="block text-xs font-extrabold uppercase tracking-wider text-blue-ink mb-1.5">
+                    {t("screenshotsLabel")}
+                  </span>
+                  <input
+                    ref={screenshotInputRef}
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={(e) => addScreenshots(e.target.files)}
+                    className="hidden"
+                    aria-hidden="true"
+                    tabIndex={-1}
+                  />
+                  <div
+                    className="flex flex-wrap gap-2"
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      addScreenshots(e.dataTransfer.files);
+                    }}
+                  >
+                    {screenshots.map((s, i) => (
+                      <div key={s.preview} className="relative w-24 h-24 rounded-2xl overflow-hidden border border-sky/25 bg-white">
+                        {/* Local preview of a file not yet uploaded. */}
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={s.preview} alt={s.file.name} className="w-full h-full object-cover" />
+                        <button
+                          type="button"
+                          onClick={() => removeScreenshot(i)}
+                          aria-label={t("removeScreenshot")}
+                          className="absolute top-1 right-1 p-1 rounded-full bg-black/55 text-white hover:bg-rose-600 transition-colors cursor-pointer"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ))}
+                    {screenshots.length < MAX_SCREENSHOTS && (
+                      <button
+                        type="button"
+                        onClick={() => screenshotInputRef.current?.click()}
+                        className="w-24 h-24 rounded-2xl border-2 border-dashed border-sky/40 bg-sitomo/25 hover:border-sky-deep hover:bg-sitomo/50 text-sky-deep flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer"
+                      >
+                        <ImagePlus className="w-5 h-5" aria-hidden="true" />
+                        <span className="text-[10px] font-bold px-1 leading-tight">{t("addScreenshot")}</span>
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-gray-soft mt-1.5 font-medium">
+                    {t("screenshotsHint", { max: MAX_SCREENSHOTS })}
+                  </p>
+                </div>
+
                 {error && (
                   <div className="rounded-md bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-700 font-medium" role="alert">
                     {error}
                   </div>
                 )}
 
-                <Button
-                  type="submit"
-                  loading={submitting}
-                  disabled={submitting || (!url.trim() && !title.trim())}
-                  className="inline-flex items-center gap-2 rounded-md bg-[#7AB3B7] px-6 py-3 text-sm font-bold text-white hover:bg-[#68A1A5] transition-colors duration-150 ease-out disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-                >
-                  <Send className="w-4 h-4" aria-hidden="true" />
-                  {submitting ? t("checking") : t("checkThisScholarship")}
-                </Button>
+                <div className="flex flex-wrap items-center gap-3">
+                  {/* The instant answer first, because it is free and settles
+                      most questions on its own. Only enabled with a link: the
+                      pipeline has nothing to open without one. */}
+                  <Button
+                    type="button"
+                    onClick={runLiveCheck}
+                    loading={liveRunning}
+                    disabled={liveRunning || !url.trim()}
+                    className="inline-flex items-center gap-2 rounded-md border border-[#7AB3B7] px-6 py-3 text-sm font-bold text-[#4E8387] bg-white hover:bg-sitomo/40 transition-colors duration-150 ease-out disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+                    {liveRunning ? t("liveCheckRunning") : t("checkInstantly")}
+                  </Button>
+
+                  <Button
+                    type="submit"
+                    loading={submitting}
+                    disabled={submitting || (!url.trim() && !title.trim() && screenshots.length === 0)}
+                    className="inline-flex items-center gap-2 rounded-md bg-[#7AB3B7] px-6 py-3 text-sm font-bold text-white hover:bg-[#68A1A5] transition-colors duration-150 ease-out disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    <Send className="w-4 h-4" aria-hidden="true" />
+                    {preparing ? t("preparingImages") : submitting ? t("checking") : t("checkThisScholarship")}
+                  </Button>
+                </div>
+
+                <p className="text-[11px] text-gray-soft font-medium">
+                  {t("checkInstantlyHint")}
+                </p>
               </form>
             )}
           </section>
+
+          {(liveRunning || liveReport || liveError) && (
+            <section>
+              <LiveCheckPanel
+                steps={liveSteps}
+                report={liveReport}
+                running={liveRunning}
+                error={liveError}
+              />
+            </section>
+          )}
 
           {lastCheck && (
             <section>
@@ -526,6 +703,19 @@ export default function VerifyPage() {
                           </a>
                         )}
 
+                        {request.attachments && request.attachments.length > 0 && (
+                          <AttachmentGallery
+                            requestId={request.id}
+                            attachments={request.attachments}
+                            labels={{
+                              heading: t("yourScreenshots"),
+                              unavailable: t("imageUnavailable"),
+                              open: t("openImage"),
+                              close: t("closeImage"),
+                            }}
+                          />
+                        )}
+
                         {verdict && (
                           <div className={`rounded-lg border px-4 py-3 mb-3 ${verdict.cls}`}>
                             <div className="flex items-center gap-2 mb-1">
@@ -550,7 +740,19 @@ export default function VerifyPage() {
                           </div>
                         )}
 
-                        {request.auto_check && <AutoCheckPanel check={request.auto_check} />}
+                        {/* The full report when the background pipeline managed
+                            to produce one, and the instant offline pass when it
+                            did not — which is every request until the report
+                            lands, and any request whose page could not be read. */}
+                        {request.auto_report ? (
+                          <LiveCheckPanel
+                            steps={request.auto_report.steps}
+                            report={request.auto_report}
+                            running={false}
+                          />
+                        ) : (
+                          request.auto_check && <AutoCheckPanel check={request.auto_check} />
+                        )}
                       </article>
                     );
                   })}
