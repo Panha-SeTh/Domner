@@ -15,9 +15,28 @@ import { isBlockedAddress } from '../utils/safeFetch';
 import { extractPage, isMetadataOnlyHost } from '../utils/scrape';
 import { verifyUrl } from '../utils/verifyPipeline';
 
+/**
+ * The whole file runs with AI switched off, whatever the environment holds.
+ *
+ * Without this, a developer (or a container) with a real GEMINI_API_KEY set
+ * would have these tests spend live quota, and the "degrades without a key"
+ * test below would pass for the wrong reason — it would be the empty page text
+ * skipping the call, not the missing key. Ambient configuration must never
+ * decide what a test proves.
+ */
+let keyDuringSuite: string | undefined;
+
 describe('Automated link checks', () => {
-  before(resetDb);
-  after(closeDb);
+  before(async () => {
+    keyDuringSuite = process.env.GEMINI_API_KEY;
+    delete process.env.GEMINI_API_KEY;
+    await resetDb();
+  });
+
+  after(async () => {
+    if (keyDuringSuite !== undefined) process.env.GEMINI_API_KEY = keyDuringSuite;
+    await closeDb();
+  });
 
   /* ------------------------------------------------------------------ */
 
@@ -209,12 +228,14 @@ describe('Automated link checks', () => {
     });
 
     it('marks the AI step skipped when no key is configured', async () => {
-      // The suite runs without GEMINI_API_KEY, which is the degraded path the
-      // feature has to survive: pattern checks only, and a report that says so.
+      // The degraded path the feature has to survive: pattern checks only, and
+      // a report that says so in as many words. The suite-wide hook above
+      // guarantees the key really is absent here.
       const report = await verifyUrl('http://127.0.0.1:9/x');
       const ai = report.steps.find(s => s.key === 'ai');
 
       assert.equal(ai?.status, 'skipped');
+      assert.match(ai!.detail, /not switched on/i);
       assert.equal(report.engine, 'rules');
       assert.equal(report.ai, null);
     });

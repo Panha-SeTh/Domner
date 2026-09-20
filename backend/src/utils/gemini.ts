@@ -21,8 +21,20 @@ const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
  *
  * Read per call rather than at import, so the environment is consulted when it
  * is actually used — which is also what makes it testable.
+ *
+ * The default is a moving alias, not a pinned version, and that is deliberate.
+ * This defaulted to `gemini-2.5-flash` until Google stopped serving it to new
+ * API keys, which failed with a 404 — and because the AI step degrades quietly
+ * by design, the symptom was not an error but reports silently coming back on
+ * pattern checks alone. A pinned model's failure mode here is losing half the
+ * feature without noticing; the alias keeps working, and the structured
+ * `responseSchema` below bounds how far its answers can drift.
+ *
+ * Flash-Lite rather than Flash: this is short structured classification over a
+ * few KB of text, which Lite handles well, and its free-tier daily quota is
+ * several times larger — the constraint that actually binds here.
  */
-const modelName = (): string => process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const modelName = (): string => process.env.GEMINI_MODEL || 'gemini-flash-lite-latest';
 const TIMEOUT_MS = 12_000;
 
 export const isAiConfigured = (): boolean => Boolean(process.env.GEMINI_API_KEY);

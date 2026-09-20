@@ -110,7 +110,19 @@ describe('Gemini risk engine', () => {
       stubFetch(() => geminiSays(goodAnswer));
 
       await assessWithAi(input());
-      assert.match(sent!.url, /\/models\/gemini-2\.5-flash:generateContent$/);
+      assert.match(sent!.url, /\/models\/gemini-flash-lite-latest:generateContent$/);
+    });
+
+    it('defaults to a moving alias, not a pinned version', async () => {
+      // A pinned model gets retired and the AI step then fails silently — which
+      // is exactly what happened with gemini-2.5-flash. Guarding the shape of
+      // the default, not just its value.
+      delete process.env.GEMINI_MODEL;
+      stubFetch(() => geminiSays(goodAnswer));
+
+      await assessWithAi(input());
+      assert.match(sent!.url, /latest:generateContent$/);
+      assert.doesNotMatch(sent!.url, /gemini-\d+\.\d+-flash/);
     });
 
     it('honours an explicit model override', async () => {
