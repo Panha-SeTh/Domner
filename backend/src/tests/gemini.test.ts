@@ -339,21 +339,53 @@ describe('Gemini risk engine', () => {
       assert.equal(blendRisk(10, 75), 75);
     });
 
-    it('blends the two when neither is alarmed', () => {
-      // 0.45*20 + 0.55*40 = 31
-      assert.equal(blendRisk(20, 40), 31);
+    it('never lets clean rules pull the result below the AI', () => {
+      // The rules' positive signals are weak — "uses HTTPS", "no scam keywords"
+      // are true of most scam pages too — so they can add risk but never grant
+      // trust. 0.45*20 + 0.55*40 blends to 31, but the AI said 40 and 40 wins.
+      assert.equal(blendRisk(20, 40), 40);
+    });
+
+    it('carries the rules forward when they are the more worried half', () => {
+      // 0.45*40 + 0.55*20 = 29, above the AI's 20 and below the rules' 40.
+      assert.equal(blendRisk(40, 20), 29);
+    });
+
+    it('leaves "could not judge" in caution, not in high risk', () => {
+      // The other half of the same fix. The AI scores near 50 whenever a page
+      // gives it too little to judge, so a `high` band starting at 50 would
+      // paint every uncertain answer red — trading false reassurance for false
+      // alarm. `high` must mean evidence of danger, not absence of evidence.
+      const uncertain = blendRisk(0, 51);
+      assert.ok(uncertain < 60, `uncertainty at ${uncertain} would render as high risk`);
+      assert.ok(uncertain >= 20, `uncertainty at ${uncertain} would render as reassuring`);
+    });
+
+    it('reports "could not judge" as uncertainty, not as a pass', () => {
+      // The YouTube case: the AI says there is no scholarship here to assess
+      // and scores mid-range; the rules find nothing wrong because there is
+      // nothing to find. This used to average out to 28 risk — 72/100 trust,
+      // shown to a student under a reassuring heading.
+      assert.equal(blendRisk(0, 51), 51);
+      assert.equal(100 - blendRisk(0, 51), 49);
+    });
+
+    it('still lets the rules add risk on top of an uncertain AI', () => {
+      // Same case once the link is recognised as a social post: 0.45*25 +
+      // 0.55*51 = 39, floored up to the AI's 51.
+      assert.equal(blendRisk(25, 51), 51);
     });
 
     it('agrees with both when both are calm', () => {
       assert.equal(blendRisk(0, 0), 0);
     });
 
-    it('never returns a risk below either input once one is decisive', () => {
+    it('never falls below the AI, nor below decisive rules', () => {
       for (const rules of [0, 25, 50, 75, 100]) {
         for (const ai of [0, 25, 50, 75, 100]) {
           const blended = blendRisk(rules, ai);
+          assert.ok(blended >= ai, `rules ${rules} ai ${ai} -> ${blended} undercut the AI`);
           if (rules >= 50) assert.ok(blended >= rules, `rules ${rules} ai ${ai} -> ${blended}`);
-          if (ai >= 70) assert.ok(blended >= ai, `rules ${rules} ai ${ai} -> ${blended}`);
           assert.ok(blended >= 0 && blended <= 100);
         }
       }

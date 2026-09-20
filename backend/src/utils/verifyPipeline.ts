@@ -105,7 +105,21 @@ const LABELS: Record<StepKey, string> = {
 /* Scoring                                                             */
 /* ------------------------------------------------------------------ */
 
-const bandOf = (risk: number): RiskLevel => (risk >= 50 ? 'high' : risk >= 20 ? 'caution' : 'low');
+/**
+ * Risk to the band a student actually sees.
+ *
+ * `high` starts at 60 rather than 50, which is deliberately higher than the
+ * offline pass in utils/linkCheck.ts. The two numbers mean different things:
+ * there, 50 means several rules fired, which is real evidence of a scam. Here
+ * the AI is asked to score near 50 whenever a page gives it too little to judge
+ * — so a threshold at 50 would paint every "we could not tell" red, including
+ * a student's link to an ordinary YouTube video.
+ *
+ * `high` has to mean "we found reasons to think this is bad", not "we found
+ * nothing either way". An honest uncertainty belongs in `caution`, where the
+ * copy tells the reader to check with the provider before applying.
+ */
+const bandOf = (risk: number): RiskLevel => (risk >= 60 ? 'high' : risk >= 20 ? 'caution' : 'low');
 
 /**
  * Combines the rule risk with the AI's risk.
@@ -116,12 +130,23 @@ const bandOf = (risk: number): RiskLevel => (risk >= 50 ? 'high' : risk >= 20 ? 
  *  - A fired rule is high-precision. "Pay a $200 processing fee" is not a
  *    matter of opinion, so once the rules reach 50 the blend may raise the
  *    result but never lower it below what they found.
- *  - The AI read the whole page and can see things no pattern encodes — an
- *    awarding body that does not exist, a deadline three years past. So when it
- *    is strongly alarmed (risk >= 70) its verdict likewise holds as a floor.
+ *  - The AI actually read the page. The rules only matched patterns against it,
+ *    and their *positive* signals are weak: "uses HTTPS" and "no scam keywords"
+ *    are true of almost every page on the internet, scams included. So the AI's
+ *    risk is a floor the rules can never pull below. They can add risk; they
+ *    cannot grant trust.
  *
- * Otherwise the two are blended with slight weight to the AI, which is the half
- * that actually read the page rather than matching against it.
+ * That last rule is what stops the worst failure this had. A student submitted
+ * a YouTube video, the AI correctly answered "there is no scholarship here, I
+ * cannot judge this" and scored it mid-range — and averaging that against clean
+ * rules produced 72/100, rendered under a reassuring heading with the bar three
+ * quarters full. Absence of scam keywords in a day-in-the-life video is not
+ * evidence that a scholarship is real; there is no scholarship in it to be
+ * real. "We could not tell" has to reach the student as uncertainty, not as a
+ * passing grade.
+ *
+ * The weighted blend still decides how much of the rules' *alarm* to carry when
+ * they are more worried than the AI but not yet decisive.
  *
  * Exported so it can be tested on its own. It is the point where the two score
  * conventions meet, and getting it backwards would tell a student a scam is
@@ -131,11 +156,7 @@ const bandOf = (risk: number): RiskLevel => (risk >= 50 ? 'high' : risk >= 20 ? 
 export const blendRisk = (rulesRisk: number, aiRisk: number | null): number => {
   if (aiRisk === null) return rulesRisk;
   const blended = Math.round(0.45 * rulesRisk + 0.55 * aiRisk);
-  return Math.max(
-    blended,
-    rulesRisk >= 50 ? rulesRisk : 0,
-    aiRisk >= 70 ? aiRisk : 0
-  );
+  return Math.max(blended, aiRisk, rulesRisk >= 50 ? rulesRisk : 0);
 };
 
 /* ------------------------------------------------------------------ */
@@ -212,12 +233,18 @@ export const verifyUrl = async (
     step('normalize', 'failed', 'The link could not be read as a web address.');
     return unreadableAddress(rawUrl, steps);
   }
+  // Only claim to have stripped tracking when something was actually stripped.
+  // It said so unconditionally before, including on links where the parameter
+  // left in place was plainly still there in the URL printed beside the claim.
+  const stripped = identity.strippedParams;
   step(
     'normalize',
     'ok',
     identity.schemeAssumed
       ? `Read as ${identity.normalized} (https assumed, since no scheme was given).`
-      : `Tracking parameters removed; checking ${identity.normalized}.`
+      : stripped.length > 0
+        ? `Removed ${stripped.length} tracking parameter${stripped.length > 1 ? 's' : ''} (${stripped.join(', ')}); checking ${identity.normalized}.`
+        : `Checking ${identity.normalized}.`
   );
 
   /* --- Step 2: cache ------------------------------------------------ */

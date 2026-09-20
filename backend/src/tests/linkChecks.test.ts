@@ -13,6 +13,7 @@ import { api, agent, closeDb, pool, resetDb, registerAndLogin } from './helpers'
 import { identifyUrl, hashUrl } from '../utils/urlIdentity';
 import { isBlockedAddress } from '../utils/safeFetch';
 import { extractPage, isMetadataOnlyHost } from '../utils/scrape';
+import { checkLink } from '../utils/linkCheck';
 import { verifyUrl } from '../utils/verifyPipeline';
 
 /**
@@ -174,6 +175,25 @@ describe('Automated link checks', () => {
     it('reports a JavaScript-rendered page as thin rather than judging a blank string', () => {
       const page = extractPage('<html><body><div id="root"></div></body></html>', 'https://x.edu.kh');
       assert.equal(page.thin, true);
+    });
+
+    it('treats every metadata-only host as social media in the rule pass too', () => {
+      // These two lists live in different modules for different reasons, and
+      // they drifted: YouTube, LinkedIn and m.facebook.com were scraped as
+      // social posts — the report said so — while being scored as ordinary
+      // organisation websites, missing the risk that carries entirely.
+      for (const host of [
+        'facebook.com', 'm.facebook.com', 'instagram.com', 'tiktok.com',
+        'x.com', 'twitter.com', 'linkedin.com', 'youtube.com', 'youtu.be',
+        't.me', 'telegram.me'
+      ]) {
+        assert.equal(isMetadataOnlyHost(host), true, `${host} should be metadata-only`);
+        assert.equal(
+          checkLink(`https://${host}/something`).sourceType,
+          'social_media',
+          `${host} is scraped as a social post but not scored as one`
+        );
+      }
     });
 
     it('falls back to metadata only for hosts that serve a login wall', () => {

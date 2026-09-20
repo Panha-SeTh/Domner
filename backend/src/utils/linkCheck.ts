@@ -67,7 +67,23 @@ const firesFor = ({ pattern, negatable }: ScamPattern, text: string): boolean =>
 
 const RISKY_TLDS = ['.tk', '.ml', '.ga', '.cf', '.gq', '.xyz', '.top', '.click', '.link'];
 
-const SOCIAL_HOSTS = ['facebook.com', 'fb.com', 'instagram.com', 't.me', 'telegram.me', 'tiktok.com', 'x.com', 'twitter.com'];
+/**
+ * Hosts where anyone can publish, so a link is a post rather than an official
+ * application page.
+ *
+ * Must stay in step with `METADATA_ONLY_HOSTS` in utils/scrape.ts, and a test
+ * asserts it does. They drifted once: YouTube, LinkedIn and m.facebook.com were
+ * listed there but not here, so a YouTube link was scraped as a social post —
+ * the report even said so — while being scored as an ordinary organisation
+ * website, with none of the risk that carries.
+ */
+const SOCIAL_HOSTS = [
+  'facebook.com', 'fb.com', 'm.facebook.com',
+  'instagram.com', 'tiktok.com',
+  'x.com', 'twitter.com',
+  'linkedin.com', 'youtube.com', 'youtu.be',
+  't.me', 'telegram.me'
+];
 
 const SHORTENERS = ['bit.ly', 'tinyurl.com', 'goo.gl', 't.co', 'ow.ly', 'is.gd', 'cutt.ly'];
 

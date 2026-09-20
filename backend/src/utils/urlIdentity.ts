@@ -59,6 +59,8 @@ export interface UrlIdentity {
   hostname: string;
   /** True when the student omitted the scheme and we assumed https. */
   schemeAssumed: boolean;
+  /** Tracking parameters actually stripped. Empty when there were none. */
+  strippedParams: string[];
 }
 
 /**
@@ -97,8 +99,12 @@ export const identifyUrl = (raw: string): UrlIdentity | null => {
   url.hostname = url.hostname.toLowerCase().replace(/^www\./, '');
   url.protocol = url.protocol.toLowerCase();
 
+  const strippedParams: string[] = [];
   for (const key of [...url.searchParams.keys()]) {
-    if (isTracking(key)) url.searchParams.delete(key);
+    if (isTracking(key)) {
+      strippedParams.push(key);
+      url.searchParams.delete(key);
+    }
   }
   // Sorted so `?a=1&b=2` and `?b=2&a=1` land on one cache entry.
   url.searchParams.sort();
@@ -113,7 +119,8 @@ export const identifyUrl = (raw: string): UrlIdentity | null => {
     normalized: url.toString(),
     hash: createHash('sha256').update(url.toString()).digest('hex'),
     hostname: url.hostname,
-    schemeAssumed
+    schemeAssumed,
+    strippedParams
   };
 };
 
