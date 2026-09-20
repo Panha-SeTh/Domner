@@ -33,6 +33,10 @@ if (GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET) {
           // Check if user already linked via Google ID
           let user = await User.findByGoogleId(googleId);
           if (user) {
+            if (!user.is_verified) {
+              await User.markAsVerified(user.id);
+              user.is_verified = true;
+            }
             return done(null, user as any);
           }
 
