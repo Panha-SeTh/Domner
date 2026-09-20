@@ -468,7 +468,15 @@
     "tip8Title": "They say you won something you never entered.",
     "tip8Desc": "If you never applied or entered, an unexpected scholarship or prize message is a major warning sign.",
     "bestHabit": "Always verify it yourself.",
-    "bestHabitDesc": "Find the university or organization’s official website and look for the scholarship there. If you cannot find it through an official source, pause before you apply or share your information."
+    "bestHabitDesc": "Find the university or organization’s official website and look for the scholarship there. If you cannot find it through an official source, pause before you apply or share your information.",
+    "checkInstantly": "Check it now",
+    "checkInstantlyHint": "Checking it now is instant and free. Send it for review when you want a person to look as well.",
+    "liveCheckRunning": "Checking…",
+    "liveCheckDone": "Automatic check",
+    "liveCheckCached": "Checked before",
+    "trustScoreLabel": "out of 100 for trust",
+    "liveCheckDisclaimer": "An automatic check of the page, not a final answer. Send it for review if you are still unsure.",
+    "liveCheckRulesOnly": "Pattern checks only — the AI assessment did not run for this one."
   },
   "profile": {
     "heading": "Your Profile",
