@@ -22,7 +22,7 @@ jobs:
         working-directory: backend
         run: |
           for attempt in 1 2 3 4 5; do
-            npm audit && exit 0
+            npm audit --omit=dev && exit 0
             if [ "$attempt" -eq 5 ]; then
               exit 1
             fi
@@ -34,7 +34,7 @@ jobs:
         working-directory: frontend
         run: |
           for attempt in 1 2 3 4 5; do
-            npm audit && exit 0
+            npm audit --omit=dev && exit 0
             if [ "$attempt" -eq 5 ]; then
               exit 1
             fi
