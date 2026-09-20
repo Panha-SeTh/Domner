@@ -69,6 +69,17 @@ export const notifyTeam = async (text: string): Promise<boolean> => {
   }
 };
 
+const getCambodiaTimestamp = (): string =>
+  new Date().toLocaleString('en-GB', {
+    timeZone: 'Asia/Phnom_Penh',
+    hour12: false,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+
 export interface RequestAlert {
   id: number;
   title: string;
@@ -88,6 +99,7 @@ const RISK_ICON: Record<string, string> = {
 /** Formats and sends the "new request" alert. */
 export const notifyNewRequest = async (alert: RequestAlert): Promise<boolean> => {
   const icon = RISK_ICON[alert.riskLevel] ?? '⚪';
+  const time = getCambodiaTimestamp();
 
   const lines = [
     `${icon} *New verification request \\#${alert.id}*`,
@@ -105,6 +117,8 @@ export const notifyNewRequest = async (alert: RequestAlert): Promise<boolean> =>
     for (const finding of alert.findings.slice(0, 5)) lines.push(`• ${escape(finding)}`);
   }
 
+  lines.push('', `⏰ *Time:* ${escape(time)} \\(Cambodia\\)`);
+
   return notifyTeam(lines.join('\n'));
 };
 
@@ -121,15 +135,7 @@ export interface InquiryAlert {
 
 /** Formats and sends the "new inquiry" alert to the team. */
 export const notifyNewInquiry = async (inquiry: InquiryAlert): Promise<boolean> => {
-  const time = new Date().toLocaleString('en-GB', {
-    timeZone: 'Asia/Phnom_Penh',
-    hour12: false,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit'
-  });
+  const time = getCambodiaTimestamp();
 
   const lines = [
     `📢 *New Promote / Contact Inquiry*${inquiry.id ? ` \\#${inquiry.id}` : ''}`,
@@ -150,4 +156,5 @@ export const notifyNewInquiry = async (inquiry: InquiryAlert): Promise<boolean> 
 
   return notifyTeam(lines.join('\n'));
 };
+
 
