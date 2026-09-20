@@ -14,7 +14,6 @@
  */
 
 import dotenv from 'dotenv';
-import FormData from 'form-data';
 
 const TOKEN = () => {
   if (!process.env.TELEGRAM_BOT_TOKEN) dotenv.config();
@@ -82,12 +81,14 @@ export const notifyTeamWithPhoto = async (text: string, photoBuffer: Buffer, fil
     form.append('chat_id', CHAT_ID());
     form.append('caption', text);
     form.append('parse_mode', 'MarkdownV2');
-    form.append('photo', photoBuffer, { filename });
+    
+    // Native fetch requires a Blob for file uploads instead of a Node Buffer
+    const blob = new Blob([new Uint8Array(photoBuffer)], { type: 'image/jpeg' });
+    form.append('photo', blob, filename);
 
     const res = await fetch(`https://api.telegram.org/bot${TOKEN()}/sendPhoto`, {
       method: 'POST',
-      headers: form.getHeaders(),
-      body: form as any,
+      body: form,
     });
 
     if (!res.ok) {
