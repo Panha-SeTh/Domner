@@ -1,0 +1,273 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { useLenis } from "@/app/context/LenisContext";
+import { PROMOTE_CONTACT } from "@/app/data/workshops";
+import {
+  Megaphone,
+  Mail,
+  Phone,
+  Send,
+  X,
+  MessageCircle,
+  Sparkles,
+} from "lucide-react";
+
+export interface ContactModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  initialMode?: "general" | "promote";
+}
+
+export default function ContactModal({
+  isOpen,
+  onClose,
+  initialMode = "promote",
+}: ContactModalProps) {
+  const t = useTranslations("opportunities");
+  const tFooter = useTranslations("footer");
+  const lenis = useLenis();
+
+  const [mode, setMode] = useState<"general" | "promote">(initialMode);
+  const [inquiryOrg, setInquiryOrg] = useState("");
+  const [inquiryMsg, setInquiryMsg] = useState("");
+  const [inquirySubmitted, setInquirySubmitted] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setMode(initialMode);
+      setInquirySubmitted(false);
+      lenis?.stop();
+    } else {
+      lenis?.start();
+    }
+    return () => {
+      lenis?.start();
+    };
+  }, [isOpen, initialMode, lenis]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
+  const handleSendInquiry = (e: React.FormEvent) => {
+    e.preventDefault();
+    const subjectPrefix =
+      mode === "promote"
+        ? "Promote with Domner"
+        : "Contact Domner Inquiry";
+    const subject = `${subjectPrefix} — ${inquiryOrg}`;
+    const body = `${inquiryMsg}\n\n— From: ${inquiryOrg}`;
+
+    window.location.href = `mailto:${PROMOTE_CONTACT.email}?subject=${encodeURIComponent(
+      subject
+    )}&body=${encodeURIComponent(body)}`;
+    setInquirySubmitted(true);
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overscroll-contain animate-in fade-in duration-200"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="contact-modal-title"
+    >
+      <div
+        data-lenis-prevent
+        className="bg-white dark:bg-[#11171E] rounded-2xl max-w-md w-full p-6 sm:p-7 relative border border-sky/20 dark:border-white/10 max-h-[90vh] overflow-y-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden shadow-2xl animate-in zoom-in-95 duration-200"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Close Button */}
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={t("close")}
+          className="absolute top-5 right-5 w-8 h-8 rounded-full bg-sitomo/60 dark:bg-white/10 flex items-center justify-center text-blue-ink dark:text-white hover:bg-sitomo dark:hover:bg-white/20 transition-colors cursor-pointer"
+        >
+          <X className="w-4 h-4" />
+        </button>
+
+        {/* Mode Selector Tabs */}
+        <div className="flex items-center gap-1.5 p-1 bg-powder dark:bg-white/5 rounded-xl mb-5 w-fit border border-sky/15 dark:border-white/10">
+          <button
+            type="button"
+            onClick={() => {
+              setMode("promote");
+              setInquirySubmitted(false);
+            }}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              mode === "promote"
+                ? "bg-white dark:bg-[#161F28] text-sky-deep dark:text-sky-bright shadow-xs"
+                : "text-gray-soft dark:text-gray-400 hover:text-blue-ink dark:hover:text-white"
+            }`}
+          >
+            <Megaphone className="w-3.5 h-3.5" />
+            <span>{tFooter("promoteWithDomner")}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode("general");
+              setInquirySubmitted(false);
+            }}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              mode === "general"
+                ? "bg-white dark:bg-[#161F28] text-sky-deep dark:text-sky-bright shadow-xs"
+                : "text-gray-soft dark:text-gray-400 hover:text-blue-ink dark:hover:text-white"
+            }`}
+          >
+            <MessageCircle className="w-3.5 h-3.5" />
+            <span>{tFooter("contactUs")}</span>
+          </button>
+        </div>
+
+        {/* Modal Header */}
+        <div className="flex items-center gap-3 mb-2">
+          <div className="w-10 h-10 rounded-xl bg-momo/80 dark:bg-amber-950/40 border border-momo dark:border-amber-800/30 flex items-center justify-center shrink-0">
+            {mode === "promote" ? (
+              <Megaphone className="w-5 h-5 text-sky-deep dark:text-sky-bright" />
+            ) : (
+              <Mail className="w-5 h-5 text-sky-deep dark:text-sky-bright" />
+            )}
+          </div>
+          <div>
+            <h3
+              id="contact-modal-title"
+              className="font-display text-lg sm:text-xl font-extrabold text-blue-ink dark:text-white"
+            >
+              {mode === "promote" ? t("promoteOnDomner") : tFooter("contactUs")}
+            </h3>
+            <p className="text-xs text-sky-deep dark:text-sky-bright font-semibold flex items-center gap-1">
+              <Sparkles className="w-3 h-3" />
+              <span>Domner Partnerships & Support</span>
+            </p>
+          </div>
+        </div>
+
+        <p className="text-xs text-gray-body dark:text-gray-300 leading-relaxed mb-5 font-medium">
+          {mode === "promote"
+            ? t("promoteOnDomnerDesc")
+            : t("promoteDesc")}
+        </p>
+
+        {/* Direct Contact Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-5">
+          <a
+            href={`tel:${PROMOTE_CONTACT.phone.replace(/\s+/g, "")}`}
+            className="flex items-center gap-2 p-2.5 rounded-xl bg-powder dark:bg-white/5 border border-sky/20 dark:border-white/10 hover:border-sky text-blue-ink dark:text-white transition-colors group"
+          >
+            <div className="w-7 h-7 rounded-lg bg-white dark:bg-white/10 flex items-center justify-center text-sky-deep dark:text-sky-bright shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
+              <Phone className="w-3.5 h-3.5" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[10px] text-gray-soft dark:text-gray-400 font-medium">Call Us</p>
+              <p className="text-xs font-bold truncate">{PROMOTE_CONTACT.phone}</p>
+            </div>
+          </a>
+
+          <a
+            href={`mailto:${PROMOTE_CONTACT.email}`}
+            className="flex items-center gap-2 p-2.5 rounded-xl bg-powder dark:bg-white/5 border border-sky/20 dark:border-white/10 hover:border-sky text-blue-ink dark:text-white transition-colors group"
+          >
+            <div className="w-7 h-7 rounded-lg bg-white dark:bg-white/10 flex items-center justify-center text-sky-deep dark:text-sky-bright shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
+              <Mail className="w-3.5 h-3.5" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[10px] text-gray-soft dark:text-gray-400 font-medium">Email</p>
+              <p className="text-xs font-bold truncate">{PROMOTE_CONTACT.email}</p>
+            </div>
+          </a>
+
+          <a
+            href={PROMOTE_CONTACT.telegramUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-2 p-2.5 rounded-xl bg-powder dark:bg-white/5 border border-sky/20 dark:border-white/10 hover:border-sky text-blue-ink dark:text-white transition-colors group"
+          >
+            <div className="w-7 h-7 rounded-lg bg-white dark:bg-white/10 flex items-center justify-center text-sky-deep dark:text-sky-bright shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
+              <Send className="w-3.5 h-3.5" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[10px] text-gray-soft dark:text-gray-400 font-medium">Telegram</p>
+              <p className="text-xs font-bold truncate">{PROMOTE_CONTACT.telegram}</p>
+            </div>
+          </a>
+        </div>
+
+        {/* Message Form or Success Banner */}
+        {inquirySubmitted ? (
+          <div className="p-4 rounded-xl bg-sitomo dark:bg-cyan-950/30 border border-sky/20 dark:border-cyan-800/30 text-center text-blue-ink dark:text-white text-xs font-medium">
+            <p className="font-bold text-sm mb-1 text-sky-deep dark:text-sky-bright">
+              {t("emailAppOpened")}
+            </p>
+            <p className="text-gray-body dark:text-gray-300">
+              {t("emailMessageAddressed", { email: PROMOTE_CONTACT.email })}
+            </p>
+            <button
+              type="button"
+              onClick={() => setInquirySubmitted(false)}
+              className="mt-3 text-xs font-bold text-sky-deep dark:text-sky-bright underline hover:opacity-80 cursor-pointer"
+            >
+              Send another message
+            </button>
+          </div>
+        ) : (
+          <form onSubmit={handleSendInquiry} className="space-y-3">
+            <div>
+              <label className="block text-xs font-bold text-blue-ink dark:text-white mb-1">
+                {mode === "promote" ? t("institutionOrCompany") : "Name / Organization"}
+              </label>
+              <input
+                type="text"
+                required
+                placeholder={
+                  mode === "promote"
+                    ? t("institutionOrCompany")
+                    : "Your name or organization"
+                }
+                value={inquiryOrg}
+                onChange={(e) => setInquiryOrg(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-sky/25 dark:border-white/10 bg-white dark:bg-white/5 text-xs text-blue-ink dark:text-white placeholder:text-gray-soft/70 focus:outline-none focus:ring-2 focus:ring-sky"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-blue-ink dark:text-white mb-1">
+                Message Details
+              </label>
+              <textarea
+                required
+                rows={3}
+                placeholder={
+                  mode === "promote"
+                    ? t("tellUsAboutEvent")
+                    : "Tell us how we can help you..."
+                }
+                value={inquiryMsg}
+                onChange={(e) => setInquiryMsg(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-sky/25 dark:border-white/10 bg-white dark:bg-white/5 text-xs text-blue-ink dark:text-white placeholder:text-gray-soft/70 focus:outline-none focus:ring-2 focus:ring-sky"
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="w-full py-3 rounded-full bg-[#7AB3B7] hover:bg-[#68A1A5] text-white font-bold text-xs sm:text-sm transition-all duration-150 shadow-xs cursor-pointer flex items-center justify-center gap-2"
+            >
+              <Send className="w-4 h-4" />
+              <span>{t("sendInquiry")}</span>
+            </button>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}

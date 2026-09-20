@@ -6,6 +6,7 @@ import { useTranslations, useLocale } from "next-intl";
 import { Link, usePathname, useRouter } from "@/src/i18n";
 import { useAuth } from "@/app/context/AuthContext";
 import { fetchMyVerificationRequests } from "@/app/lib/api";
+import { useLenis } from "@/app/context/LenisContext";
 import SignOutButton from "./SignOutButton";
 import Avatar from "./Avatar";
 import {
@@ -37,7 +38,8 @@ type NavKey =
   | "opportunities"
   | "workshops"
   | "verify"
-  | "saved";
+  | "saved"
+  | "profile";
 
 export interface HeaderProps {
   variant?: "default" | "home";
@@ -114,10 +116,23 @@ export default function Header({ variant = "default", activeNav, className = "" 
   const isAdmin = user?.role === "admin";
   const unread = useUnreadAnswers(Boolean(user));
   const accountRef = useDismiss(accountOpen, () => setAccountOpen(false));
+  const lenis = useLenis();
 
   const closeMenus = () => {
     setAccountOpen(false);
     setMenuOpen(false);
+  };
+
+  const handleLogoClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    closeMenus();
+    if (pathname === "/") {
+      e.preventDefault();
+      if (lenis) {
+        lenis.scrollTo(0, { duration: 1.2 });
+      } else {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    }
   };
 
   const switchLocale = (newLocale: string) => {
@@ -152,7 +167,12 @@ export default function Header({ variant = "default", activeNav, className = "" 
     <div className={`${position} z-50 ${className}`}>
       <header className="bg-white/90 backdrop-blur-md border-b border-sky/15 px-[25px] sm:px-10 lg:px-[80px] py-2.5 flex items-center justify-between gap-4">
         {/* The logo is the way home on every page. */}
-        <Link href="/" className="flex items-center gap-1 shrink-0" aria-label={t("home")}>
+        <Link
+          href="/"
+          onClick={handleLogoClick}
+          className="flex items-center gap-1 shrink-0 group transition-transform duration-150 active:scale-95 cursor-pointer"
+          aria-label={t("home")}
+        >
           <div className="relative h-12 sm:h-12 aspect-[207/268] shrink-0 flex items-center justify-center">
             <Image
               src="/images/logo.png"
@@ -272,7 +292,11 @@ export default function Header({ variant = "default", activeNav, className = "" 
                     href="/verify"
                     role="menuitem"
                     onClick={() => setAccountOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-md text-blue-ink hover:bg-powder transition-colors duration-150 ease-out"
+                    className={`flex items-center gap-2.5 px-3 py-2 rounded-md transition-colors duration-150 ease-out ${
+                      activeNav === "verify"
+                        ? "bg-sky/15 text-sky-deep font-bold"
+                        : "text-blue-ink hover:bg-powder hover:text-sky-deep"
+                    }`}
                   >
                     <ShieldCheck className="w-4 h-4 text-sky-deep" />
                     <span className="flex-1">{t("myCheckRequests")}</span>
@@ -282,7 +306,11 @@ export default function Header({ variant = "default", activeNav, className = "" 
                     href="/saved"
                     role="menuitem"
                     onClick={() => setAccountOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-md text-blue-ink hover:bg-powder transition-colors duration-150 ease-out"
+                    className={`flex items-center gap-2.5 px-3 py-2 rounded-md transition-colors duration-150 ease-out ${
+                      activeNav === "saved"
+                        ? "bg-sky/15 text-sky-deep font-bold"
+                        : "text-blue-ink hover:bg-powder hover:text-sky-deep"
+                    }`}
                   >
                     <Bookmark className="w-4 h-4 text-sky-deep" />
                     {t("saved")}
@@ -291,7 +319,11 @@ export default function Header({ variant = "default", activeNav, className = "" 
                     href="/profile"
                     role="menuitem"
                     onClick={() => setAccountOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-md text-blue-ink hover:bg-powder transition-colors duration-150 ease-out"
+                    className={`flex items-center gap-2.5 px-3 py-2 rounded-md transition-colors duration-150 ease-out ${
+                      activeNav === "profile"
+                        ? "bg-sky/15 text-sky-deep font-bold"
+                        : "text-blue-ink hover:bg-powder hover:text-sky-deep"
+                    }`}
                   >
                     <UserCircle className="w-4 h-4 text-sky-deep" />
                     {t("profile")}
@@ -402,7 +434,7 @@ export default function Header({ variant = "default", activeNav, className = "" 
                 <p className="px-3.5 pb-1 text-xs text-gray-soft font-medium truncate">
                   {tCommon("signIn")} <span className="font-bold text-blue-ink">{user.name}</span>
                 </p>
-                <Link href="/profile" className={mobileLink(false)} onClick={() => setMenuOpen(false)}>
+                <Link href="/profile" className={mobileLink(activeNav === "profile")} onClick={() => setMenuOpen(false)}>
                   <UserCircle className="w-4 h-4 text-sky-deep" />
                   {t("profile")}
                 </Link>

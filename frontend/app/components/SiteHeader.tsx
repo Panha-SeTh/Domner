@@ -9,9 +9,11 @@ const SECTIONS: Record<string, NonNullable<HeaderProps["activeNav"]>> = {
   majors: "majors",
   universities: "universities",
   scholarships: "scholarships",
-  workshops: "workshops",
+  opportunities: "opportunities",
+  workshops: "opportunities",
   verify: "verify",
   saved: "saved",
+  profile: "profile",
 };
 
 /**

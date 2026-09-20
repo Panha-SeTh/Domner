@@ -58,6 +58,7 @@ export default function HeroSlider() {
 
   return (
     <section
+      id="hero"
       className="relative w-full min-h-[580px] sm:min-h-[660px] lg:min-h-[740px] flex flex-col justify-between overflow-hidden pt-24 sm:pt-32"
       aria-label={t("bannerLabel")}
       onMouseEnter={() => setIsPaused(true)}
