@@ -19,9 +19,16 @@ function VerifyEmailForm() {
   const searchParams = useSearchParams();
   const email = searchParams.get("email") ?? "";
   const codeParam = searchParams.get("code") ?? "";
+  const errorParam = searchParams.get("error");
 
   const [code, setCode] = useState(codeParam);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(
+    errorParam === "invalid_magic_link"
+      ? "This verification link is invalid or has expired. Please enter your 6-digit code or request a new one."
+      : errorParam
+      ? "Verification link error. Please try again."
+      : ""
+  );
   const [verified, setVerified] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
@@ -29,14 +36,14 @@ function VerifyEmailForm() {
   const hasAutoSubmitted = useRef(false);
 
   useEffect(() => {
-    if (!email) {
+    if (!email && !errorParam) {
       router.push("/auth/signup");
     } else if (codeParam && !hasAutoSubmitted.current) {
       // User arrived via magic link! Auto-submit the verification
       hasAutoSubmitted.current = true;
       submitVerification(codeParam);
     }
-  }, [email, codeParam, router]);
+  }, [email, codeParam, errorParam, router]);
 
   // Premium Polling: Automatically login if verified on another device (e.g. phone)
   useEffect(() => {

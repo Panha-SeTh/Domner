@@ -84,10 +84,13 @@ const sendViaMailerSend = async (
 export const sendVerificationEmail = async (
   to: string,
   code: string,
-  uuidToken?: string,
+  uuidTokenOrUrl?: string,
   locale: string = 'en',
 ): Promise<void> => {
-  const verifyLink = `${process.env.FRONTEND_URL}/auth/verify?email=${encodeURIComponent(to)}&code=${uuidToken}`;
+  const frontendBase = process.env.FRONTEND_URL || 'https://domner.app';
+  const verifyLink = uuidTokenOrUrl?.startsWith('http')
+    ? uuidTokenOrUrl
+    : `${frontendBase}/auth/verify?email=${encodeURIComponent(to)}&code=${uuidTokenOrUrl}`;
 
   // ── DEV fallback ─────────────────────────────────────────────────────────
   const hasBrevo = !!process.env.BREVO_API_KEY;

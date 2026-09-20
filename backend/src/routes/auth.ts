@@ -199,12 +199,12 @@ router.get('/magic-verify/:token', async (req: Request, res: Response) => {
 
     if (!userId) {
       // Invalid or expired token
-      return res.redirect(`${frontendUrl}/verify?error=invalid_magic_link`);
+      return res.redirect(`${frontendUrl}/auth/verify?error=invalid_magic_link`);
     }
 
     const user = await User.findById(userId);
     if (!user) {
-      return res.redirect(`${frontendUrl}/verify?error=user_not_found`);
+      return res.redirect(`${frontendUrl}/auth/verify?error=user_not_found`);
     }
 
     if (!user.is_verified) {
@@ -226,7 +226,7 @@ router.get('/magic-verify/:token', async (req: Request, res: Response) => {
   } catch (err) {
     console.error('Magic link verification error:', err);
     const frontendUrl = process.env.FRONTEND_URL || 'https://domner.app';
-    res.redirect(`${frontendUrl}/verify?error=server_error`);
+    res.redirect(`${frontendUrl}/auth/verify?error=server_error`);
   }
 });
 
