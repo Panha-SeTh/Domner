@@ -36,7 +36,7 @@ export default function Footer({ className = "" }: FooterProps) {
       { label: t("aboutDomner"), href: "/about" },
       { label: t("privacyPolicy"), href: "#" },
       { label: t("termsOfUse"), href: "#" },
-      { label: t("contact"), href: "#" },
+      { label: t("contact"), href: "https://t.me/DomnerTeam" },
     ],
   };
 

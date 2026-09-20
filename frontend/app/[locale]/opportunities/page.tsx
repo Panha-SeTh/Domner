@@ -23,6 +23,7 @@ import {
   Trophy,
 } from "lucide-react";
 import Footer from "@/app/components/Footer";
+import PromoteContactModal from "@/app/components/PromoteContactModal";
 import { Button, EmptyState, SearchInput } from "@/app/components/ui";
 import {
   PROMOTE_CONTACT,
@@ -121,7 +122,6 @@ function WorkshopsInner() {
   const [selectedMentor, setSelectedMentor] = useState<MentorItem | null>(null);
   const [showAllMentorsModal, setShowAllMentorsModal] = useState(false);
   const [showContactModal, setShowContactModal] = useState(false);
-  const [inquirySubmitted, setInquirySubmitted] = useState(false);
 
   const isAnyModalOpen = Boolean(
     selectedWorkshop || selectedMentor || showAllMentorsModal || showContactModal
@@ -140,7 +140,6 @@ function WorkshopsInner() {
         setSelectedMentor(null);
         setShowAllMentorsModal(false);
         setShowContactModal(false);
-        setInquirySubmitted(false);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -161,18 +160,7 @@ function WorkshopsInner() {
     }
   };
 
-  const [inquiryOrg, setInquiryOrg] = useState("");
-  const [inquiryMsg, setInquiryMsg] = useState("");
 
-  const handleSendInquiry = (e: React.FormEvent) => {
-    e.preventDefault();
-    const subject = `Promote with Domner — ${inquiryOrg}`;
-    const body = `${inquiryMsg}\n\n— ${inquiryOrg}`;
-    window.location.href = `mailto:${PROMOTE_CONTACT.email}?subject=${encodeURIComponent(
-      subject
-    )}&body=${encodeURIComponent(body)}`;
-    setInquirySubmitted(true);
-  };
 
   return (
     <div className="min-h-screen bg-powder text-blue-ink flex flex-col">
@@ -783,80 +771,11 @@ function WorkshopsInner() {
       )}
 
       {/* Modal 4: Promote Inquiry */}
-      {showContactModal && (
-        <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overscroll-contain"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) {
-              setShowContactModal(false);
-              setInquirySubmitted(false);
-            }
-          }}
-        >
-          <div
-            data-lenis-prevent
-            className="bg-white rounded-lg max-w-md w-full p-6 sm:p-7 relative border border-sky/20 max-h-[90vh] overflow-y-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden overscroll-contain"
-          >
-            <button
-              onClick={() => {
-                setShowContactModal(false);
-                setInquirySubmitted(false);
-              }}
-              aria-label={t("close")}
-              className="absolute top-5 right-5 w-8 h-8 rounded-full bg-sitomo/50 flex items-center justify-center text-blue-ink hover:bg-sitomo cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-
-            <div className="flex items-center gap-2.5 mb-3">
-              <div className="w-9 h-9 rounded-full bg-momo/80 flex items-center justify-center shrink-0">
-                <Megaphone className="w-4.5 h-4.5 text-sky-deep" />
-              </div>
-              <h3 className="font-display text-lg font-bold text-blue-ink">
-                {t("promoteOnDomner")}
-              </h3>
-            </div>
-
-            <p className="text-xs text-gray-body leading-relaxed mb-4 font-medium">
-              {t("promoteOnDomnerDesc")}
-            </p>
-
-            {inquirySubmitted ? (
-              <div className="p-4 rounded-md bg-sitomo border border-sky/20 text-center text-blue-ink text-sm font-medium">
-                <p className="font-bold mb-1">{t("emailAppOpened")}</p>
-                <p>
-                  {t("emailMessageAddressed", { email: PROMOTE_CONTACT.email })}
-                </p>
-              </div>
-            ) : (
-              <form onSubmit={handleSendInquiry} className="space-y-3">
-                <input
-                  type="text"
-                  required
-                  placeholder={t("institutionOrCompany")}
-                  value={inquiryOrg}
-                  onChange={(e) => setInquiryOrg(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-md border border-sky/25 text-xs text-blue-ink focus:outline-none focus:ring-2 focus:ring-sky"
-                />
-                <textarea
-                  required
-                  rows={3}
-                  placeholder={t("tellUsAboutEvent")}
-                  value={inquiryMsg}
-                  onChange={(e) => setInquiryMsg(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-md border border-sky/25 text-xs text-blue-ink focus:outline-none focus:ring-2 focus:ring-sky"
-                />
-                <button
-                  type="submit"
-                  className="w-full py-2.5 rounded-full bg-[#7AB3B7] hover:bg-[#68A1A5] text-white font-bold text-xs sm:text-sm transition-colors cursor-pointer"
-                >
-                  {t("sendInquiry")}
-                </button>
-              </form>
-            )}
-          </div>
-        </div>
-      )}
+      <PromoteContactModal
+        isOpen={showContactModal}
+        onClose={() => setShowContactModal(false)}
+        sourcePage="opportunities"
+      />
 
       <Footer />
     </div>

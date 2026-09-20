@@ -12,7 +12,7 @@ import helmet from 'helmet';
 import passport from './config/passport';
 import pool from './config/db';
 
-const { generalLimiter } = require('../middleware/security');
+const { generalLimiter, inquiryLimiter } = require('../middleware/security');
 const authRoutes = require('./routes/auth');
 const pagesRoutes = require('./routes/pages');
 const scholarshipsRoutes = require('./routes/scholarships');
@@ -21,6 +21,7 @@ const majorsRoutes = require('./routes/majors');
 const universitiesRoutes = require('./routes/universities');
 const savedRoutes = require('./routes/saved');
 const verificationRoutes = require('./routes/verificationRequests');
+const inquiriesRoutes = require('./routes/inquiries');
 import campaignRoutes from './routes/campaigns';
 
 const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:3000';
@@ -31,7 +32,7 @@ const PgSession = connectPgSimple(session);
 const app = express();
 
 // Trust reverse proxy chain (UpCloud Load Balancer + VPS Nginx + Docker) for secure cookies
-app.set('trust proxy', true);
+app.set('trust proxy', 1);
 
 // Never advertise the framework. (helmet also does this; belt and braces.)
 app.disable('x-powered-by');
@@ -140,6 +141,7 @@ app.use('/majors', majorsRoutes);
 app.use('/universities', universitiesRoutes);
 app.use('/saved', savedRoutes);
 app.use('/verification-requests', verificationRoutes);
+app.use('/inquiries', inquiryLimiter, inquiriesRoutes);
 // Public uploads directory (campaign banners, media assets)
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 

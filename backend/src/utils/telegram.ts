@@ -13,8 +13,16 @@
  * runs perfectly well without it.
  */
 
-const TOKEN = () => process.env.TELEGRAM_BOT_TOKEN;
-const CHAT_ID = () => process.env.TELEGRAM_CHAT_ID;
+import dotenv from 'dotenv';
+
+const TOKEN = () => {
+  if (!process.env.TELEGRAM_BOT_TOKEN) dotenv.config();
+  return process.env.TELEGRAM_BOT_TOKEN;
+};
+const CHAT_ID = () => {
+  if (!process.env.TELEGRAM_CHAT_ID) dotenv.config();
+  return process.env.TELEGRAM_CHAT_ID;
+};
 
 export const isTelegramConfigured = (): boolean => Boolean(TOKEN() && CHAT_ID());
 
@@ -28,7 +36,12 @@ const escape = (value: string): string =>
  * saved and visible in the admin queue regardless.
  */
 export const notifyTeam = async (text: string): Promise<boolean> => {
-  if (!isTelegramConfigured()) return false;
+  if (!isTelegramConfigured()) {
+    console.warn(
+      `⚠️ Telegram notification skipped: ${!TOKEN() ? 'TELEGRAM_BOT_TOKEN is missing' : ''} ${!CHAT_ID() ? 'TELEGRAM_CHAT_ID is missing' : ''}`
+    );
+    return false;
+  }
   if (process.env.NODE_ENV === 'test') return false;
 
   try {
@@ -45,9 +58,10 @@ export const notifyTeam = async (text: string): Promise<boolean> => {
     });
 
     if (!res.ok) {
-      console.error('Telegram notification failed:', res.status, await res.text().catch(() => ''));
+      console.error('❌ Telegram notification failed:', res.status, await res.text().catch(() => ''));
       return false;
     }
+    console.log('✅ Telegram notification sent successfully to chat', CHAT_ID());
     return true;
   } catch (err) {
     console.error('Telegram notification error:', err instanceof Error ? err.message : err);
@@ -93,3 +107,47 @@ export const notifyNewRequest = async (alert: RequestAlert): Promise<boolean> =>
 
   return notifyTeam(lines.join('\n'));
 };
+
+export interface InquiryAlert {
+  id?: number;
+  userId?: number | null;
+  userName?: string | null;
+  userEmail?: string | null;
+  organization: string;
+  contact: string;
+  message: string;
+  sourcePage?: string;
+}
+
+/** Formats and sends the "new inquiry" alert to the team. */
+export const notifyNewInquiry = async (inquiry: InquiryAlert): Promise<boolean> => {
+  const time = new Date().toLocaleString('en-GB', {
+    timeZone: 'Asia/Phnom_Penh',
+    hour12: false,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+
+  const lines = [
+    `📢 *New Promote / Contact Inquiry*${inquiry.id ? ` \\#${inquiry.id}` : ''}`,
+    '',
+    `👤 *Verified Account:* ${escape(inquiry.userName || 'Unknown')}`,
+    `📧 *Account Email:* ${escape(inquiry.userEmail || 'Unknown')}`,
+    inquiry.userId ? `🆔 *User ID:* \\#${inquiry.userId}` : '',
+    '',
+    `🏢 *Organization Stated:* ${escape(inquiry.organization)}`,
+    `📞 *Contact Info Stated:* ${escape(inquiry.contact)}`,
+    inquiry.sourcePage ? `📍 *Source:* ${escape(inquiry.sourcePage)}` : '',
+    '',
+    `💬 *Message:*`,
+    escape(inquiry.message),
+    '',
+    `⏰ *Time:* ${escape(time)} \\(Cambodia\\)`
+  ].filter(Boolean);
+
+  return notifyTeam(lines.join('\n'));
+};
+

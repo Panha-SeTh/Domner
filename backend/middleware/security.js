@@ -67,6 +67,7 @@ const authLimiter = rateLimit({
   store: storeFor('auth'),
   standardHeaders: true, // return rate limit info in RateLimit-* headers
   legacyHeaders: false,
+  validate: { trustProxy: false },
   // A shared 10-request budget would make the API test suite fail as soon as
   // it exercised more than a handful of auth calls. The limiter itself is
   // covered directly in src/tests/security.test.ts.
@@ -86,6 +87,7 @@ const generalLimiter = rateLimit({
   store: storeFor('general'),
   standardHeaders: true,
   legacyHeaders: false,
+  validate: { trustProxy: false },
   // Every test shares one loopback address, so the whole suite would draw on a
   // single budget and fail once it grew past 300 requests. Covered directly in
   // src/tests/security.test.ts.
@@ -124,6 +126,25 @@ const verificationLimiter = rateLimit({
 });
 
 /**
+ * Rate limiter for "Promote With Us" / Contact inquiries.
+ * 10 submissions per hour per IP.
+ */
+const inquiryLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  max: 10,
+  store: storeFor('inquiry'),
+  standardHeaders: true,
+  legacyHeaders: false,
+  validate: { trustProxy: false },
+  skipFailedRequests: true,
+  skip: () => process.env.NODE_ENV === 'test',
+  message: {
+    error:
+      "You've sent several inquiries recently. Please wait a little before submitting another or contact us directly on Telegram."
+  }
+});
+
+/**
  * Session cookie configuration.
  * - httpOnly: JS on the page can't read the cookie (mitigates XSS cookie theft)
  * - secure: cookie only sent over HTTPS (set NODE_ENV=production in prod!)
@@ -141,6 +162,7 @@ module.exports = {
   authLimiter,
   generalLimiter,
   verificationLimiter,
+  inquiryLimiter,
   sessionCookieConfig,
   // Exposed for graceful shutdown, and so the session store can share this
   // connection rather than opening a second one (see src/app.ts).

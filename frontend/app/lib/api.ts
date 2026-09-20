@@ -537,5 +537,19 @@ export async function uploadCampaignMedia(file: File): Promise<UploadMediaRespon
   return await res.json();
 }
 
+export interface InquiryInput {
+  organization: string;
+  contact: string;
+  message: string;
+  sourcePage?: string;
+}
 
+export interface InquiryResponse {
+  success: boolean;
+  id?: number;
+  telegramSent?: boolean;
+  message: string;
+}
 
+export const submitInquiry = (input: InquiryInput) =>
+  sendJson<InquiryResponse>("POST", "/inquiries", input);
