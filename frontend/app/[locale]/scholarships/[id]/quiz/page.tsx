@@ -3,6 +3,7 @@
 import { useState, useMemo, useRef, useEffect } from "react";
 import { Link } from "@/src/i18n";
 import { useParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   ArrowLeft,
   RotateCcw,
@@ -27,6 +28,7 @@ import { SCHOLARSHIPS_DATA } from "@/app/data/scholarships";
 import Footer from "@/app/components/Footer";
 
 export default function ScholarshipQuizPage() {
+  const t = useTranslations("quiz"); 
   const routeParams = useParams();
   const id = typeof routeParams?.id === "string" ? routeParams.id : "";
 
@@ -300,15 +302,15 @@ export default function ScholarshipQuizPage() {
             )}
           </div>
 
-          {/* ── Page Header ───────────────────────────────────── */}
-          <div className="text-left mb-8">
-            <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold text-blue-ink tracking-tight mb-2.5">
-              Ready for {targetName}? Let&apos;s test your skills.
-            </h1>
-            <p className="text-xs sm:text-sm md:text-base text-gray-body font-normal max-w-2xl">
-              Practice Mathematics, Logical Reasoning, IQ, and English questions to see where you stand and prepare with confidence.
-            </p>
-          </div>
+         {/* ── Page Header ───────────────────────────────────── */}
+        <div className="text-left mb-8">
+          <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold text-blue-ink tracking-tight mb-2.5">
+            {t("readyForTest", { targetName })}
+          </h1>
+          <p className="text-xs sm:text-sm md:text-base text-gray-body font-normal max-w-2xl">
+            {t("practiceDescription")}
+          </p>
+        </div>
 
           {/* ═══════════════════════════════════════════════════
               FILTER BAR (Exact Pill Style: [ ☰ Choose subjects ] [ ☰ Choose level ])
@@ -333,7 +335,7 @@ export default function ScholarshipQuizPage() {
               >
                 <ListFilter className="w-5 h-5 text-blue-ink stroke-[2.2] shrink-0" />
                 <span className="text-sm sm:text-base tracking-normal">
-                  {selectedSubject ? selectedSubject.name : "Choose subjects"}
+                  {selectedSubject ? selectedSubject.name : t("chooseSubjects")}
                 </span>
                 {selectedSubject && (
                   <span
@@ -344,13 +346,12 @@ export default function ScholarshipQuizPage() {
                       setIsSubmitted(false);
                     }}
                     className="ml-1 text-gray-400 hover:text-rose-600 transition-colors p-0.5 rounded-full hover:bg-gray-100"
-                    title="Clear subject"
+                    title={t("clearSubject")}
                   >
                     <X className="w-3.5 h-3.5" />
                   </span>
                 )}
               </button>
-
               {/* Subject Dropdown Menu */}
               {isSubjectOpen && (
                 <div className="absolute top-full mt-2.5 left-0 min-w-[240px] sm:min-w-[280px] bg-white rounded-lg border border-gray-200/80 p-4 sm:p-5 z-40 animate-in fade-in zoom-in-95 duration-150">
@@ -377,7 +378,7 @@ export default function ScholarshipQuizPage() {
               )}
             </div>
 
-            {/* ── Pill 2: Choose level ──────────────────────── */}
+           {/* ── Pill 2: Choose level ──────────────────────── */}
             <div ref={levelDropdownRef} className="relative">
               <button
                 type="button"
@@ -397,9 +398,9 @@ export default function ScholarshipQuizPage() {
                 <span className="text-sm sm:text-base tracking-normal">
                   {selectedLevel
                     ? selectedLevel === "all"
-                      ? "All Levels"
-                      : `${selectedLevel.charAt(0).toUpperCase() + selectedLevel.slice(1)} Level`
-                    : "Choose level"}
+                      ? t("allLevels")
+                      : t("specificLevel", { level: selectedLevel.charAt(0).toUpperCase() + selectedLevel.slice(1) })
+                    : t("chooseLevel")}
                 </span>
                 {selectedLevel && (
                   <span
@@ -410,13 +411,12 @@ export default function ScholarshipQuizPage() {
                       setIsSubmitted(false);
                     }}
                     className="ml-1 text-gray-400 hover:text-rose-600 transition-colors p-0.5 rounded-full hover:bg-gray-100"
-                    title="Clear level"
+                    title={t("clearLevel")}
                   >
                     <X className="w-3.5 h-3.5" />
                   </span>
                 )}
               </button>
-
               {/* Level Dropdown Menu */}
               {isLevelOpen && (
                 <div className="absolute top-full mt-2.5 left-0 min-w-[200px] sm:min-w-[240px] bg-white rounded-lg border border-gray-200/80 p-4 sm:p-5 z-40 animate-in fade-in zoom-in-95 duration-150">
@@ -470,18 +470,17 @@ export default function ScholarshipQuizPage() {
                 </div>
                 <h3 className="font-display text-xl sm:text-2xl font-extrabold text-blue-ink mb-2">
                   {!selectedSubject
-                    ? "Step 1: Choose a Subject Above"
-                    : "Step 2: Choose a Difficulty Level Above"}
+                    ? t("step1Title")
+                    : t("step2Title")}
                 </h3>
                 <p className="text-xs sm:text-sm text-gray-body max-w-md mx-auto leading-relaxed">
                   {!selectedSubject
-                    ? "Click 'Choose subjects' above to select Mathematics, Logical Reasoning & IQ, or English."
-                    : `Great! Now click 'Choose level' above to display the practice questions for ${selectedSubject.name}.`}
+                    ? t("step1Description")
+                    : t("step2Description", { subject: selectedSubject.name })}
                 </p>
               </div>
             )}
-
-            {/* Case 2: Subject & Level are BOTH selected -> Show Questions on this page */}
+           {/* Case 2: Subject & Level are BOTH selected -> Show Questions on this page */}
             {selectedSubject && selectedLevel && (
               <div className="flex flex-col gap-6">
 
@@ -493,23 +492,23 @@ export default function ScholarshipQuizPage() {
                     </div>
 
                     <span className="inline-block text-xs font-extrabold uppercase tracking-wider px-3.5 py-1 rounded-full bg-sitomo text-sky-deep mb-2">
-                      {selectedSubject.name} · Level: {selectedLevel.toUpperCase()}
+                      {selectedSubject.name} · {t("levelBadge", { level: selectedLevel.toUpperCase() })}
                     </span>
 
                     <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold text-blue-ink tracking-tight mb-2">
-                      Score: {score} / {activeQuestions.length} ({percentage}%)
+                      {t("scoreDisplay", { score, total: activeQuestions.length, percentage })}
                     </h2>
 
                     <p className="text-sm sm:text-base font-bold text-sky-deep mb-2">
                       {percentage >= 80
-                        ? "Outstanding! You are highly prepared for this subject."
+                        ? t("outstandingFeedback")
                         : percentage >= 50
-                        ? "Good Job! Review the step-by-step explanations below to master every question."
-                        : "Keep Practicing! Read the detailed explanations below to strengthen your fundamentals."}
+                        ? t("goodFeedback")
+                        : t("keepPracticingFeedback")}
                     </p>
 
                     <p className="text-xs sm:text-sm text-gray-soft max-w-md mx-auto mb-5">
-                      Review each question below to see the correct answer, your pick, and full explanations.
+                      {t("reviewInstructions")}
                     </p>
 
                     <div className="flex items-center justify-center gap-3">
@@ -519,7 +518,7 @@ export default function ScholarshipQuizPage() {
                         className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full border-2 border-sky-deep text-sky-deep font-bold text-xs sm:text-sm hover:bg-sitomo/60 transition-all cursor-pointer"
                       >
                         <RotateCcw className="w-4 h-4" />
-                        <span>Retake Quiz</span>
+                        <span>{t("retakeQuizButton")}</span>
                       </button>
                     </div>
                   </div>
@@ -532,12 +531,12 @@ export default function ScholarshipQuizPage() {
                       {selectedSubject.name}
                     </span>
                     <span className="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-white border border-sky/20 text-blue-ink">
-                      Level: {selectedLevel}
+                      {t("levelHeader", { level: selectedLevel })}
                     </span>
                   </div>
 
                   <span className="text-xs sm:text-sm font-extrabold text-blue-ink">
-                    {activeQuestions.length} Practice Questions Available
+                    {t("questionsAvailableCount", { count: activeQuestions.length })}
                   </span>
                 </div>
 
@@ -546,17 +545,17 @@ export default function ScholarshipQuizPage() {
                   <div className="bg-white rounded-lg p-8 border border-sky/20 text-center">
                     <HelpCircle className="w-10 h-10 text-sky-deep mx-auto mb-3" />
                     <h4 className="text-lg font-bold text-blue-ink mb-1">
-                      No questions loaded for this level
+                      {t("noQuestionsTitle")}
                     </h4>
                     <p className="text-xs sm:text-sm text-gray-body mb-4">
-                      Please select another difficulty level or choose All Levels.
+                      {t("noQuestionsDescription")}
                     </p>
                     <button
                       type="button"
                       onClick={() => setSelectedLevel("all")}
                       className="px-5 py-2 rounded-full bg-[#7AB3B7] text-white text-xs font-bold hover:bg-[#68A1A5] transition-all cursor-pointer"
                     >
-                      View All Questions
+                      {t("viewAllQuestions")}
                     </button>
                   </div>
                 ) : (
@@ -573,7 +572,7 @@ export default function ScholarshipQuizPage() {
                         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-sky/15 mb-4">
                           <div className="flex items-center gap-2.5">
                             <span className="font-display text-sm sm:text-base font-extrabold text-blue-ink">
-                              Question {index + 1} of {activeQuestions.length}
+                              {t("questionCounter", { current: index + 1, total: activeQuestions.length })}
                             </span>
 
                             {q.topic && (
@@ -582,17 +581,16 @@ export default function ScholarshipQuizPage() {
                               </span>
                             )}
                           </div>
-
                           {/* Submission correctness badge */}
                           {isSubmitted && (
                             <div>
                               {isCorrect ? (
                                 <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
-                                  <CheckCircle2 className="w-3.5 h-3.5" /> Correct
+                                  <CheckCircle2 className="w-3.5 h-3.5" /> {t("correct")}
                                 </span>
                               ) : (
                                 <span className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-700 bg-rose-50 px-3 py-1 rounded-full border border-rose-200">
-                                  <XCircle className="w-3.5 h-3.5" /> Incorrect
+                                  <XCircle className="w-3.5 h-3.5" /> {t("incorrect")}
                                 </span>
                               )}
                             </div>
@@ -660,25 +658,24 @@ export default function ScholarshipQuizPage() {
 
                                 {isSubmitted && isTheCorrectOne && (
                                   <span className="text-[10px] uppercase font-extrabold text-emerald-700 bg-white px-2 py-0.5 rounded-full border border-emerald-300 shrink-0">
-                                    Correct Answer
+                                    {t("correctAnswerLabel")}
                                   </span>
                                 )}
 
                                 {isSubmitted && isOptionSelected && !isCorrect && (
                                   <span className="text-[10px] uppercase font-extrabold text-rose-700 bg-white px-2 py-0.5 rounded-full border border-rose-300 shrink-0">
-                                    Your Pick
+                                    {t("yourPickLabel")}
                                   </span>
                                 )}
                               </button>
                             );
                           })}
                         </div>
-
                         {/* Step-by-Step Explanation (Revealed on submit) */}
                         {isSubmitted && (
                           <div className="mt-4 p-4 sm:p-5 rounded-lg bg-powder border border-sky/20 text-xs sm:text-sm text-gray-body leading-relaxed">
                             <strong className="font-bold text-sky-deep mr-1.5">
-                              Explanation:
+                              {t("explanationLabel")}
                             </strong>
                             {q.explanation}
                           </div>
@@ -701,7 +698,7 @@ export default function ScholarshipQuizPage() {
                           : "bg-[#7AB3B7] text-white hover:bg-[#68A1A5] cursor-pointer"
                       }`}
                     >
-                      Submit Answer
+                      {t("submitAnswerButton")}
                     </button>
                   </div>
                 )}

@@ -776,5 +776,40 @@
     "majorChoice": "Major Choice",
     "scholarshipEssay": "Scholarship Essay",
     "connectOnTelegram": "Connect on Telegram"
+  },
+  
+  "quiz": {
+    "readyForTest": "Ready for {targetName}? Let's test your skills.",
+    "practiceDescription": "Practice Mathematics, Logical Reasoning, IQ, and English questions to see where you stand and prepare with confidence.",
+    "chooseSubjects": "Choose subjects",
+    "clearSubject": "Clear subject",
+    "chooseLevel": "Choose level",
+    "clearLevel": "Clear level",
+    "allLevels": "All Levels",
+    "specificLevel": "{level} Level",
+    "step1Title": "Step 1: Choose a Subject Above",
+    "step2Title": "Step 2: Choose a Difficulty Level Above",
+    "step1Description": "Click 'Choose subjects' above to select Mathematics, Logical Reasoning & IQ, or English.",
+    "step2Description": "Great! Now click 'Choose level' above to display the practice questions for {subject}.",
+    "levelBadge": "Level: {level}",
+    "scoreDisplay": "Score: {score} / {total} ({percentage}%)",
+    "outstandingFeedback": "Outstanding! You are highly prepared for this subject.",
+    "goodFeedback": "Good Job! Review the step-by-step explanations below to master every question.",
+    "keepPracticingFeedback": "Keep Practicing! Read the detailed explanations below to strengthen your fundamentals.",
+    "reviewInstructions": "Review each question below to see the correct answer, your pick, and full explanations.",
+    "retakeQuizButton": "Retake Quiz",
+    "levelHeader": "Level: {level}",
+    "questionsAvailableCount": "{count} Practice Questions Available",
+    "noQuestionsTitle": "No questions loaded for this level",
+    "noQuestionsDescription": "Please select another difficulty level or choose All Levels.",
+    "viewAllQuestions": "View All Questions",
+    "questionCounter": "Question {current} of {total}",
+    "correct": "Correct",
+    "incorrect": "Incorrect",
+    "correctAnswerLabel": "Correct Answer",
+    "yourPickLabel": "Your Pick",
+    "explanationLabel": "Explanation:",
+    "submitAnswerButton": "Submit Answer"
   }
+
 }
