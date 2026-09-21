@@ -831,3 +831,70 @@ export const updatePromoCode = (id: number, data: Partial<ApiPromoCode>) =>
   sendJson<ApiPromoCode>("PUT", `/admin/promo-codes/${id}`, data);
 export const deletePromoCode = (id: number) =>
   sendJson<{ success: boolean }>("DELETE", `/admin/promo-codes/${id}`, {});
+
+/* ------------------------------------------------------------------ */
+/* Mentors                                                              */
+/* ------------------------------------------------------------------ */
+
+export interface ApiMentor {
+  id: number;
+  name: string;
+  role: string;
+  organization: string | null;
+  specialty: string | null;
+  bio: string | null;
+  available_sessions: string | null;
+  avatar_url: string | null;
+  sort_order: number;
+  archived_at: string | null;
+  archived_by: number | null;
+  edited_at: string | null;
+  edited_by: number | null;
+}
+
+export type MentorInput = Partial<{
+  name: string;
+  role: string;
+  organization: string;
+  specialty: string;
+  bio: string;
+  available_sessions: string;
+  avatar_url: string;
+  sort_order: number;
+}>;
+
+export const fetchMentors = (includeArchived = false) =>
+  get<ApiMentor[]>(`/mentors${includeArchived ? "?includeArchived=1" : ""}`);
+
+export const createMentor = (data: MentorInput) =>
+  sendJson<{ mentor: ApiMentor }>("POST", "/mentors", data);
+
+export const updateMentor = (id: number, data: MentorInput) =>
+  sendJson<{ mentor: ApiMentor }>("PATCH", `/mentors/${id}`, data);
+
+export const archiveMentor = (id: number, reason?: string) =>
+  sendJson<{ mentor: ApiMentor }>("POST", `/mentors/${id}/archive`, { reason });
+
+export const restoreMentor = (id: number) =>
+  sendJson<{ mentor: ApiMentor }>("POST", `/mentors/${id}/restore`, {});
+
+export const fetchMentorHistory = (id: number) =>
+  get<ApiAuditEntry[]>(`/mentors/${id}/history`);
+
+export const uploadMentorAvatar = async (file: File) => {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const res = await fetch(`${API_BASE}/mentors/upload`, {
+    method: "POST",
+    credentials: "include",
+    body: formData,
+  });
+
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new ApiError(res.status, errorData.error || `Upload failed (${res.status})`);
+  }
+
+  return res.json() as Promise<{ url: string }>;
+};
