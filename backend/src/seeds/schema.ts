@@ -268,6 +268,52 @@ const TABLES: string[] = [
     source_page TEXT,
     telegram_sent BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`,
+  // The "find your path" quiz: one row per student holding their latest answers.
+  `CREATE TABLE IF NOT EXISTS quiz_results (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    quiz_version INTEGER NOT NULL,
+    answers JSONB NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`,
+  // The quiz questions themselves, editable by admins. The built-in sixteen are
+  // seeded from src/quiz/questions.ts and flagged is_default. Archived rather
+  // than deleted, like the rest of the catalogue: students have saved answers
+  // that point at these ids.
+  `CREATE TABLE IF NOT EXISTS quiz_questions (
+    id SERIAL PRIMARY KEY,
+    section TEXT NOT NULL CHECK (section IN ('about-you', 'interests', 'style', 'future')),
+    text_en TEXT NOT NULL,
+    text_km TEXT,
+    position INTEGER NOT NULL DEFAULT 0,
+    is_default BOOLEAN NOT NULL DEFAULT FALSE,
+    archived_at TIMESTAMPTZ,
+    archived_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    edited_at TIMESTAMPTZ,
+    edited_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`,
+  // An option is identified by (question, id): the id is the stable string that
+  // answers are stored under, so it is chosen once and never changed.
+  `CREATE TABLE IF NOT EXISTS quiz_options (
+    question_id INTEGER NOT NULL REFERENCES quiz_questions(id) ON DELETE CASCADE,
+    id TEXT NOT NULL,
+    position INTEGER NOT NULL DEFAULT 0,
+    text_en TEXT NOT NULL,
+    text_km TEXT,
+    points JSONB NOT NULL DEFAULT '{}'::jsonb,
+    preference JSONB,
+    because_en TEXT,
+    because_km TEXT,
+    PRIMARY KEY (question_id, id)
+  )`,
+  // One row. `version` moves whenever a question or option is added, archived or
+  // restored, so a guest's half-finished quiz is not scored against a set it
+  // never saw.
+  `CREATE TABLE IF NOT EXISTS quiz_settings (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    version INTEGER NOT NULL DEFAULT 1
   )`
 ];
 
@@ -404,6 +450,10 @@ export const TABLE_NAMES = [
   'campaigns',
   'email_verifications',
   'saved_items',
+  'quiz_results',
+  'quiz_options',
+  'quiz_questions',
+  'quiz_settings',
   'reports',
   'verification_attachments',
   'verification_requests',
