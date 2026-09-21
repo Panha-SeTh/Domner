@@ -44,7 +44,7 @@ const seedCatalogue = async () => {
     short_name: 'CADT',
     slug: 'cadt',
     type: 'Public',
-    tuition_range: '$1,200 / year'
+    tuition_range: '$2,500 / year'
   });
   await insertUniversity({
     name: 'American University of Phnom Penh',

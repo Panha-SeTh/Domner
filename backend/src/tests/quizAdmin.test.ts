@@ -29,7 +29,7 @@ const seedCatalogue = async () => {
   await insertMajor({ name: 'Computer Science', field: 'Technology & Computing', related_careers: [], universities: ['CADT'], related_scholarships: [] });
   await insertMajor({ name: 'Graphic Design', field: 'Arts & Design', related_careers: [], universities: ['CADT'], related_scholarships: [] });
   await insertCareer({ title: 'Software Developer', growth_outlook: 'High', related_majors: ['Computer Science'] });
-  await insertUniversity({ name: 'Cambodia Academy of Digital Technology', short_name: 'CADT', slug: 'cadt', type: 'Public', tuition_range: '$1,200 / year' });
+  await insertUniversity({ name: 'Cambodia Academy of Digital Technology', short_name: 'CADT', slug: 'cadt', type: 'Public', tuition_range: '$2,500 / year' });
   await insertScholarship({ title: 'Open Grant', provider: 'CADT', field_of_study: 'All majors', deadline: new Date('2099-01-01T00:00:00Z') });
 };
 
@@ -413,7 +413,7 @@ describe('Quiz admin API', () => {
       await edit(client, 3, q => (q.options.find((o: any) => o.id === 'under_600').preference = { budgetCapUsd: 5000 }));
 
       const result = await student.post('/quiz/recommendations').send({ answers: { ...TECH, 3: 'under_600' } });
-      assert.equal(result.body.majors[0].universities[0].withinBudget, true, 'CADT ($1,200) now fits the raised ceiling');
+      assert.equal(result.body.majors[0].universities[0].withinBudget, true, 'CADT ($2,500) now fits the raised ceiling');
     });
 
     it('keeps a built-in question flagged as built-in, however heavily edited', async () => {

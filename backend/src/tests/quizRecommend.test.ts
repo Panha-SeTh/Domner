@@ -52,7 +52,7 @@ const scholarship = (o: Partial<ScholarshipRow> & { title: string }): Scholarshi
 });
 
 const TECH: Answers = {
-  1: 'school', 2: 'enjoy', 3: '600_1500', 4: 'computers', 5: 'ict', 6: 'app', 7: 'techco', 8: 'ai',
+  1: 'school', 2: 'enjoy', 3: '1500_3000', 4: 'computers', 5: 'ict', 6: 'app', 7: 'techco', 8: 'ai',
   9: 'hacked', 10: 'logical', 11: 'love', 12: 'solo', 13: 'desk', 14: 'steps', 15: 'high_pay', 16: 'helpful'
 };
 const without = (answers: Answers, ...questions: number[]): Answers => {
@@ -223,7 +223,7 @@ describe('recommend: universities and budget', () => {
   const flags = (answers: Answers) => first(answers).universities.map(u => u.withinBudget);
 
   it('puts universities within budget first, unknown next, over budget last', () => {
-    // Computer Science lists AUPP, Mystery, CADT. With a $1,500 ceiling: CADT ($1,200) fits,
+    // Computer Science lists AUPP, Mystery, CADT. With a $3,000 ceiling: CADT ($2,500) fits,
     // Mystery has no cost on file, AUPP ($6,000) does not.
     assert.deepEqual(names(TECH), ['CADT', 'MU', 'AUPP']);
     assert.deepEqual(flags(TECH), [true, null, false]);
@@ -258,8 +258,8 @@ describe('recommend: universities and budget', () => {
   });
 
   it('shows the university\'s own tuition text, not ours', () => {
-    const withText = catalogue({ universities: [{ ...CADT, tuition_range: '$1,200 / year' }, AUPP, MYSTERY] });
-    assert.equal(first(TECH, withText).universities.find(u => u.shortName === 'CADT')?.tuitionRange, '$1,200 / year');
+    const withText = catalogue({ universities: [{ ...CADT, tuition_range: '$2,500 / year' }, AUPP, MYSTERY] });
+    assert.equal(first(TECH, withText).universities.find(u => u.shortName === 'CADT')?.tuitionRange, '$2,500 / year');
   });
 });
 
