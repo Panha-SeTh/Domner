@@ -100,11 +100,11 @@ export const UNIVERSITIES_DATA: University[] = [
     studentCount: "1,500+",
     taglinePrefix: "National Flagship Institute for",
     taglineHighlight: "Digital Technology & AI",
-    tuitionFee: "$1,200 / year (Full Techo Scholarships Available)",
+    tuitionFee: "$2,500 / year (Full Techo Scholarships Available)",
     tuitionDetails: [
-      { facultyOrCategory: "Computer Science (CS)", fee: "$1,200 / year" },
-      { facultyOrCategory: "Telecoms & Networking (TN)", fee: "$1,200 / year" },
-      { facultyOrCategory: "Digital Business (DB)", fee: "$1,200 / year" },
+      { facultyOrCategory: "Computer Science (CS)", fee: "$2,500 / year" },
+      { facultyOrCategory: "Telecoms & Networking (TN)", fee: "$2,500 / year" },
+      { facultyOrCategory: "Digital Business (DB)", fee: "$2,500 / year" },
       { facultyOrCategory: "Techo Digital Talent Scholarship", fee: "100% Full Waiver + Monthly Stipend" },
     ],
     scholarshipsList: [
