@@ -260,14 +260,33 @@ const TABLES: string[] = [
     sess JSON NOT NULL,
     expire TIMESTAMP(6) NOT NULL
   )`,
+  // user_id/account_* are filled from the session: the route requires a login
+  // and records who asked, so support can reply to a real account.
   `CREATE TABLE IF NOT EXISTS inquiries (
     id SERIAL PRIMARY KEY,
+    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    account_name TEXT,
+    account_email TEXT,
     organization TEXT NOT NULL,
     contact TEXT NOT NULL,
     message TEXT NOT NULL,
     source_page TEXT,
     telegram_sent BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`,
+  // Premium payments. Lived only in the hand-run create-db.ts until now, so a
+  // fresh database had no transactions table and no users.premium_until — which
+  // broke registration outright, since User's column list selects premium_until.
+  `CREATE TABLE IF NOT EXISTS transactions (
+    tran_id VARCHAR(50) PRIMARY KEY,
+    user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+    amount DECIMAL(10, 2) NOT NULL,
+    status VARCHAR(20) DEFAULT 'PENDING',
+    payment_method VARCHAR(20) DEFAULT 'ABA',
+    provider_tran_id VARCHAR(100),
+    receipt_key VARCHAR(255),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`
 ];
 
@@ -286,6 +305,10 @@ const ADD_COLUMNS: Array<[string, string]> = [
   ['users', 'website TEXT'],
   ['users', 'date_of_birth DATE'],
   ['users', 'gender TEXT'],
+  ['users', 'premium_until TIMESTAMPTZ'],
+  ['inquiries', 'user_id INTEGER REFERENCES users(id) ON DELETE SET NULL'],
+  ['inquiries', 'account_name TEXT'],
+  ['inquiries', 'account_email TEXT'],
   ['scholarships', 'degree_level TEXT'],
   ['scholarships', 'field_of_study TEXT'],
   ['scholarships', "documents TEXT[] NOT NULL DEFAULT '{}'"],
@@ -402,6 +425,8 @@ const DROP_NOT_NULL: Array<[string, string]> = [
 /** Order matters: children are truncated before the rows they reference. */
 export const TABLE_NAMES = [
   'campaigns',
+  'transactions',
+  'inquiries',
   'email_verifications',
   'saved_items',
   'reports',
