@@ -54,6 +54,14 @@ services:
       # request. Disabled unless both are set in .env.
       - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
       - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
+      # Optional — the workshop bot posts to its own group, separate from the
+      # verification alerts above. Blank disables those notifications.
+      - TELEGRAM_WORKSHOP_BOT_TOKEN=${TELEGRAM_WORKSHOP_BOT_TOKEN:-}
+      - TELEGRAM_WORKSHOP_GROUP_ID=${TELEGRAM_WORKSHOP_GROUP_ID:-}
+      # The chatbot registers a Telegram webhook when this is set and falls
+      # back to long polling when it is not — which is what you want in dev,
+      # since Telegram cannot reach a container on localhost.
+      - PUBLIC_URL=${PUBLIC_URL:-}
       # Optional — S3-compatible bucket for verification screenshots. Blank means
       # they are written to backend/uploads/ instead.
       - S3_ENDPOINT=${S3_ENDPOINT:-}
