@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Link } from "@/src/i18n";
-import { useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import {
   Bookmark,
   Search,
@@ -14,12 +14,31 @@ import {
   Award,
   ArrowRight,
   Building2,
+  Route,
 } from "lucide-react";
 import Footer from "@/app/components/Footer";
 import { useSaved, SavedItem } from "@/app/context/SavedContext";
 import { useAuth } from "@/app/context/AuthContext";
+import {
+  deleteSavedResult,
+  fetchSavedResult,
+  type QuizLocale,
+  type SavedQuizResult,
+} from "@/app/lib/findPath";
 
-type FilterTab = "all" | "scholarship" | "major" | "career" | "university";
+type FilterTab = "all" | "scholarship" | "major" | "career" | "university" | "quiz";
+
+/**
+ * One card on this page. Everything saved here is a bookmark of a catalogue row
+ * except the "Find your path" result, which is one per student and is recomputed
+ * against today's catalogue, so it is shown as one more kind of saved item
+ * rather than being forced into the bookmark table.
+ */
+type DisplayItem = Omit<SavedItem, "type"> & {
+  type: SavedItem["type"] | "quiz";
+  /** A short extra line under the subtitle. */
+  note?: string;
+};
 
 export default function SavedPage() {
   const t = useTranslations("saved");
@@ -29,9 +48,63 @@ export default function SavedPage() {
   const [selectedTab, setSelectedTab] = useState<FilterTab>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const locale = useLocale() as QuizLocale;
+  const format = useFormatter();
+
+  /** The student's saved quiz result, remembered with whose it is so a sign-out cannot leak it. */
+  const [quizEntry, setQuizEntry] = useState<{ userId: number; value: SavedQuizResult | null } | null>(null);
+
+  useEffect(() => {
+    if (authLoading || !user) return;
+    const userId = user.id;
+    let cancelled = false;
+    fetchSavedResult(locale)
+      .then((value) => {
+        if (!cancelled) setQuizEntry({ userId, value });
+      })
+      .catch(() => {
+        if (!cancelled) setQuizEntry({ userId, value: null });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user, authLoading, locale]);
+
+  const quizResult = user && quizEntry?.userId === user.id ? quizEntry.value : null;
+  /** Until it has been asked for, we cannot say the list is empty. */
+  const quizPending = user ? quizEntry?.userId !== user.id : false;
+
+  const removeQuiz = async () => {
+    try {
+      await deleteSavedResult();
+      if (user) setQuizEntry({ userId: user.id, value: null });
+    } catch {
+      // Leave it where it is; the button is still there to try again.
+    }
+  };
+
+  const allItems = useMemo<DisplayItem[]>(() => {
+    if (!quizResult) return savedItems;
+    const majors = quizResult.result.majors.map((m) => m.major.name).join(" · ");
+    const quizItem: DisplayItem = {
+      id: "find-your-path",
+      type: "quiz",
+      title: t("quizResultTitle"),
+      subtitle: majors ? t("quizResultSubtitle", { majors }) : undefined,
+      note: t("quizSavedOn", { date: format.dateTime(new Date(quizResult.savedAt), { dateStyle: "medium" }) }),
+      link: "/find-your-path?view=saved",
+      savedAt: Date.parse(quizResult.savedAt),
+    };
+    return [quizItem, ...savedItems];
+  }, [quizResult, savedItems, t, format]);
+
+  const removeItem = (item: DisplayItem) => {
+    if (item.type === "quiz") void removeQuiz();
+    else unsaveItem(item.id);
+  };
 
   const filteredItems = useMemo(() => {
-    return savedItems.filter((item) => {
+    return allItems.filter((item) => {
       const matchesTab = selectedTab === "all" || item.type === selectedTab;
       const q = searchQuery.toLowerCase().trim();
       const matchesSearch =
@@ -42,21 +115,38 @@ export default function SavedPage() {
 
       return matchesTab && matchesSearch;
     });
-  }, [savedItems, selectedTab, searchQuery]);
+  }, [allItems, selectedTab, searchQuery]);
 
   const counts = useMemo(
     () => ({
-      all: savedItems.length,
-      scholarship: savedItems.filter((i) => i.type === "scholarship").length,
-      major: savedItems.filter((i) => i.type === "major").length,
-      career: savedItems.filter((i) => i.type === "career").length,
-      university: savedItems.filter((i) => i.type === "university").length,
+      all: allItems.length,
+      scholarship: allItems.filter((i) => i.type === "scholarship").length,
+      major: allItems.filter((i) => i.type === "major").length,
+      career: allItems.filter((i) => i.type === "career").length,
+      university: allItems.filter((i) => i.type === "university").length,
+      quiz: allItems.filter((i) => i.type === "quiz").length,
     }),
-    [savedItems]
+    [allItems]
   );
 
-  const getCategoryMeta = (type: SavedItem["type"]) => {
+  const tabs = [
+    { id: "all", label: t("allItems") },
+    { id: "scholarship", label: t("scholarships") },
+    { id: "major", label: t("majors") },
+    { id: "career", label: t("careers") },
+    { id: "university", label: t("universities") },
+    { id: "quiz", label: t("findPath") },
+  ] as const;
+
+  const getCategoryMeta = (type: DisplayItem["type"]) => {
     switch (type) {
+      case "quiz":
+        return {
+          label: t("findPath"),
+          icon: Route,
+          tagClass: "bg-violet-50 text-violet-700 border-violet-200",
+          accentColor: "text-violet-600",
+        };
       case "scholarship":
         return {
           label: t("scholarship"),
@@ -104,7 +194,7 @@ export default function SavedPage() {
                 </p>
               </div>
 
-              {isHydrated && user && savedItems.length > 0 && (
+              {isHydrated && user && allItems.length > 0 && (
                 <div className="flex items-center gap-3">
                   {showClearConfirm ? (
                     <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-full border border-red-200 animate-in fade-in">
@@ -112,6 +202,7 @@ export default function SavedPage() {
                       <button
                         onClick={() => {
                           clearAll();
+                          if (quizResult) void removeQuiz();
                           setShowClearConfirm(false);
                         }}
                         className="px-2.5 py-1 rounded-full bg-red-600 text-white text-xs font-bold hover:bg-red-700 transition-colors cursor-pointer"
@@ -173,15 +264,7 @@ export default function SavedPage() {
 
           <section className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
-              {(
-                [
-                  { id: "all", label: t("allItems") },
-                  { id: "scholarship", label: t("scholarships") },
-                  { id: "major", label: t("majors") },
-                  { id: "career", label: t("careers") },
-                  { id: "university", label: t("universities") },
-                ] as const
-              ).map((tab) => {
+              {tabs.map((tab) => {
                 const isActive = selectedTab === tab.id;
                 const count = counts[tab.id];
                 return (
@@ -207,7 +290,7 @@ export default function SavedPage() {
               })}
             </div>
 
-            {isHydrated && savedItems.length > 0 && (
+            {isHydrated && allItems.length > 0 && (
               <div className="relative w-full sm:w-72">
                 <Search className="w-4 h-4 text-gray-soft absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
@@ -229,7 +312,7 @@ export default function SavedPage() {
             )}
           </section>
 
-          {(!isHydrated || (!isServerSynced && savedItems.length === 0)) ? (
+          {(!isHydrated || quizPending || (!isServerSynced && savedItems.length === 0)) ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {[1, 2, 3].map((n) => (
                 <div
@@ -238,7 +321,7 @@ export default function SavedPage() {
                 />
               ))}
             </div>
-          ) : savedItems.length === 0 ? (
+          ) : allItems.length === 0 ? (
             <div className="bg-white rounded-lg p-8 sm:p-14 border border-sky/15 text-center flex flex-col items-center justify-center my-6">
               <div className="w-20 h-20 rounded-full bg-sitomo/50 border border-sky/25 flex items-center justify-center text-sky-deep mb-5">
                 <Bookmark className="w-10 h-10 text-sky-deep stroke-[1.5]" />
@@ -279,6 +362,13 @@ export default function SavedPage() {
                   <Building2 className="w-4 h-4 text-sky-deep" />
                   <span>{t("exploreUniversities")}</span>
                 </Link>
+                <Link
+                  href="/find-your-path"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white border border-sky/25 text-blue-ink text-xs sm:text-sm font-bold hover:border-sky hover:bg-sitomo/40 transition-colors duration-150 ease-out cursor-pointer"
+                >
+                  <Route className="w-4 h-4 text-sky-deep" />
+                  <span>{t("exploreQuiz")}</span>
+                </Link>
               </div>
             </div>
           ) : filteredItems.length === 0 ? (
@@ -290,7 +380,7 @@ export default function SavedPage() {
               <p className="text-xs sm:text-sm text-gray-body max-w-sm mb-5">
                 {searchQuery
                   ? t("noResultsSearchHint", { query: searchQuery })
-                  : t("noResultsTabHint", { tab: selectedTab })}
+                  : t("noResultsTabHint", { tab: tabs.find((tab) => tab.id === selectedTab)?.label ?? selectedTab })}
               </p>
               <button
                 onClick={() => {
@@ -335,7 +425,7 @@ export default function SavedPage() {
 
                           <button
                             type="button"
-                            onClick={() => unsaveItem(item.id)}
+                            onClick={() => removeItem(item)}
                             aria-label={`Remove ${item.title} from saved`}
                             title={t("removeFromSaved")}
                             className="absolute top-3.5 right-3.5 z-10 p-2 rounded-full bg-white/90 text-sky-deep hover:bg-red-50 hover:text-red-600 transition-colors cursor-pointer"
@@ -362,7 +452,7 @@ export default function SavedPage() {
 
                           <button
                             type="button"
-                            onClick={() => unsaveItem(item.id)}
+                            onClick={() => removeItem(item)}
                             aria-label={`Remove ${item.title} from saved`}
                             title={t("removeFromSaved")}
                             className="p-2 rounded-full bg-sitomo/60 text-sky-deep hover:bg-red-50 hover:text-red-600 transition-colors cursor-pointer"
@@ -378,9 +468,20 @@ export default function SavedPage() {
                         </h2>
 
                         {item.subtitle && (
-                          <p className="text-xs sm:text-sm text-gray-body font-medium mb-3 line-clamp-1">
+                          <p
+                            className={`text-xs sm:text-sm text-gray-body font-medium mb-3 ${
+                              item.type === "quiz" ? "line-clamp-3" : "line-clamp-1"
+                            }`}
+                          >
                             {item.subtitle}
                           </p>
+                        )}
+
+                        {item.note && (
+                          <div className="flex items-center gap-1.5 text-xs text-gray-soft font-semibold mt-2">
+                            <Calendar className="w-3.5 h-3.5 text-sky-deep shrink-0" />
+                            <span>{item.note}</span>
+                          </div>
                         )}
 
                         {item.deadline && (

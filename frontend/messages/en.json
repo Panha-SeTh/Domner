@@ -52,7 +52,9 @@
     "isThisScholarshipReal": "Is this scholarship real?",
     "askToCheckScholarship": "Ask us to check whether a scholarship is real",
     "pricing": "Pricing",
-    "profile": "Profile"
+    "profile": "Profile",
+    "findPath": "Find your path",
+    "membersOnly": "Members only"
   },
   "footer": {
     "explore": "Explore",
@@ -466,7 +468,12 @@
     "signInToSave": "Sign in to save",
     "signInToSaveDesc": "You must have an account to save opportunities, scholarships, majors, and universities to your personal list.",
     "signInToViewSaved": "Sign in to view your saved items",
-    "signInToViewSavedDesc": "You need an account to save and access your bookmarked opportunities. Sign in or create an account to get started."
+    "signInToViewSavedDesc": "You need an account to save and access your bookmarked opportunities. Sign in or create an account to get started.",
+    "findPath": "Find your path",
+    "quizResultTitle": "Your Find your path result",
+    "quizResultSubtitle": "Top matches: {majors}",
+    "quizSavedOn": "Saved {date}",
+    "exploreQuiz": "Take the quiz"
   },
   "verify": {
     "informationCheck": "Information Check",
@@ -940,5 +947,106 @@
     "faq3a": "For organizations (+ up depending on season), we promote workshops, competitions, and programs to 50,000+ students. For mentors (.50/month), we feature your profile and connect you with students seeking 1-on-1 guidance.",
     "faq4q": "What payment methods are supported in Cambodia?",
     "faq4a": "We support instant payments via KHQR / Bakong (ABA, Wing, ACLEDA, etc.) as well as international credit/debit cards."
+  },
+  "findPath": {
+    "meta": {
+      "title": "Find your path",
+      "description": "Answer 16 quick questions and get matched with majors, careers, universities and scholarships in Cambodia."
+    },
+    "intro": {
+      "badge": "Find your path",
+      "title": "Not sure what to study?",
+      "subtitle": "Answer {count} quick questions and we'll suggest majors, careers, universities and scholarships that fit you.",
+      "factTime": "About 2 minutes",
+      "factAccount": "Free with your account",
+      "factNoWrong": "No right or wrong answers",
+      "start": "Start the quiz",
+      "resumeTitle": "You're partway through",
+      "resumeDesc": "You've answered {answered} of {total} questions.",
+      "resume": "Continue",
+      "startOver": "Start over",
+      "viewResults": "See my results",
+      "savedTitle": "Your saved result",
+      "savedDesc": "Saved on {date}. Your top match was {major}.",
+      "savedView": "View it",
+      "savedRetake": "Retake the quiz",
+      "stepsTitle": "How it works",
+      "step1Title": "Answer 16 quick questions",
+      "step1Body": "About what you enjoy, how you like to work, and what matters to you.",
+      "step2Title": "We match you to majors",
+      "step2Body": "Every major has a profile. We compare it with yours — no AI, no guesswork.",
+      "step3Title": "Explore what fits",
+      "step3Body": "See the careers, universities and scholarships that go with your best matches.",
+      "privacy": "Your answers stay private to your account. Save your result to find it again under Saved items."
+    },
+    "quiz": {
+      "progress": "Question {current} of {total}",
+      "answeredCount": "{count} answered",
+      "back": "Back",
+      "next": "Next",
+      "skip": "Skip this question",
+      "finish": "See my results",
+      "notEnough": "Answer at least {min} questions to see your results. You've answered {answered}.",
+      "loading": "Loading the questions…",
+      "loadError": "We couldn't load the quiz. Check your connection and try again.",
+      "retry": "Try again",
+      "resultsLoading": "Finding your matches…",
+      "resultsError": "We couldn't work out your results. Your answers are safe — please try again.",
+      "sections": {
+        "about-you": "About you",
+        "interests": "Your interests",
+        "style": "How you work",
+        "future": "Your future"
+      },
+      "updated": "The quiz was just updated, so your earlier answers no longer fit. Please start again — it only takes a couple of minutes."
+    },
+    "results": {
+      "title": "Your top matches",
+      "subtitle": "Based on your answers. This is a guide, not a verdict — explore each one.",
+      "matchStrong": "Strong match",
+      "matchGood": "Good match",
+      "matchPossible": "Possible match",
+      "because": "Because you {reasons}.",
+      "joiner": " and ",
+      "careers": "Careers this leads to",
+      "universities": "Where you can study it",
+      "scholarships": "Scholarships to explore",
+      "viewMajor": "View major",
+      "withinBudget": "Within your budget",
+      "aboveBudget": "Above your budget",
+      "closed": "Closed",
+      "open": "Open",
+      "deadline": "Deadline {date}",
+      "noteClose": "These matches are very close, so look at each one before you decide.",
+      "noteLowSignal": "We didn't have enough to go on — too many answers were \"Not sure\". Try again and pick the closest answer, even if it isn't perfect.",
+      "noteNoMatches": "We couldn't find a major that fits these answers yet. Try the quiz again, or browse all majors."
+    },
+    "actions": {
+      "save": "Save my result",
+      "saving": "Saving…",
+      "saved": "Saved to your account",
+      "saveError": "We couldn't save it. Please try again.",
+      "forget": "Forget my saved result",
+      "forgetting": "Removing…",
+      "retake": "Retake the quiz",
+      "browseMajors": "Browse all majors",
+      "savedNote": "You'll find it under Saved items, on the Find your path tab.",
+      "viewSaved": "View in Saved items"
+    },
+    "prompt": {
+      "welcome": "Welcome to Domner!",
+      "title": "Not sure what to study?",
+      "body": "Take our 2-minute quiz and we'll suggest majors, careers, universities and scholarships that fit you.",
+      "cta": "Take the quiz",
+      "later": "Maybe later",
+      "close": "Close"
+    },
+    "gate": {
+      "title": "Find your path is for members",
+      "body": "Create a free account or sign in to take the quiz and get matched with majors, careers, universities and scholarships.",
+      "savedNote": "Your result is saved to your account, under Saved items.",
+      "signUp": "Create a free account",
+      "signIn": "Sign in"
+    }
   }
 }

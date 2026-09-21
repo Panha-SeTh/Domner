@@ -19,6 +19,8 @@ const NAV: ({ href: string; label: string; openCount?: boolean } | { heading: st
   { href: "/admin/majors", label: "Majors" },
   { href: "/admin/careers", label: "Careers" },
   { href: "/admin/mentors", label: "Mentors" },
+  { heading: "Guidance" },
+  { href: "/admin/quiz", label: "Find-your-path quiz" },
   { heading: "Marketing" },
   { href: "/admin/campaigns", label: "Campaigns & Ads" },
 ];

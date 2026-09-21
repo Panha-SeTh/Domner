@@ -27,11 +27,14 @@ import {
   Moon,
   UserCircle,
   Sparkles,
+  Route,
+  Lock,
 } from "lucide-react";
 import { useTheme } from "@/app/context/ThemeContext";
 import { UKFlag, CambodiaFlag } from "./FlagIcons";
 
 type NavKey =
+  | "findPath"
   | "careers"
   | "majors"
   | "universities"
@@ -142,7 +145,8 @@ export default function Header({ variant = "default", activeNav, className = "" 
     router.replace(pathname, { locale: newLocale });
   };
 
-  const NAV_LINKS: Array<{ key: NavKey; href: string; label: string; icon: LucideIcon }> = [
+  const NAV_LINKS: Array<{ key: NavKey; href: string; label: string; icon: LucideIcon; members?: boolean }> = [
+    { key: "findPath", href: "/find-your-path", label: t("findPath"), icon: Route, members: true },
     { key: "careers", href: "/careers", label: t("careers"), icon: Compass },
     { key: "majors", href: "/majors", label: t("majors"), icon: BookOpen },
     { key: "universities", href: "/universities", label: t("universities"), icon: GraduationCap },
@@ -151,8 +155,24 @@ export default function Header({ variant = "default", activeNav, className = "" 
     { key: "pricing", href: "/pricing", label: t("pricing"), icon: Sparkles },
   ];
 
+  /**
+   * A small padlock on members-only tabs while signed out. Nothing while we are still finding out.
+   * On the desktop bar it floats in the gap after the label, so it takes no width and the
+   * tabs do not have to squeeze to make room for it.
+   */
+  const lockMark = (link: { members?: boolean }, floating = false) =>
+    link.members && !user && !loading ? (
+      <>
+        <Lock
+          className={floating ? "absolute -right-3.5 top-1/2 w-3 h-3 -translate-y-1/2 opacity-70" : "w-3 h-3 opacity-70"}
+          aria-hidden="true"
+        />
+        <span className="sr-only">{t("membersOnly")}</span>
+      </>
+    ) : null;
+
   const desktopLink = (active: boolean) =>
-    `inline-flex items-center gap-1.5 transition-colors duration-150 ease-out ${
+    `relative inline-flex items-center gap-1.5 transition-colors duration-150 ease-out ${
       active
         ? "font-bold text-sky-deep"
         : "text-gray-soft hover:text-sky-deep dark:text-gray-body dark:hover:text-sky-deep"
@@ -191,7 +211,7 @@ export default function Header({ variant = "default", activeNav, className = "" 
           </span>
         </Link>
 
-        <nav className="hidden lg:flex items-center gap-5 xl:gap-6 text-sm font-semibold" aria-label={t("main")}>
+        <nav className="hidden xl:flex items-center gap-5 xl:gap-6 text-sm font-semibold" aria-label={t("main")}>
           {NAV_LINKS.map((link) => (
             <Link
               key={link.key}
@@ -200,6 +220,7 @@ export default function Header({ variant = "default", activeNav, className = "" 
               aria-current={activeNav === link.key ? "page" : undefined}
             >
               {link.label}
+              {lockMark(link, true)}
             </Link>
           ))}
           <Link
@@ -358,7 +379,7 @@ export default function Header({ variant = "default", activeNav, className = "" 
           <button
             type="button"
             onClick={() => setMenuOpen((open) => !open)}
-            className="lg:hidden relative p-1.5 rounded-full text-blue-ink hover:bg-sitomo transition-colors cursor-pointer"
+            className="xl:hidden relative p-1.5 rounded-full text-blue-ink hover:bg-sitomo transition-colors cursor-pointer"
             aria-label={menuOpen ? t("closeMenu") : t("openMenu")}
             aria-expanded={menuOpen}
           >
@@ -372,7 +393,7 @@ export default function Header({ variant = "default", activeNav, className = "" 
 
       {menuOpen && (
         <nav
-          className="lg:hidden bg-white/95 backdrop-blur-md rounded-lg p-3 mx-[25px] sm:mx-10 lg:mx-[80px] mb-3 border border-sky/15 text-sm font-semibold"
+          className="xl:hidden bg-white/95 backdrop-blur-md rounded-lg p-3 mx-[25px] sm:mx-10 lg:mx-[80px] mb-3 border border-sky/15 text-sm font-semibold"
           aria-label={t("main")}
         >
           <div className="flex flex-col gap-1">
@@ -385,6 +406,7 @@ export default function Header({ variant = "default", activeNav, className = "" 
               >
                 <link.icon className="w-4 h-4 text-sky-deep" />
                 {link.label}
+                {lockMark(link)}
               </Link>
             ))}
             <Link href="/verify" className={mobileLink(activeNav === "verify")} onClick={() => setMenuOpen(false)}>

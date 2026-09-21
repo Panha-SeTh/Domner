@@ -23,6 +23,7 @@ const savedRoutes = require('./routes/saved');
 const verificationRoutes = require('./routes/verificationRequests');
 const inquiriesRoutes = require('./routes/inquiries');
 import campaignRoutes from './routes/campaigns';
+import quizRoutes from './routes/quiz';
 const linkCheckRoutes = require('./routes/linkChecks');
 
 const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:3000';
@@ -150,6 +151,7 @@ app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 app.use('/campaigns', campaignRoutes);
 app.use('/link-checks', linkCheckRoutes);
+app.use('/quiz', quizRoutes);
 app.use('/mentors', require('./routes/mentors'));
 
 /** Unknown route — JSON, so clients never have to parse an HTML error page. */
