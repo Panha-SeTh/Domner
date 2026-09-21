@@ -8,12 +8,16 @@ import bcrypt from 'bcryptjs';
 import User from '../models/User';
 import EmailVerification from '../models/EmailVerification';
 import { sendVerificationEmail } from '../utils/email';
+import { notifyNewUser } from '../utils/telegram';
+import { background } from '../utils/background';
 import { isAuthenticated, isGuest, getAuthUserId } from '../middleware/auth';
 
 const router = require('express').Router();
 const { authLimiter } = require('../../middleware/security');
 
-const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:3000';
+const FRONTEND_URL = process.env.FRONTEND_URL && process.env.FRONTEND_URL.includes('localhost') && process.env.NODE_ENV === 'production'
+  ? 'https://domner.app'
+  : (process.env.FRONTEND_URL || 'http://localhost:3000');
 
 const ALLOWED_AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const ALLOWED_GENDERS = ['male', 'female', 'other', 'prefer_not_to_say'];
@@ -65,6 +69,7 @@ router.post('/register', authLimiter, async (req: Request, res: Response) => {
   let user: any;
   try {
     user = await User.create({ name, email, password, role: 'student' });
+    background('telegram notify new user', notifyNewUser(user.id, user.name, user.email));
   } catch (err) {
     console.error('Register – create user error:', err);
     return res.status(500).json({ error: 'Could not create account. Please try again.' });
@@ -84,7 +89,11 @@ router.post('/register', authLimiter, async (req: Request, res: Response) => {
 
   // ── Step 4: Send verification email ────────────────────────────────────
   try {
-    const baseUrl = process.env.API_URL || `${req.protocol}://${req.get('host')}`;
+    const rawHost = req.get('host') || '';
+    const resolvedHost = process.env.NODE_ENV === 'production' && rawHost.includes('localhost') 
+      ? 'api.domner.app' 
+      : rawHost;
+    const baseUrl = process.env.API_URL || `${req.protocol}://${resolvedHost}`;
     const magicLinkUrl = `${baseUrl}/auth/magic-verify/${uuidToken}`;
     await sendVerificationEmail(user.email, code, magicLinkUrl, locale);
   } catch (err) {
@@ -195,7 +204,7 @@ router.get('/magic-verify/:token', async (req: Request, res: Response) => {
     const token = req.params.token as string;
     const userId = await EmailVerification.findByToken(token);
     
-    const frontendUrl = process.env.FRONTEND_URL || 'https://domner.app';
+    const frontendUrl = FRONTEND_URL;
 
     if (!userId) {
       // Invalid or expired token
@@ -225,7 +234,7 @@ router.get('/magic-verify/:token', async (req: Request, res: Response) => {
     });
   } catch (err) {
     console.error('Magic link verification error:', err);
-    const frontendUrl = process.env.FRONTEND_URL || 'https://domner.app';
+    const frontendUrl = FRONTEND_URL;
     res.redirect(`${frontendUrl}/auth/verify?error=server_error`);
   }
 });
@@ -252,7 +261,11 @@ router.post('/resend-verification', authLimiter, async (req: Request, res: Respo
     const uuidToken = crypto.randomUUID();
     await EmailVerification.create(user.id, code, uuidToken);
     
-    const baseUrl = process.env.API_URL || `${req.protocol}://${req.get('host')}`;
+    const rawHost = req.get('host') || '';
+    const resolvedHost = process.env.NODE_ENV === 'production' && rawHost.includes('localhost') 
+      ? 'api.domner.app' 
+      : rawHost;
+    const baseUrl = process.env.API_URL || `${req.protocol}://${resolvedHost}`;
     const magicLinkUrl = `${baseUrl}/auth/magic-verify/${uuidToken}`;
     
     const locale = req.cookies?.NEXT_LOCALE || 'en';
@@ -579,7 +592,11 @@ router.get(
           const code = crypto.randomInt(100000, 999999).toString();
           const uuidToken = crypto.randomUUID();
           await EmailVerification.create(user.id, code, uuidToken);
-          const baseUrl = process.env.API_URL || `${req.protocol}://${req.get('host')}`;
+          const rawHost = req.get('host') || '';
+          const resolvedHost = process.env.NODE_ENV === 'production' && rawHost.includes('localhost') 
+            ? 'api.domner.app' 
+            : rawHost;
+          const baseUrl = process.env.API_URL || `${req.protocol}://${resolvedHost}`;
           const magicLinkUrl = `${baseUrl}/auth/magic-verify/${uuidToken}`;
           await sendVerificationEmail(user.email, code, magicLinkUrl);
         } catch (emailErr) {

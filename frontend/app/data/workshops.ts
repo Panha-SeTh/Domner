@@ -349,10 +349,10 @@ export const MENTORS_DATA: MentorItem[] = [
 
 /* ── Promote Contact Details ────────────────────────────── */
 export const PROMOTE_CONTACT: PromoteContact = {
-  phone: "+855 12 345 678",
-  email: "hello@domner.com",
-  telegram: "@DomnerTeam",
-  telegramUrl: "https://t.me/DomnerTeam",
+  phone: "(855) 972978717",
+  email: "hello@domner.app",
+  telegram: "@DomnerTeamBot",
+  telegramUrl: "https://t.me/DomnerTeamBot",
 };
 
 /* ── i18n Translated Data ──────────────────────────────── */
