@@ -1,15 +1,38 @@
 import { after, before, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { api, closeDb, resetDb } from './helpers';
+import { api, closeDb, registerAndLogin, resetDb } from './helpers';
 import pool from '../config/db';
 
 describe('Inquiries API (/inquiries)', () => {
   before(resetDb);
-  beforeEach(resetDb);
   after(closeDb);
 
-  it('rejects submissions with missing organization', async () => {
+  /**
+   * POST /inquiries requires a login: it records user_id, account_name and
+   * account_email from the session so support can reply to a real account,
+   * and the promote form only opens once a user is signed in. The fixture is
+   * rebuilt per test because resetDb truncates users along with everything else.
+   */
+  let client: Awaited<ReturnType<typeof registerAndLogin>>['client'];
+  beforeEach(async () => {
+    await resetDb();
+    ({ client } = await registerAndLogin({ email: 'inquirer@test.com' }));
+  });
+
+  it('refuses an anonymous submission', async () => {
     const res = await api()
+      .post('/inquiries')
+      .send({
+        organization: 'National University of Management',
+        contact: 'telegram @tester',
+        message: 'Hello, we would like to promote an event.'
+      });
+
+    assert.equal(res.status, 401);
+  });
+
+  it('rejects submissions with missing organization', async () => {
+    const res = await client
       .post('/inquiries')
       .send({
         organization: '',
@@ -22,7 +45,7 @@ describe('Inquiries API (/inquiries)', () => {
   });
 
   it('rejects submissions with missing contact info', async () => {
-    const res = await api()
+    const res = await client
       .post('/inquiries')
       .send({
         organization: 'National University of Management',
@@ -35,7 +58,7 @@ describe('Inquiries API (/inquiries)', () => {
   });
 
   it('rejects submissions with missing message', async () => {
-    const res = await api()
+    const res = await client
       .post('/inquiries')
       .send({
         organization: 'National University of Management',
@@ -48,7 +71,7 @@ describe('Inquiries API (/inquiries)', () => {
   });
 
   it('successfully creates an inquiry record and returns 201', async () => {
-    const res = await api()
+    const res = await client
       .post('/inquiries')
       .send({
         organization: 'Institute of Technology of Cambodia',

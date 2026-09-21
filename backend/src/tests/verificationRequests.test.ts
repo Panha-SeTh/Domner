@@ -3,6 +3,11 @@ import assert from 'node:assert/strict';
 import { api, closeDb, insertScholarship, pool, registerAndLogin, resetDb } from './helpers';
 import { checkLink } from '../utils/linkCheck';
 
+/** Lifts an account to premium, as a settled payment does. */
+const makePremium = async (userId: number): Promise<void> => {
+  await pool.query("UPDATE users SET premium_until = NOW() + INTERVAL '30 days' WHERE id = $1", [userId]);
+};
+
 /** Promotes an existing account to admin — roles are never granted over HTTP. */
 const makeAdmin = async (userId: number): Promise<void> => {
   await pool.query("UPDATE users SET role = 'admin' WHERE id = $1", [userId]);
@@ -298,7 +303,30 @@ describe('Verification requests (DMIL)', () => {
     });
   });
 
-  describe('Rate limiting submissions', () => {
+  describe('Submission limits', () => {
+    /**
+     * Two limits stack, and they are not the same thing. The weekly quota is
+     * the product's free tier (5 checks, 403, an upsell); the hourly limiter
+     * is abuse control (10 an hour, 429). Free accounts meet the quota first,
+     * so the hourly limiter is only reachable once an account is premium.
+     */
+    it('stops a free account after 5 checks in a week', async () => {
+      const student = await registerAndLogin({ email: 'free@test.com' });
+
+      for (let i = 1; i <= 5; i++) {
+        const res = await student.client.post('/verification-requests').send({ title: `Question ${i}` });
+        assert.equal(res.status, 201, `submission ${i} was refused`);
+      }
+
+      const blocked = await student.client
+        .post('/verification-requests')
+        .send({ title: 'One too many' });
+      assert.equal(blocked.status, 403);
+      assert.equal(blocked.body.limitReached, true);
+      assert.equal(blocked.body.isPremium, false);
+      assert.ok(blocked.body.error, 'the 403 should carry a JSON error the page can show');
+    });
+
     /**
      * The limiter skips itself under NODE_ENV=test, so this lifts the skip for
      * one test. It must stay the only such test in this file: the limiter's
@@ -309,6 +337,10 @@ describe('Verification requests (DMIL)', () => {
       // Registered before the skip is lifted, so the auth limiter stays out of it.
       const heavy = await registerAndLogin({ email: 'heavy@test.com' });
       const other = await registerAndLogin({ email: 'other@test.com' });
+      // Premium, or the 5-a-week free quota would answer 403 at the sixth and
+      // the hourly limiter under test would never be reached.
+      await makePremium(heavy.id);
+      await makePremium(other.id);
 
       const previousEnv = process.env.NODE_ENV;
       const previousToken = process.env.TELEGRAM_BOT_TOKEN;
