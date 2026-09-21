@@ -63,7 +63,6 @@ export default function Footer({ className = "" }: FooterProps) {
       { label: t("pricing"), href: "/pricing" },
       { label: t("informationCheck"), href: "/verify" },
       { label: t("savedOpportunities"), href: "/saved" },
-      { label: t("adminPortal"), href: "/admin" },
     ],
   };
 
