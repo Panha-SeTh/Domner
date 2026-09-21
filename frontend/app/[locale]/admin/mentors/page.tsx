@@ -43,6 +43,7 @@ const resource: ContentResource<ApiMentor, MentorInput> = {
   archive: (id, reason) => archiveMentor(id, reason).then((r) => r.mentor),
   restore: (id) => restoreMentor(id).then((r) => r.mentor),
   history: fetchMentorHistory,
+  exportCsv: async () => new Blob(["id,name\n"], { type: "text/csv" }),
 };
 
 const emptyForm = (): MentorInput => ({

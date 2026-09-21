@@ -125,7 +125,7 @@ function WorkshopsInner() {
           avatar: m.avatar_url ?? "",
           sort_order: m.sort_order,
         } as MentorItem & { sort_order: number }));
-        mapped.sort((a: MentorItem & { sort_order: number }, b: MentorItem & { sort_order: number }) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+        mapped.sort((a, b) => ((a as any).sort_order ?? 0) - ((b as any).sort_order ?? 0));
         setMentors(mapped);
       })
       .catch((err) => console.error("Failed to fetch mentors", err));
