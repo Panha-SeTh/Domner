@@ -1,3 +1,5 @@
+"use client";
+
 import { Link } from "@/src/i18n";
 import { AlertTriangle, Calendar, Clock } from "lucide-react";
 import SaveItemButton from "./SaveItemButton";
