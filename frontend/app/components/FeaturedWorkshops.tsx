@@ -23,7 +23,7 @@ import {
   type DomnerWorkshop,
 } from "@/app/data/domnerWorkshops";
 import WorkshopSuccessModal from "./WorkshopSuccessModal";
-import { useAuth } from "@/app/lib/auth";
+import { useAuth } from "@/app/context/AuthContext";
 
 const getCategoryBadgeStyle = (category: string) => {
   switch (category) {
@@ -50,8 +50,7 @@ export default function FeaturedWorkshops() {
   const [premiumSuccess, setPremiumSuccess] = useState<boolean>(false);
   const [workshopSuccessModalOpen, setWorkshopSuccessModalOpen] = useState(false);
 
-  const { user } = useAuth();
-  const isPremium = user?.plan === "premium";
+  const { isPremium } = useAuth();
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
@@ -512,11 +511,13 @@ export default function FeaturedWorkshops() {
             )}
           </div>
         </div>
+      )}
+
       {/* ── MODAL 3: Success Join Workshop (Telegram) ───────────────────── */}
       <WorkshopSuccessModal
         isOpen={workshopSuccessModalOpen}
         onClose={() => setWorkshopSuccessModalOpen(false)}
-        selectedWorkshop={selectedWorkshop}
+        telegramUrl={`https://t.me/DomnerWorkshopBot?start=workshop_${selectedWorkshop?.id || ''}`}
       />
     </section>
   );
