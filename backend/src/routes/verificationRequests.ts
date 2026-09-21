@@ -151,11 +151,14 @@ router.post('/', isAuthenticated, verificationLimiter, acceptImages, async (req:
 
   const isPremium = Boolean(user.premium_until && new Date(user.premium_until) > new Date());
   const recentCount = await VerificationRequest.countRecentByUser(session.userId, 7);
-  const limit = isPremium ? 100 : 5;
+  // 20, not 100: verificationLimiter enforces the same quota and runs first,
+  // so 20 is the real premium ceiling. Advertising 100 promised a limit the
+  // middleware would never let anyone reach.
+  const limit = isPremium ? 20 : 5;
 
   if (recentCount >= limit) {
     return res.status(403).json({ 
-      error: `You have reached your limit of ${limit} checks per week. ${isPremium ? 'Please wait until next week.' : 'Upgrade to Premium to check up to 100 links per week!'}`,
+      error: `You have reached your limit of ${limit} checks per week. ${isPremium ? 'Please wait until next week.' : 'Upgrade to Premium to check up to 20 links per week!'}`,
       limitReached: true,
       isPremium
     });

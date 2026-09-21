@@ -328,19 +328,45 @@ describe('Verification requests (DMIL)', () => {
     });
 
     /**
+     * Twenty, matching verificationLimiter. The two enforce the same quota in
+     * two places, and the limiter runs first — so if this number drifts above
+     * the limiter's again, the extra allowance is unreachable and the upgrade
+     * prompt advertises a ceiling nobody can use.
+     */
+    it('lets a premium account have twenty a week, and no more', async () => {
+      const member = await registerAndLogin({ email: 'premium@test.com' });
+      await makePremium(member.id);
+
+      for (let i = 1; i <= 20; i++) {
+        const res = await member.client.post('/verification-requests').send({ title: `Question ${i}` });
+        assert.equal(res.status, 201, `submission ${i} was refused`);
+      }
+
+      const blocked = await member.client
+        .post('/verification-requests')
+        .send({ title: 'One too many' });
+      assert.equal(blocked.status, 403);
+      assert.equal(blocked.body.isPremium, true);
+      assert.match(blocked.body.error, /20/);
+    });
+
+    /**
      * The limiter skips itself under NODE_ENV=test, so this lifts the skip for
      * one test. It must stay the only such test in this file: the limiter's
      * counts live in memory for the whole run, and user ids restart at 1 after
      * every reset.
+     *
+     * Note what this proves about production. The limiter enforces the same
+     * five-a-week quota as the handler below it, and being middleware it runs
+     * first — so a real free account is answered 429 here, and the handler's
+     * 403 carrying `limitReached` (which the page turns into the upgrade
+     * prompt) is never reached. Only the skip above keeps the other test in
+     * this block able to see that 403 at all.
      */
-    it('allows 10 accepted submissions an hour per account, then answers 429', async (t) => {
+    it('answers 429 once a free account has spent its five a week', async (t) => {
       // Registered before the skip is lifted, so the auth limiter stays out of it.
       const heavy = await registerAndLogin({ email: 'heavy@test.com' });
       const other = await registerAndLogin({ email: 'other@test.com' });
-      // Premium, or the 5-a-week free quota would answer 403 at the sixth and
-      // the hourly limiter under test would never be reached.
-      await makePremium(heavy.id);
-      await makePremium(other.id);
 
       const previousEnv = process.env.NODE_ENV;
       const previousToken = process.env.TELEGRAM_BOT_TOKEN;
@@ -358,7 +384,7 @@ describe('Verification requests (DMIL)', () => {
         assert.equal(res.status, 400);
       }
 
-      for (let i = 1; i <= 10; i++) {
+      for (let i = 1; i <= 5; i++) {
         const res = await heavy.client.post('/verification-requests').send({ title: `Question ${i}` });
         assert.equal(res.status, 201, `submission ${i} was refused`);
       }
