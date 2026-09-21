@@ -110,8 +110,20 @@ const generalLimiter = rateLimit({
  * Mount AFTER isAuthenticated — the key relies on a signed-in session.
  */
 const verificationLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000, // 1 hour
-  max: 10,
+  windowMs: 7 * 24 * 60 * 60 * 1000, // 1 week
+  max: async (req, res) => {
+    if (!req.session || !req.session.userId) return 5;
+    try {
+      const User = require('../src/models/User').default;
+      const user = await User.findById(req.session.userId);
+      if (user && user.premium_until && new Date(user.premium_until) > new Date()) {
+        return 20; // Premium user limit
+      }
+    } catch (err) {
+      console.error('Error fetching user for verificationLimiter:', err);
+    }
+    return 5; // Freemium user limit
+  },
   store: storeFor('verification'),
   standardHeaders: true,
   legacyHeaders: false,
@@ -121,7 +133,7 @@ const verificationLimiter = rateLimit({
   skip: () => process.env.NODE_ENV === 'test',
   message: {
     error:
-      "You've sent a lot of requests in the last hour. Please wait a little before sending another — we're still working through the ones you've sent."
+      "You have reached your weekly limit for verified scholarship submissions. Premium users can submit up to 20 per week, while free users can submit 5."
   }
 });
 
