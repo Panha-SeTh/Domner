@@ -58,7 +58,7 @@ export default function PromoSuccessModal({ isOpen, onClose }: PromoSuccessModal
           Success!
         </h3>
         <p className="text-sm text-gray-body dark:text-gray-300 font-medium mb-8 leading-relaxed">
-          Your promo code has been applied successfully. You now have full access to Premium features.
+          Your promo code has been applied successfully. You now have <strong>1 month of free Premium</strong> starting from today.
         </p>
 
         <button

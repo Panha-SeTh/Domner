@@ -235,6 +235,11 @@ export default function AdminPromoCodes() {
                   onChange={(e) => setFormData({ ...formData, discount_percentage: Number(e.target.value) })}
                   className="w-full px-3 py-2 rounded-lg border border-sky/20 focus:outline-none focus:ring-2 focus:ring-sky-deep bg-white text-sm"
                 />
+                {formData.discount_percentage === 100 && (
+                  <p className="mt-1.5 text-xs text-emerald-600 font-medium">
+                    ✦ 100% code — user gets <strong>1 month free Premium</strong> instantly on apply, no payment required.
+                  </p>
+                )}
               </div>
 
               <div>

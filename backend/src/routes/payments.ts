@@ -509,9 +509,9 @@ router.post('/promo/apply', isAuthenticated, promoRateLimiter, async (req: Reque
       return res.status(400).json({ error: `You are already a Premium user. Cannot apply promo code ${promoCode}.` });
     }
 
-    // Grant premium (e.g. 6 months)
+    // Grant 1 month of premium free from the day the user applies the code
     const userRes = await pool.query(
-      `UPDATE users SET premium_until = NOW() + INTERVAL '6 months' WHERE id = $1 RETURNING name, email`,
+      `UPDATE users SET premium_until = NOW() + INTERVAL '1 month' WHERE id = $1 RETURNING name, email`,
       [userId]
     );
     const userName = userRes.rows[0]?.name || 'Unknown';
