@@ -4,6 +4,8 @@ dotenv.config();
 import passport from 'passport';
 import { Strategy as GoogleStrategy } from 'passport-google-oauth20';
 import User from '../models/User';
+import { notifyNewUser } from '../utils/telegram';
+import { background } from '../utils/background';
 
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
 const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET || '';
@@ -59,6 +61,7 @@ if (GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET) {
             googleId,
             avatarUrl: avatarUrl || undefined,
           });
+          background('telegram notify new user', notifyNewUser(newUser.id, newUser.name, newUser.email));
           return done(null, newUser as any);
         } catch (err) {
           return done(err as Error, undefined);

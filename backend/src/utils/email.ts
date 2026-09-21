@@ -159,18 +159,22 @@ const deliver = async (to: string, subject: string, html: string, label: string)
       console.log(`✅ [Brevo] ${label} sent to ${to}`);
       return;
     } catch (err) {
-      console.warn(`⚠️  Brevo failed — falling back to MailerSend. Reason: ${(err as Error).message}`);
+      console.warn(`⚠️  Brevo failed — falling back to MailerSend (if configured). Reason: ${(err as Error).message}`);
     }
   }
 
   if (process.env.MAILERSEND_API_KEY) {
-    await sendViaMailerSend(to, subject, html);
-    console.log(`✅ [MailerSend] ${label} sent to ${to}`);
-    return;
+    try {
+      await sendViaMailerSend(to, subject, html);
+      console.log(`✅ [MailerSend] ${label} sent to ${to}`);
+      return;
+    } catch (err) {
+      console.warn(`⚠️  MailerSend failed. Reason: ${(err as Error).message}`);
+    }
   }
 
   // Both providers were configured but both failed (only Brevo was set and threw)
-  throw new Error('All email providers failed. Check your API keys and domain verification.');
+  console.error('❌ All email providers failed (limits reached or keys invalid). Check your API keys and domain verification.');
 };
 
 const escapeHtml = (value: string): string =>
@@ -203,7 +207,10 @@ export interface VerdictEmailInput {
  */
 export const buildVerdictEmail = (input: VerdictEmailInput): { subject: string; html: string } => {
   const verdict = VERDICT_EMAIL[input.verdict];
-  const inboxLink = `${process.env.FRONTEND_URL}/verify`;
+  const frontendUrl = process.env.FRONTEND_URL && process.env.FRONTEND_URL.includes('localhost') && process.env.NODE_ENV === 'production' 
+    ? 'https://domner.app' 
+    : (process.env.FRONTEND_URL || 'https://domner.app');
+  const inboxLink = `${frontendUrl}/verify`;
   const response = input.response?.trim()
     ? `<p style="margin: 12px 0 0; color: #1F2937; text-align: left; white-space: pre-line;">${escapeHtml(input.response.trim())}</p>`
     : '';
@@ -259,6 +266,10 @@ export const sendPremiumWelcomeEmail = async (to: string, name: string): Promise
   if (process.env.NODE_ENV === 'test') return;
   const subject = `Welcome to Domner Premium! · សូមស្វាគមន៍មកកាន់ Domner Premium!`;
   
+  const frontendUrl = process.env.FRONTEND_URL && process.env.FRONTEND_URL.includes('localhost') && process.env.NODE_ENV === 'production' 
+    ? 'https://domner.app' 
+    : (process.env.FRONTEND_URL || 'https://domner.app');
+
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; text-align: center;">
       <h2>Hi ${escapeHtml(name)},</h2>
@@ -273,7 +284,7 @@ export const sendPremiumWelcomeEmail = async (to: string, name: string): Promise
       </div>
 
       <div style="margin: 30px 0;">
-        <a href="${process.env.FRONTEND_URL}/profile" style="display:inline-block; padding:14px 28px; background-color:#4F46E5; color:#ffffff; text-decoration:none; border-radius:8px; font-weight:bold; font-size:16px;">
+        <a href="${frontendUrl}/profile" style="display:inline-block; padding:14px 28px; background-color:#4F46E5; color:#ffffff; text-decoration:none; border-radius:8px; font-weight:bold; font-size:16px;">
           View Profile · មើលប្រវត្តិរូប
         </a>
       </div>

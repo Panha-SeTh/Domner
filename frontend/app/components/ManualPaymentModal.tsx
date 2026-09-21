@@ -5,6 +5,7 @@ import { useLenis } from "@/app/context/LenisContext";
 import { X, CheckCircle2, Upload, Loader2, Image as ImageIcon } from "lucide-react";
 import Image from "next/image";
 import { submitManualPayment } from "@/app/lib/api";
+import { useTranslations } from "next-intl";
 import { PREMIUM_DURATION_OPTIONS } from "@/app/data/pricing";
 
 /**
@@ -25,18 +26,19 @@ export interface ManualPaymentModalProps {
   isOpen: boolean;
   onClose: () => void;
   amount: number;
+  promoCode?: string;
+  discountPercentage?: number;
 }
 
-export default function ManualPaymentModal({ isOpen, onClose, amount }: ManualPaymentModalProps) {
+export default function ManualPaymentModal({ isOpen, onClose, amount, promoCode, discountPercentage = 0 }: ManualPaymentModalProps) {
   const lenis = useLenis();
+  const t = useTranslations("payment");
   const fileInputRef = useRef<HTMLInputElement>(null);
   
   const [tranId, setTranId] = useState("");
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [receiptPreview, setReceiptPreview] = useState<string | null>(null);
   
-  const qrSrc = QR_BY_PRICE[amount.toFixed(2)];
-
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [error, setError] = useState("");
@@ -89,7 +91,8 @@ export default function ManualPaymentModal({ isOpen, onClose, amount }: ManualPa
       await submitManualPayment({
         amount,
         providerTranId: tranId.trim(),
-        receiptImage: receiptFile || undefined
+        receiptImage: receiptFile || undefined,
+        promoCode
       });
       setIsSuccess(true);
     } catch (err: any) {
@@ -98,6 +101,14 @@ export default function ManualPaymentModal({ isOpen, onClose, amount }: ManualPa
       setIsSubmitting(false);
     }
   };
+
+  const finalAmount = amount * (1 - discountPercentage / 100);
+
+  // Keyed on what is actually charged, not the list price. A static KHQR
+  // encodes a fixed sum, so a discounted total legitimately has no QR — the
+  // modal asks for a transfer and the reference instead of showing one for
+  // the wrong amount.
+  const qrSrc = QR_BY_PRICE[finalAmount.toFixed(2)];
 
   if (!isOpen) return null;
 
@@ -125,25 +136,25 @@ export default function ManualPaymentModal({ isOpen, onClose, amount }: ManualPa
               <CheckCircle2 className="w-12 h-12" />
             </div>
             <h4 className="font-display text-2xl font-extrabold text-blue-ink dark:text-white mb-2">
-              Pending Approval!
+              {t("pendingApproval")}
             </h4>
             <p className="text-sm text-gray-body dark:text-gray-300 font-medium mb-8 text-center leading-relaxed">
-              We've received your payment details. Our team will review and approve your account shortly.
+              {t("paymentReceived")}
             </p>
             <button
               onClick={onClose}
               className="w-full py-3.5 px-5 rounded-md text-sm font-extrabold bg-sky-deep hover:bg-sky-dark text-white shadow-sm transition-all text-center flex items-center justify-center gap-2 cursor-pointer"
             >
-              Done
+              {t("done")}
             </button>
           </div>
         ) : (
           <>
             <h3 className="font-display text-xl font-extrabold text-blue-ink dark:text-white mb-1">
-              Pay with our team
+              {t("payWithOurTeam")}
             </h3>
             <p className="text-sm text-gray-body dark:text-gray-300 font-medium mb-6 text-center">
-              Total Amount: <span className="font-extrabold text-sky-deep dark:text-sky-bright ml-1">${amount.toFixed(2)} USD</span>
+              {t("totalAmount")} <span className="font-extrabold text-sky-deep dark:text-sky-bright ml-1">${finalAmount.toFixed(2)} USD</span>
             </p>
 
             {/* Static QR code for the selected plan */}
@@ -157,23 +168,32 @@ export default function ManualPaymentModal({ isOpen, onClose, amount }: ManualPa
                   unoptimized
                 />
               ) : (
-                // No QR for this amount. Showing one for a different plan would
-                // take the wrong sum, so ask for the reference instead.
-                <p className="text-xs text-gray-body text-center px-3 leading-relaxed">
-                  Send ${amount.toFixed(2)} to our ABA account, then enter the
-                  transaction ID below.
-                </p>
+                // A promo code makes the total an arbitrary sum, which no
+                // per-plan QR encodes. Fall back to the open QR and state the
+                // amount, rather than a plan QR that would take the wrong one.
+                <>
+                  <Image
+                    src="/images/manual-qr.jpg"
+                    alt="ABA KHQR"
+                    fill
+                    className="object-contain"
+                    unoptimized
+                  />
+                  <span className="absolute bottom-0 inset-x-0 bg-white/90 text-[10px] font-bold text-blue-ink text-center py-0.5">
+                    Send ${finalAmount.toFixed(2)}
+                  </span>
+                </>
               )}
             </div>
 
             <form onSubmit={handleSubmit} className="w-full space-y-4">
               <div>
                 <label className="block text-xs font-bold text-blue-ink dark:text-white mb-1">
-                  Transaction ID
+                  {t("transactionId")}
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g. 17392019482"
+                  placeholder={t("transactionIdPlaceholder")}
                   value={tranId}
                   onChange={(e) => setTranId(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-md border border-sky/25 dark:border-white/10 bg-white dark:bg-white/5 text-xs text-blue-ink dark:text-white placeholder:text-gray-soft/70 focus:outline-none focus:ring-2 focus:ring-sky"
@@ -182,7 +202,7 @@ export default function ManualPaymentModal({ isOpen, onClose, amount }: ManualPa
 
               <div>
                 <label className="block text-xs font-bold text-blue-ink dark:text-white mb-1">
-                  Upload Receipt
+                  {t("uploadReceipt")}
                 </label>
                 <div 
                   className="w-full border-2 border-dashed border-sky/30 dark:border-white/20 rounded-md p-4 flex flex-col items-center justify-center cursor-pointer hover:bg-sky/5 dark:hover:bg-white/5 transition-colors"
@@ -195,7 +215,7 @@ export default function ManualPaymentModal({ isOpen, onClose, amount }: ManualPa
                   ) : (
                     <div className="flex flex-col items-center text-gray-soft dark:text-gray-400">
                       <Upload className="w-6 h-6 mb-2" />
-                      <span className="text-xs font-medium">Click to upload receipt image</span>
+                      <span className="text-xs font-medium">{t("clickToUpload")}</span>
                     </div>
                   )}
                   <input
@@ -218,10 +238,10 @@ export default function ManualPaymentModal({ isOpen, onClose, amount }: ManualPa
                 {isSubmitting ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Submitting...</span>
+                    <span>{t("submitting")}</span>
                   </>
                 ) : (
-                  <span>Submit Payment Details</span>
+                  <span>{t("submitPayment")}</span>
                 )}
               </button>
             </form>

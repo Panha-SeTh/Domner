@@ -24,7 +24,8 @@ export interface ContentResource<T extends EditableRow, TInput> {
   archive: (id: number, reason?: string) => Promise<T>;
   restore: (id: number) => Promise<T>;
   history: (id: number) => Promise<ApiAuditEntry[]>;
-  exportCsv: (includeArchived: boolean) => Promise<Blob>;
+  /** Omitted by resources with no CSV export, e.g. mentors. */
+  exportCsv?: (includeArchived: boolean) => Promise<Blob>;
   /** Optional verify / mark-checked action, e.g. for scholarships. */
   verify?: (id: number) => Promise<T>;
 }
@@ -186,6 +187,7 @@ export function useContentEditor<T extends EditableRow, TInput>({
 
   const doExport = async (filename: string) => {
     try {
+      if (!resource.exportCsv) return setNotice("This section has no CSV export.");
       const blob = await resource.exportCsv(includeArchived);
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");

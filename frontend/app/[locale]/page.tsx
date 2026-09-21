@@ -6,6 +6,7 @@ import ScholarshipCard from "@/app/components/ScholarshipCard";
 import InformationCheckDemo from "@/app/components/InformationCheckDemo";
 import InteractiveCTA from "@/app/components/InteractiveCTA";
 import FeaturedWorkshops from "@/app/components/FeaturedWorkshops";
+import HomePricingSection from "@/app/components/HomePricingSection";
 import AdPopup from "@/app/components/AdPopup";
 import { Button, WaveDivider } from "@/app/components/ui";
 import { getScholarships, getCampaigns } from "@/app/lib/api.server";
@@ -443,6 +444,11 @@ export default async function Home() {
           </div>
         </div>
       </section>
+
+      <WaveDivider tone="powder" direction="bottom" />
+
+      {/* ── Pricing & Plans ─────────────────────────────────── */}
+      <HomePricingSection />
 
       {/* ── Interactive CTA ────────────────────────────────── */}
       <InteractiveCTA />

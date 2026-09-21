@@ -23,6 +23,7 @@ const savedRoutes = require('./routes/saved');
 const verificationRoutes = require('./routes/verificationRequests');
 const inquiriesRoutes = require('./routes/inquiries');
 import campaignRoutes from './routes/campaigns';
+import quizRoutes from './routes/quiz';
 const linkCheckRoutes = require('./routes/linkChecks');
 
 const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:3000';
@@ -144,6 +145,7 @@ app.use('/saved', savedRoutes);
 app.use('/verification-requests', verificationRoutes);
 app.use('/inquiries', inquiryLimiter, inquiriesRoutes);
 app.use('/payments', require('./routes/payments').default);
+app.use('/admin/promo-codes', require('./routes/promoCodes').default);
 // Public uploads directory (campaign banners, media assets).
 // Scoped to campaigns/ deliberately: uploads/ also holds verification/, the
 // screenshots students attach to a verification request. Those are private —
@@ -154,6 +156,8 @@ app.use('/uploads/campaigns', express.static(path.join(__dirname, '../uploads/ca
 
 app.use('/campaigns', campaignRoutes);
 app.use('/link-checks', linkCheckRoutes);
+app.use('/quiz', quizRoutes);
+app.use('/mentors', require('./routes/mentors'));
 
 /** Unknown route — JSON, so clients never have to parse an HTML error page. */
 app.use((req: Request, res: Response) => {

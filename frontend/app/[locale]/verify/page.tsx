@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, FormEvent } from "react";
 import { useTranslations } from "next-intl";
-import { Link } from "@/src/i18n";
+import { Link, useRouter } from "@/src/i18n";
 import {
   ShieldCheck,
   ShieldAlert,
@@ -122,6 +122,7 @@ export default function VerifyPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [lastCheck, setLastCheck] = useState<ApiLinkCheck | null>(null);
+  const [showAuthModal, setShowAuthModal] = useState(false);
 
   /* The instant automated check — separate from sending the link for review. */
   const [liveSteps, setLiveSteps] = useState<ApiReportStep[]>([]);
@@ -158,78 +159,7 @@ export default function VerifyPage() {
     setScreenshots(screenshots.filter((_, i) => i !== index));
   };
 
-  // File upload state for "Upload here"
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [isDragging, setIsDragging] = useState(false);
-  const [showAuthModal, setShowAuthModal] = useState(false);
-  const [selectedFile, setSelectedFile] = useState<{
-    name: string;
-    size: string;
-    extension: string;
-    progress: number;
-    status: string;
-  } | null>(null);
-
-  const handleBrowseClick = () => {
-    fileInputRef.current?.click();
-  };
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const ext = (file.name.split(".").pop() || "FILE").toUpperCase().slice(0, 4);
-    const sizeInMB = (file.size / (1024 * 1024)).toFixed(1);
-    setSelectedFile({
-      name: file.name,
-      size: `${sizeInMB}MB of ${sizeInMB}MB`,
-      extension: ext,
-      progress: 78,
-      status: "Uploading...... 78%",
-    });
-    setTimeout(() => {
-      setSelectedFile((prev) =>
-        prev ? { ...prev, progress: 100, status: "Ready to upload" } : null
-      );
-    }, 500);
-  };
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(true);
-  };
-
-  const handleDragLeave = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-    const file = e.dataTransfer.files?.[0];
-    if (!file) return;
-    const ext = (file.name.split(".").pop() || "FILE").toUpperCase().slice(0, 4);
-    const sizeInMB = (file.size / (1024 * 1024)).toFixed(1);
-    setSelectedFile({
-      name: file.name,
-      size: `${sizeInMB}MB of ${sizeInMB}MB`,
-      extension: ext,
-      progress: 78,
-      status: "Uploading...... 78%",
-    });
-    setTimeout(() => {
-      setSelectedFile((prev) =>
-        prev ? { ...prev, progress: 100, status: "Ready to upload" } : null
-      );
-    }, 500);
-  };
-
-  const handleUploadClick = () => {
-    if (!user) {
-      setShowAuthModal(true);
-      return;
-    }
-  };
+  const router = useRouter();
 
   const loadRequests = async () => {
     try {
@@ -248,11 +178,12 @@ export default function VerifyPage() {
     void (async () => {
       if (!user) {
         setLoadingRequests(false);
+        router.push("/auth/signin?callbackUrl=/verify");
         return;
       }
       await loadRequests();
     })();
-  }, [authLoading, user]);
+  }, [authLoading, user, router]);
 
   /**
    * Runs the automated check on whatever is in the link box, without sending
@@ -353,142 +284,10 @@ export default function VerifyPage() {
           </section>
 
           <section className="bg-white rounded-lg p-6 sm:p-8 border border-sky/15">
-            {authLoading ? (
+            {authLoading || !user ? (
               <div className="flex items-center justify-center gap-3 py-8 text-gray-soft">
                 <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
                 <span className="text-sm font-semibold">{tCommon("loading")}</span>
-              </div>
-            ) : !user ? (
-              <div className="py-2 max-w-xl mx-auto w-full">
-                <h2 className="font-display text-2xl sm:text-3xl font-bold text-blue-ink text-center mb-6 sm:mb-8">
-                  Upload here
-                </h2>
-
-                {/* Dashed dropzone */}
-                <div
-                  onClick={handleBrowseClick}
-                  onDragOver={handleDragOver}
-                  onDragLeave={handleDragLeave}
-                  onDrop={handleDrop}
-                  className={`border-2 border-dashed rounded-lg py-8 px-4 sm:py-10 flex flex-col items-center justify-center text-center cursor-pointer transition-colors duration-150 ease-out ${
-                    isDragging
-                      ? "border-sky-deep bg-sitomo"
-                      : "border-sky/40 hover:border-sky-deep hover:bg-sitomo/50 bg-sitomo/25"
-                  }`}
-                >
-                  <input
-                    type="file"
-                    ref={fileInputRef}
-                    onChange={handleFileChange}
-                    accept="image/*,.pdf"
-                    className="hidden"
-                  />
-
-                  {/* Cloud upload icon with brand color */}
-                  <div className="mb-3 text-sky-deep">
-                    <svg
-                      className="w-12 h-12 sm:w-14 sm:h-14 mx-auto"
-                      viewBox="0 0 64 64"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M48 42a12 12 0 0 0-4-23.3 16 16 0 0 0-31 6A12 12 0 0 0 16 48h32" />
-                      <polyline points="24 34 32 26 40 34" />
-                      <line x1="32" y1="26" x2="32" y2="44" />
-                    </svg>
-                  </div>
-
-                  <p className="text-sm sm:text-base text-gray-body font-medium">
-                    Drag files here or{" "}
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleBrowseClick();
-                      }}
-                      className="text-sky-deep font-bold hover:underline cursor-pointer"
-                    >
-                      Browse
-                    </button>
-                  </p>
-                </div>
-
-                {/* File preview row */}
-                {selectedFile && (
-                  <div className="mt-6 flex items-center gap-3.5 px-1">
-                    {/* Document Icon with folded corner and type stamp */}
-                    <div className="relative w-9 h-11 shrink-0">
-                      <svg className="w-full h-full" viewBox="0 0 36 44" fill="none">
-                        <path
-                          d="M0 3C0 1.34315 1.34315 0 3 0H23L36 13V41C36 42.6569 34.6569 44 33 44H3C1.34315 44 0 42.6569 0 41V3Z"
-                          fill="#2D3A3A"
-                        />
-                        <path
-                          d="M23 0L36 13H26C24.3431 13 23 11.6569 23 10V0Z"
-                          fill="#7AB3B7"
-                        />
-                        <text
-                          x="18"
-                          y="34"
-                          fill="white"
-                          fontSize="9.5"
-                          fontWeight="800"
-                          textAnchor="middle"
-                          letterSpacing="0.5"
-                          fontFamily="sans-serif"
-                        >
-                          {selectedFile.extension}
-                        </text>
-                      </svg>
-                    </div>
-
-                    {/* Progress track & labels */}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between text-xs sm:text-sm font-bold text-blue-ink mb-1.5">
-                        <span className="truncate">{selectedFile.name}</span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedFile(null);
-                            if (fileInputRef.current) fileInputRef.current.value = "";
-                          }}
-                          className="text-gray-soft hover:text-rose-600 p-0.5 rounded cursor-pointer transition-colors"
-                          title="Remove file"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-
-                      <div className="w-full bg-sky/15 h-2 rounded-full overflow-hidden mb-1.5">
-                        <div
-                          className="bg-sky-deep h-full rounded-full transition-all duration-300"
-                          style={{ width: `${selectedFile.progress}%` }}
-                        />
-                      </div>
-
-                      <div className="flex items-center justify-between text-[11px] sm:text-xs text-gray-soft font-medium">
-                        <span>{selectedFile.size}</span>
-                        <span className="text-gray-body font-semibold">
-                          {selectedFile.status}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Upload Action Button */}
-                <div className="mt-8 flex justify-center">
-                  <button
-                    type="button"
-                    onClick={handleUploadClick}
-                    className="w-full sm:w-auto min-w-[260px] py-3.5 px-10 rounded-md bg-[#7AB3B7] hover:bg-[#68A1A5] text-white font-bold text-sm tracking-wider uppercase transition-colors duration-150 ease-out cursor-pointer text-center"
-                  >
-                    Upload
-                  </button>
-                </div>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">

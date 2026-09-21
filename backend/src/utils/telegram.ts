@@ -284,3 +284,14 @@ export const notifyVerificationAnswered = async (requestId: string, adminName: s
     `*Verdict:* ${escape(verdict)}`;
   return notifyTeam(text);
 };
+
+export const notifyNewUser = async (userId: number, userName: string, userEmail: string): Promise<boolean> => {
+  const time = getCambodiaTimestamp();
+  const text = 
+    `🎉 *New User Registered*\n\n` +
+    `*User ID:* ${escape(String(userId))}\n` +
+    `*Name:* ${escape(userName)}\n` +
+    `*Email:* ${escape(userEmail)}\n\n` +
+    `⏰ *Time:* ${escape(time)} \\(Cambodia\\)`;
+  return notifyTeam(text);
+};

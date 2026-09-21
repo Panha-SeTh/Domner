@@ -6,3 +6,6 @@ node_modules/
 uploads/
 !.env.example
 uploads/
+
+# Vercel CLI link directory — machine-local, never committed.
+.vercel/

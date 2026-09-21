@@ -5,6 +5,7 @@ import { useLenis } from "@/app/context/LenisContext";
 import { X, QrCode, Smartphone, Sparkles, CheckCircle2 } from "lucide-react";
 import { GenerateAbaQrResponse, checkPaymentStatus } from "@/app/lib/api";
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 
 export interface AbaQrModalProps {
   isOpen: boolean;
@@ -15,19 +16,39 @@ export interface AbaQrModalProps {
 
 export default function AbaQrModal({ isOpen, onClose, qrData, tranId }: AbaQrModalProps) {
   const lenis = useLenis();
-  const [paymentStatus, setPaymentStatus] = useState<"pending" | "paid">("pending");
+  const t = useTranslations("payment");
+  const [paymentStatus, setPaymentStatus] = useState<"pending" | "paid" | "expired">("pending");
+  const [timeLeft, setTimeLeft] = useState(300);
   const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   // Reset state when modal opens
   useEffect(() => {
     if (isOpen) {
       setPaymentStatus("pending");
+      setTimeLeft(300);
     }
-  }, [isOpen]);
+  }, [isOpen, qrData]);
+
+  // Countdown timer logic
+  useEffect(() => {
+    if (!isOpen || paymentStatus !== "pending") return;
+
+    const interval = setInterval(() => {
+      setTimeLeft((prev) => {
+        if (prev <= 1) {
+          setPaymentStatus("expired");
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [isOpen, paymentStatus]);
 
   // Polling logic
   useEffect(() => {
-    if (!isOpen || !qrData || !tranId || paymentStatus === "paid") {
+    if (!isOpen || !qrData || !tranId || paymentStatus !== "pending") {
       if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
       return;
     }
@@ -101,10 +122,10 @@ export default function AbaQrModal({ isOpen, onClose, qrData, tranId }: AbaQrMod
               <CheckCircle2 className="w-12 h-12" />
             </div>
             <h4 className="font-display text-2xl font-extrabold text-blue-ink dark:text-white mb-2">
-              Payment Successful!
+              {t("paymentSuccessful")}
             </h4>
             <p className="text-sm text-gray-body dark:text-gray-300 font-medium mb-8 text-center max-w-xs leading-relaxed">
-              Your subscription has been activated. Enjoy your Premium benefits!
+              {t("subscriptionActivated")}
             </p>
             <button
               onClick={() => {
@@ -113,19 +134,58 @@ export default function AbaQrModal({ isOpen, onClose, qrData, tranId }: AbaQrMod
               }}
               className="w-full py-3.5 px-5 rounded-md text-sm font-extrabold bg-sky-deep hover:bg-sky-dark text-white shadow-sm transition-all text-center flex items-center justify-center gap-2 cursor-pointer"
             >
-              Continue
+              {t("continue")}
+            </button>
+          </div>
+        ) : paymentStatus === "expired" ? (
+          <div className="bg-white dark:bg-[#11171E] w-full p-8 rounded-2xl border border-sky/20 dark:border-white/10 shadow-2xl flex flex-col items-center justify-center py-10 animate-in zoom-in-50 duration-500">
+            <div className="w-20 h-20 bg-red-100 dark:bg-red-950/50 rounded-full flex items-center justify-center mb-5 text-red-600 dark:text-red-400">
+              <X className="w-12 h-12" />
+            </div>
+            <h4 className="font-display text-2xl font-extrabold text-blue-ink dark:text-white mb-2 text-center">
+              {t("qrExpired")}
+            </h4>
+            <p className="text-sm text-gray-body dark:text-gray-300 font-medium mb-8 text-center max-w-xs leading-relaxed">
+              {t("pleaseTryAgain")}
+            </p>
+            <button
+              onClick={onClose}
+              className="w-full py-3.5 px-5 rounded-md text-sm font-extrabold bg-sky-deep hover:bg-sky-dark text-white shadow-sm transition-all text-center flex items-center justify-center gap-2 cursor-pointer"
+            >
+              {t("done")}
             </button>
           </div>
         ) : (
-          <div className="relative overflow-hidden rounded-2xl shadow-2xl bg-white border border-white/20 p-2 sm:p-4">
-            <Image 
-              src={qrData.qrImage}
-              alt="ABA KHQR"
-              width={400}
-              height={550}
-              className="w-full h-auto object-contain rounded-xl"
-              unoptimized
-            />
+          <div className="bg-white dark:bg-[#11171E] w-full p-6 rounded-2xl border border-sky/20 dark:border-white/10 shadow-2xl flex flex-col items-center justify-center relative">
+            
+            <div className="bg-white p-2 rounded-xl shadow-sm border border-black/5 relative overflow-hidden flex flex-col items-center justify-center mb-6">
+              <div className="relative w-[280px] sm:w-[320px] aspect-[4/5]">
+                <Image 
+                  src={qrData.qrImage}
+                  alt="ABA KHQR"
+                  fill
+                  className="object-contain"
+                  unoptimized
+                />
+              </div>
+            </div>
+
+            <div className="w-full flex flex-col items-center space-y-5">
+              <div className="flex items-center gap-2 text-sm font-bold text-blue-ink dark:text-white">
+                <div className="w-4 h-4 rounded-full border-2 border-sky-deep/20 border-t-sky-deep animate-spin" />
+                <span>{t("expiresIn")}: <span className="text-sky-deep dark:text-sky-bright font-extrabold ml-1">{Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, '0')}</span></span>
+              </div>
+              
+              {qrData.abapay_deeplink && (
+                <a
+                  href={qrData.abapay_deeplink}
+                  className="w-full py-3.5 px-5 rounded-md text-sm font-extrabold bg-[#005E7E] hover:bg-[#004A63] text-white shadow-sm transition-all text-center flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Smartphone className="w-4 h-4" />
+                  {t("payWithAba")}
+                </a>
+              )}
+            </div>
           </div>
         )}
       </div>

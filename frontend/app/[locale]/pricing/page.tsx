@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/src/i18n";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/app/context/AuthContext";
@@ -10,10 +10,10 @@ import ContactModal from "@/app/components/ContactModal";
 import PaymentOptionsModal from "@/app/components/PaymentOptionsModal";
 import AbaQrModal from "@/app/components/AbaQrModal";
 import ManualPaymentModal from "@/app/components/ManualPaymentModal";
-import { generateAbaQr, type GenerateAbaQrResponse } from "@/app/lib/api";
+import PromoSuccessModal from "@/app/components/PromoSuccessModal";
+import { generateAbaQr, applyPromoCode, type GenerateAbaQrResponse } from "@/app/lib/api";
 import {
   PREMIUM_DURATION_OPTIONS,
-  PRICING_FAQS,
   type BillingDuration,
 } from "@/app/data/pricing";
 import {
@@ -33,6 +33,7 @@ import {
 export default function PricingPage() {
   const locale = useLocale();
   const isKm = locale === "km";
+  const t = useTranslations("pricingData");
 
   const [duration, setDuration] = useState<BillingDuration>("3m");
   const [contactOpen, setContactOpen] = useState(false);
@@ -41,6 +42,9 @@ export default function PricingPage() {
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [optionsModalOpen, setOptionsModalOpen] = useState(false);
   const [manualModalOpen, setManualModalOpen] = useState(false);
+  const [promoSuccessModalOpen, setPromoSuccessModalOpen] = useState(false);
+  const [appliedPromoCode, setAppliedPromoCode] = useState<string | undefined>();
+  const [appliedPromoDiscount, setAppliedPromoDiscount] = useState<number>(0);
 
   const [qrData, setQrData] = useState<GenerateAbaQrResponse["data"] | null>(null);
   const [tranId, setTranId] = useState<string | null>(null);
@@ -59,14 +63,15 @@ export default function PricingPage() {
     setOptionsModalOpen(true);
   };
 
-  const handleSelectAba = async () => {
+  const handleSelectAba = async (promoCode?: string) => {
     setOptionsModalOpen(false);
     try {
       setIsGeneratingQr(true);
       const amount = Number(activeOption.price.replace('$', ''));
       const res = await generateAbaQr({ 
         amount, 
-        items: [{ name: `Premium Subscription (${activeOption.periodLabel})`, quantity: 1, price: amount }] 
+        items: [{ name: `Premium Subscription (${activeOption.periodLabel})`, quantity: 1, price: amount }],
+        promoCode
       });
       
       if (res.success && res.data) {
@@ -82,9 +87,24 @@ export default function PricingPage() {
     }
   };
 
-  const handleSelectManual = () => {
+  const handleSelectManual = (promoCode?: string, discountPercentage?: number) => {
+    setAppliedPromoCode(promoCode);
+    setAppliedPromoDiscount(discountPercentage || 0);
     setOptionsModalOpen(false);
     setManualModalOpen(true);
+  };
+
+  const handleApplyFreePromo = async (promoCode: string) => {
+    try {
+      const res = await applyPromoCode(promoCode);
+      if (res.success) {
+        setOptionsModalOpen(false);
+        setPromoSuccessModalOpen(true);
+      }
+    } catch (err: any) {
+      console.error("Failed to apply promo code:", err);
+      alert(err.message || "Failed to apply promo code. Please try again.");
+    }
   };
 
   const toggleFaq = (index: number) => {
@@ -123,7 +143,7 @@ export default function PricingPage() {
                   : "text-gray-body dark:text-gray-300 hover:text-blue-ink dark:hover:text-white"
               }`}
             >
-              1 Month
+              {t("month1")}
             </button>
 
             <button
@@ -135,7 +155,7 @@ export default function PricingPage() {
                   : "text-gray-body dark:text-gray-300 hover:text-blue-ink dark:hover:text-white"
               }`}
             >
-              <span>3 Months</span>
+              <span>{t("month3")}</span>
               <span
                 className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded-full ${
                   duration === "3m"
@@ -143,7 +163,7 @@ export default function PricingPage() {
                     : "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
                 }`}
               >
-                Save 11%
+                {t("save11")}
               </span>
             </button>
 
@@ -156,7 +176,7 @@ export default function PricingPage() {
                   : "text-gray-body dark:text-gray-300 hover:text-blue-ink dark:hover:text-white"
               }`}
             >
-              <span>6 Months</span>
+              <span>{t("month6")}</span>
               <span
                 className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded-full ${
                   duration === "6m"
@@ -164,7 +184,7 @@ export default function PricingPage() {
                     : "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
                 }`}
               >
-                Save 22%
+                {t("save22")}
               </span>
             </button>
           </div>
@@ -196,7 +216,7 @@ export default function PricingPage() {
             {/* Title */}
             <div className="min-h-[36px]">
               <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-sky-deep dark:text-sky-bright tracking-tight">
-                Freemium
+                {t("freemium")}
               </h2>
             </div>
 
@@ -206,11 +226,11 @@ export default function PricingPage() {
                 $0
               </span>
               <span className="text-sm font-semibold text-gray-soft dark:text-gray-400">
-                /month
+                {t("perMonth")}
               </span>
             </div>
             <p className="mt-1 text-xs text-gray-body dark:text-gray-300 font-medium">
-              Free access to core features
+              {t("freeAccess")}
             </p>
 
             {/* Divider */}
@@ -221,25 +241,25 @@ export default function PricingPage() {
               <li className="flex items-start gap-2.5">
                 <Check className="w-4 h-4 text-emerald-600 dark:text-sky-bright shrink-0 mt-0.5" />
                 <span className="text-xs sm:text-[13px] font-medium text-gray-body dark:text-gray-200 leading-relaxed">
-                  Majors & Careers Exploration
+                  {t("features.majors")}
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
                 <Check className="w-4 h-4 text-emerald-600 dark:text-sky-bright shrink-0 mt-0.5" />
                 <span className="text-xs sm:text-[13px] font-medium text-gray-body dark:text-gray-200 leading-relaxed">
-                  Universities Directory
+                  {t("features.universities")}
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
                 <Check className="w-4 h-4 text-emerald-600 dark:text-sky-bright shrink-0 mt-0.5" />
                 <span className="text-xs sm:text-[13px] font-medium text-gray-body dark:text-gray-200 leading-relaxed">
-                  Scholarships Directory
+                  {t("features.scholarships")}
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
                 <Check className="w-4 h-4 text-emerald-600 dark:text-sky-bright shrink-0 mt-0.5" />
                 <span className="text-xs sm:text-[13px] font-medium text-gray-body dark:text-gray-200 leading-relaxed">
-                  Opportunities & Public Events
+                  {t("features.opportunities")}
                 </span>
               </li>
 
@@ -247,25 +267,30 @@ export default function PricingPage() {
               <li className="flex items-start gap-2.5 opacity-40">
                 <X className="w-4 h-4 text-gray-400 dark:text-gray-500 shrink-0 mt-0.5" />
                 <span className="text-xs sm:text-[13px] text-gray-400 dark:text-gray-500 line-through leading-relaxed">
-                  10 Online Workshops / Month
+                  {t("features.workshops")}
                 </span>
               </li>
               <li className="flex items-start gap-2.5 opacity-40">
                 <X className="w-4 h-4 text-gray-400 dark:text-gray-500 shrink-0 mt-0.5" />
                 <span className="text-xs sm:text-[13px] text-gray-400 dark:text-gray-500 line-through leading-relaxed">
-                  Unlimited Practice Mock Tests
+                  {t("features.mockTests")}
                 </span>
               </li>
             </ul>
 
             {/* Bottom Button */}
             <div className="mt-8 pt-2">
-              <Link
-                href="/auth/signin"
+              <button
+                type="button"
+                onClick={() => {
+                  if (!user) {
+                    router.push("/auth/signin");
+                  }
+                }}
                 className="w-full py-3 px-5 rounded-md text-sm font-bold border border-sky/30 dark:border-white/15 bg-white hover:bg-sitomo text-blue-ink dark:bg-white/5 dark:hover:bg-white/10 dark:text-white transition-all duration-150 text-center flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
               >
-                <span>Get Started — Free</span>
-              </Link>
+                <span>{t("getStartedFree")}</span>
+              </button>
             </div>
           </div>
 
@@ -275,15 +300,15 @@ export default function PricingPage() {
             <div className="flex items-center justify-between gap-2 min-h-[36px]">
               <div>
                 <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-sky-deep dark:text-sky-bright tracking-tight">
-                  Premium
+                  {t("premium")}
                 </h2>
                 <p className="text-xs font-semibold text-gray-soft dark:text-gray-400">
-                  Subscription Plan
+                  {t("subscriptionPlan")}
                 </p>
               </div>
 
-              <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold bg-[#7AB3B7] text-white shadow-xs">
-                Recommended
+              <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold bg-[#7AB3B7] text-white shadow-xs whitespace-nowrap">
+                {t("recommended")}
               </span>
             </div>
 
@@ -293,19 +318,23 @@ export default function PricingPage() {
                 {activeOption.price}
               </span>
               <span className="text-sm font-semibold text-gray-soft dark:text-gray-400">
-                {activeOption.periodLabel}
+                {duration === "1m" ? t("perMonth") : duration === "3m" ? t("per3Months") : t("per6Months")}
               </span>
-              {activeOption.savingsBadge && (
+              {duration !== "1m" && (
                 <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-extrabold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-                  {activeOption.savingsBadge}
+                  {duration === "3m" ? t("save11") : t("save22")}
                 </span>
               )}
             </div>
 
             <p className="mt-1 text-xs text-gray-body dark:text-gray-300 font-medium">
               {duration === "1m"
-                ? "Full access billed monthly"
-                : `Full access billed ${activeOption.price} every ${activeOption.label.toLowerCase()} (${activeOption.monthlyEquivalent})`}
+                ? t("billedMonthly")
+                : t("billedMulti", {
+                    price: activeOption.price,
+                    period: duration === "3m" ? t("month3").toLowerCase() : t("month6").toLowerCase(),
+                    monthly: duration === "3m" ? t("moEquivalent3") : t("moEquivalent6"),
+                  })}
             </p>
 
             {/* Divider */}
@@ -316,25 +345,25 @@ export default function PricingPage() {
               <li className="flex items-start gap-2.5">
                 <Check className="w-4 h-4 text-emerald-600 dark:text-sky-bright shrink-0 mt-0.5" />
                 <span className="text-xs sm:text-[13px] font-medium text-gray-body dark:text-gray-200 leading-relaxed">
-                  Majors & Careers Exploration
+                  {t("features.majors")}
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
                 <Check className="w-4 h-4 text-emerald-600 dark:text-sky-bright shrink-0 mt-0.5" />
                 <span className="text-xs sm:text-[13px] font-medium text-gray-body dark:text-gray-200 leading-relaxed">
-                  Universities Directory
+                  {t("features.universities")}
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
                 <Check className="w-4 h-4 text-emerald-600 dark:text-sky-bright shrink-0 mt-0.5" />
                 <span className="text-xs sm:text-[13px] font-medium text-gray-body dark:text-gray-200 leading-relaxed">
-                  Scholarships Directory
+                  {t("features.scholarships")}
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
                 <Check className="w-4 h-4 text-emerald-600 dark:text-sky-bright shrink-0 mt-0.5" />
                 <span className="text-xs sm:text-[13px] font-medium text-gray-body dark:text-gray-200 leading-relaxed">
-                  Opportunities & Public Events
+                  {t("features.opportunities")}
                 </span>
               </li>
 
@@ -342,13 +371,13 @@ export default function PricingPage() {
               <li className="flex items-start gap-2.5">
                 <Check className="w-4 h-4 text-emerald-600 dark:text-sky-bright shrink-0 mt-0.5" />
                 <span className="text-xs sm:text-[13px] font-bold text-blue-ink dark:text-white leading-relaxed">
-                  10 Online Workshops / Month (Senior Experiences + Live Q&A)
+                  {t("features.workshopsDetail")}
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
                 <Check className="w-4 h-4 text-emerald-600 dark:text-sky-bright shrink-0 mt-0.5" />
                 <span className="text-xs sm:text-[13px] font-bold text-blue-ink dark:text-white leading-relaxed">
-                  Unlimited Practice Mock Tests
+                  {t("features.mockTests")}
                 </span>
               </li>
             </ul>
@@ -364,11 +393,11 @@ export default function PricingPage() {
                 {isGeneratingQr ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Processing...</span>
+                    <span>{t("processing")}</span>
                   </>
                 ) : (
                   <>
-                    <span>Upgrade to Premium — {activeOption.price}</span>
+                    <span>{t("upgradeToPremium")} {activeOption.price}</span>
                     <ArrowUpRight className="w-4 h-4" />
                   </>
                 )}
@@ -381,7 +410,7 @@ export default function PricingPage() {
             {/* Title */}
             <div className="min-h-[36px]">
               <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-sky-deep dark:text-sky-bright tracking-tight">
-                Partnership
+                {t("partnership")}
               </h2>
             </div>
 
@@ -391,10 +420,10 @@ export default function PricingPage() {
                 <Handshake className="w-6 h-6" aria-hidden="true" />
               </div>
               <h3 className="font-display font-extrabold text-lg text-blue-ink dark:text-white">
-                Organization
+                {t("organization")}
               </h3>
               <p className="text-xs font-semibold text-gray-body dark:text-gray-300 mt-0.5">
-                Price: 25$ up (depend on season)
+                {t("orgPrice")}
               </p>
             </div>
 
@@ -407,10 +436,10 @@ export default function PricingPage() {
                 <Users className="w-6 h-6" aria-hidden="true" />
               </div>
               <h3 className="font-display font-extrabold text-lg text-blue-ink dark:text-white">
-                Mentor Portfolio
+                {t("mentorPortfolio")}
               </h3>
               <p className="text-xs font-semibold text-gray-body dark:text-gray-300 mt-0.5">
-                Price : 3.5$ /Month for promote profile
+                {t("mentorPrice")}
               </p>
             </div>
 
@@ -421,7 +450,7 @@ export default function PricingPage() {
                 onClick={() => setContactOpen(true)}
                 className="w-full py-3 px-5 rounded-md text-sm font-bold border border-sky/30 dark:border-white/15 bg-white hover:bg-sitomo text-blue-ink dark:bg-white/5 dark:hover:bg-white/10 dark:text-white transition-all duration-150 text-center flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
               >
-                <span>Partner With Us</span>
+                <span>{t("partnerWithUs")}</span>
               </button>
             </div>
           </div>
@@ -468,7 +497,7 @@ export default function PricingPage() {
           </div>
 
           <div className="space-y-3">
-            {PRICING_FAQS.map((faq, index) => {
+            {[1, 2, 3, 4].map((faqNum, index) => {
               const isOpen = openFaqIndex === index;
               return (
                 <div
@@ -481,7 +510,7 @@ export default function PricingPage() {
                     className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 font-display font-bold text-sm sm:text-base text-blue-ink dark:text-white cursor-pointer hover:bg-sitomo/30 dark:hover:bg-white/5 transition-colors"
                     aria-expanded={isOpen}
                   >
-                    <span>{faq.question}</span>
+                    <span>{t(`faq${faqNum}q`)}</span>
                     <ChevronDown
                       className={`w-4 h-4 text-sky-deep shrink-0 transition-transform duration-200 ${
                         isOpen ? "rotate-180" : ""
@@ -491,7 +520,7 @@ export default function PricingPage() {
                   </button>
                   {isOpen && (
                     <div className="px-5 pb-4 pt-1 text-xs sm:text-sm text-gray-body dark:text-gray-300 leading-relaxed border-t border-sky/10 dark:border-white/5">
-                      {faq.answer}
+                      {t(`faq${faqNum}a`)}
                     </div>
                   )}
                 </div>
@@ -517,6 +546,7 @@ export default function PricingPage() {
         onClose={() => setOptionsModalOpen(false)}
         onSelectAba={handleSelectAba}
         onSelectManual={handleSelectManual}
+        onApplyFreePromo={handleApplyFreePromo}
       />
 
       {/* ── Manual Payment Modal ── */}
@@ -524,6 +554,8 @@ export default function PricingPage() {
         isOpen={manualModalOpen}
         onClose={() => setManualModalOpen(false)}
         amount={Number(activeOption.price.replace('$', ''))}
+        promoCode={appliedPromoCode}
+        discountPercentage={appliedPromoDiscount}
       />
 
       {/* ── ABA QR Modal ── */}
@@ -532,6 +564,12 @@ export default function PricingPage() {
         onClose={() => setQrModalOpen(false)}
         qrData={qrData}
         tranId={tranId}
+      />
+
+      {/* ── Promo Success Modal ── */}
+      <PromoSuccessModal
+        isOpen={promoSuccessModalOpen}
+        onClose={() => setPromoSuccessModalOpen(false)}
       />
     </div>
   );

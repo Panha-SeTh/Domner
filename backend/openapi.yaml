@@ -48,6 +48,8 @@ tags:
     description: Promotional popups shown on the site
   - name: Inquiries
     description: Organisations asking to promote an event
+  - name: Quiz
+    description: The "find your path" questionnaire and the majors it recommends (members only)
 
 paths:
   /health:
@@ -2061,6 +2063,325 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
 
+  /quiz/questions:
+    get:
+      tags: [Quiz]
+      summary: The quiz questions
+      description: |
+        Sixteen multiple-choice questions, each with a stable numeric `id` and
+        options that have a stable string `id`. There are no right or wrong
+        answers — the quiz is about the student, not a test.
+
+        Only wording and ids are returned. The points each option earns stay on
+        the server. Wording is in English or Khmer (`?locale=km`); the ids are
+        identical in both, so a student can switch language mid-quiz without
+        losing an answer. The `version` changes whenever a question or option
+        id changes.
+
+        **Members only.** The quiz is a feature of having an account: a request
+        with no valid session is refused with `401` and no questions are sent.
+      parameters:
+        - $ref: '#/components/parameters/QuizLocale'
+      responses:
+        '200':
+          description: The questions, in order
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  version: { type: integer, examples: [1] }
+                  locale: { type: string, enum: [en, km], description: The language the wording is in. }
+                  minAnswers:
+                    type: integer
+                    description: Fewest answers `POST /quiz/recommendations` will score.
+                    examples: [8]
+                  questions:
+                    type: array
+                    items: { $ref: '#/components/schemas/QuizQuestion' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /quiz/recommendations:
+    post:
+      tags: [Quiz]
+      summary: Score a set of answers
+      description: |
+        Returns up to three recommended majors, each with the careers,
+        universities and scholarships that go with it. Stateless — nothing is
+        stored until the student chooses to save (`PUT /quiz/results/me`) — but
+        **members only**: a request with no valid session is refused with `401`.
+
+        **How majors are chosen.** Each answer adds points to interest tags, and
+        each major has a profile in the same tags. A major's `score` is how
+        closely the *shape* of the student's points matches its profile (cosine
+        similarity, 0-100), and `match` bands it: `strong` from 90, `good` from
+        75, `possible` from 60. Majors scoring under 60 are not shown. Clients
+        should show `match`, not `score` — the number ranks, it is not a
+        probability.
+
+        **What the rest depends on.** Careers, universities and scholarships are
+        not matched to the student; they follow from each major through the
+        catalogue's own links, and are only *ordered* by the student's answers:
+        universities by budget, careers by pay or stability, scholarships open
+        before closed. A scholarship that is flagged, carries a safety warning,
+        or is for an unrelated field is never returned.
+
+        Reflects the catalogue as it is now; archived rows are never returned.
+
+        `?locale=km` writes the `reasons` in Khmer. Names of majors, careers,
+        universities and scholarships come from the catalogue as stored, in
+        English; clients that show them in Khmer translate them by id.
+      parameters:
+        - $ref: '#/components/parameters/QuizLocale'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QuizSubmission' }
+      responses:
+        '200':
+          description: The recommendation
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QuizRecommendationResult' }
+        '400':
+          description: Malformed answers — an unknown question or option, or fewer than `minAnswers`
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /quiz/results/me:
+    get:
+      tags: [Quiz]
+      summary: The signed-in student's saved result
+      description: |
+        Recomputed from the saved answers against today's catalogue *and today's
+        questions*, so a university or scholarship archived since is not shown.
+        Answers to a question or option an admin has since removed are ignored and
+        the rest are used. `404` when the student has not saved a result, or too few
+        of their saved answers still exist to score. The language is not stored:
+        ask for it each time with `?locale=`.
+      parameters:
+        - $ref: '#/components/parameters/QuizLocale'
+      responses:
+        '200':
+          description: The saved result
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SavedQuizResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Quiz]
+      summary: Save the student's answers
+      description: |
+        Stores the answers (not the recommendations) and returns the result they
+        produce. One result per student: saving again replaces the previous one.
+      parameters:
+        - $ref: '#/components/parameters/QuizLocale'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QuizSubmission' }
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SavedQuizResult' }
+        '400':
+          description: Malformed answers
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    delete:
+      tags: [Quiz]
+      summary: Forget the saved result
+      description: Answers `204` whether or not there was anything to delete.
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /quiz/admin/questions:
+    get:
+      tags: [Quiz]
+      summary: Every quiz question, for the admin editor (admins only)
+      description: |
+        The live questions and the archived ones (last), each with its options,
+        scoring and both languages, plus the fixed choices the editor offers.
+
+        The sixteen built-in questions are stored in the database the first time
+        anyone opens this; it never overwrites an edit. Until then the public quiz
+        serves the built-in questions straight from code.
+      responses:
+        '200':
+          description: The questions and the editor's fixed choices
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QuizAdminList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Quiz]
+      summary: Add a question (admins only)
+      description: |
+        Added at the end of the quiz. Students see it straight away; the quiz
+        version moves, so a guest's half-finished quiz starts over rather than
+        being scored against questions it never saw.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QuizQuestionInput' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  question: { $ref: '#/components/schemas/QuizAdminQuestion' }
+        '400': { $ref: '#/components/responses/QuizValidation' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /quiz/admin/questions/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [Quiz]
+      summary: Replace a question and its options (admins only)
+      description: |
+        Send the whole question as the editor holds it. Options are matched by
+        `id`: any left out are removed, new ids are added, the rest are updated.
+        Adding or removing an option moves the quiz version (it changes which
+        answers are valid); rewording, re-scoring and reordering do not.
+        An archived question can be edited but stays out of the quiz.
+        The change is all-or-nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QuizQuestionInput' }
+      responses:
+        '200':
+          description: The question as saved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  question: { $ref: '#/components/schemas/QuizAdminQuestion' }
+        '400': { $ref: '#/components/responses/QuizValidation' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Quiz]
+      summary: Remove a question from the quiz (admins only)
+      description: |
+        Archives it, like the rest of the catalogue: students have saved answers
+        that point at it, and it can be restored. Repeating it is harmless.
+        Refused with `409` if fewer than the minimum number of questions
+        (see `meta.limits.minActiveQuestions`) would remain active.
+      responses:
+        '200':
+          description: The archived question
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  question: { $ref: '#/components/schemas/QuizAdminQuestion' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: That would leave the quiz with too few questions
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /quiz/admin/questions/{id}/restore:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Quiz]
+      summary: Put an archived question back in the quiz (admins only)
+      description: It returns to the position it had. Refused with `409` if it has fewer than two options.
+      responses:
+        '200':
+          description: The restored question
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  question: { $ref: '#/components/schemas/QuizAdminQuestion' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: The question has fewer than two options
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /quiz/admin/order:
+    put:
+      tags: [Quiz]
+      summary: Set the order of the active questions (admins only)
+      description: |
+        The list must name every active question exactly once; otherwise `409`
+        and nothing moves. Archived questions are not part of the order.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids: { type: array, items: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: The questions in their new order
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QuizAdminList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: The list does not name every active question exactly once
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /quiz/admin/reset-defaults:
+    post:
+      tags: [Quiz]
+      summary: Restore the built-in questions (admins only)
+      description: |
+        Puts the sixteen built-in questions back exactly as shipped — wording,
+        options, scoring and order — and un-archives any that were removed.
+        **Edits to them are lost.** Questions an admin added are kept, after the
+        built-in ones. The admin screen asks for confirmation first.
+      responses:
+        '200':
+          description: The questions after the reset
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QuizAdminList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
 components:
   securitySchemes:
     sessionCookie:
@@ -2076,6 +2397,16 @@ components:
       required: true
       schema: { type: integer, minimum: 1 }
       description: Numeric primary key.
+    QuizLocale:
+      name: locale
+      in: query
+      required: false
+      schema: { type: string, enum: [en, km], default: en }
+      description: |
+        Language of the quiz wording: `km` for Khmer, otherwise English. Anything
+        else — an unknown language, or the parameter repeated — is answered in
+        English rather than refused. Never affects which majors are recommended:
+        answers are ids, the same in both languages.
 
   responses:
     BadRequest:
@@ -2107,13 +2438,25 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
+    QuizValidation:
+      description: The question was refused. `fields` names each problem by path, for example `options.1.points`.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error: { type: string, description: The first problem, as a sentence. }
+              fields:
+                type: object
+                additionalProperties: { type: string }
+                examples:
+                  - { text_en: This is required., 'options.0.id': Two options cannot share an id. }
 
   schemas:
     Error:
       type: object
       properties:
         error: { type: string, examples: ['Unauthorized: Please log in to access this page.'] }
-
     User:
       type: object
       description: Safe user projection — never includes the password hash.
@@ -2127,7 +2470,6 @@ components:
         avatar_url: { type: [string, 'null'] }
         avatar_updated_at: { type: [string, 'null'], format: date-time }
         created_at: { type: string, format: date-time }
-
     InfoCheck:
       type: object
       description: |
@@ -2163,7 +2505,6 @@ components:
           type: string
           description: One line for the "Why should I trust this?" panel.
           examples: ['This information comes from an official government or academic source.']
-
     LinkCheck:
       type: object
       description: |
@@ -2187,7 +2528,6 @@ components:
         sourceType:
           type: string
           enum: [official, organisation, news, social_media, unknown]
-
     ReportStep:
       type: object
       description: One stage of the automated pipeline, as it completed.
@@ -2204,7 +2544,6 @@ components:
             assessment may not be configured. The report is still valid.
         detail: { type: string, description: One line saying what this step found. }
         durationMs: { type: integer }
-
     VerificationReport:
       type: object
       description: |
@@ -2259,7 +2598,6 @@ components:
             eligibilityTransparency:
               type: string
               enum: [clear, partial, absent]
-
     VerificationRequest:
       type: object
       description: A student asking us to check whether a scholarship is real.
@@ -2295,7 +2633,6 @@ components:
           type: array
           description: Screenshots the student attached. Fetch each from `/verification-requests/{id}/attachments/{attachmentId}`.
           items: { $ref: '#/components/schemas/VerificationAttachment' }
-
     VerificationAttachment:
       type: object
       properties:
@@ -2305,7 +2642,6 @@ components:
         height: { type: integer }
         size_bytes: { type: integer }
         created_at: { type: string, format: date-time }
-
     SavedItem:
       type: object
       description: |
@@ -2320,7 +2656,6 @@ components:
         title: { type: string }
         subtitle: { type: [string, 'null'] }
         image: { type: [string, 'null'] }
-
     Scholarship:
       type: object
       properties:
@@ -2382,7 +2717,6 @@ components:
           format: date-time
           description: When an admin last changed an editable field in the app.
         edited_by: { type: [integer, 'null'], description: The admin who made that change. }
-
     ScholarshipInput:
       type: object
       description: |
@@ -2409,7 +2743,6 @@ components:
         image_url: { type: [string, 'null'] }
         country: { type: [string, 'null'] }
         opportunity_type: { type: string, enum: [scholarship, exchange, internship] }
-
     ContentAuditEntry:
       type: object
       description: One catalogue change — who did it, when, and what moved.
@@ -2426,7 +2759,6 @@ components:
           description: "For `update`, an object of `{ field: { from, to } }` for the fields that changed."
         reason: { type: [string, 'null'] }
         created_at: { type: string, format: date-time }
-
     Career:
       type: object
       properties:
@@ -2449,7 +2781,6 @@ components:
         archived_by: { type: [integer, 'null'] }
         edited_at: { type: [string, 'null'], format: date-time }
         edited_by: { type: [integer, 'null'] }
-
     Major:
       type: object
       properties:
@@ -2471,7 +2802,6 @@ components:
         archived_by: { type: [integer, 'null'] }
         edited_at: { type: [string, 'null'], format: date-time }
         edited_by: { type: [integer, 'null'] }
-
     University:
       type: object
       description: |
@@ -2511,7 +2841,6 @@ components:
         archived_by: { type: [integer, 'null'] }
         edited_at: { type: [string, 'null'], format: date-time }
         edited_by: { type: [integer, 'null'] }
-
     CareerInput:
       type: object
       description: Editable career fields. Server-managed columns are ignored if sent.
@@ -2526,7 +2855,6 @@ components:
         personality_fit: { type: [string, 'null'], maxLength: 500 }
         required_skills: { type: array, items: { type: string } }
         related_majors: { type: array, items: { type: string } }
-
     MajorInput:
       type: object
       description: Editable major fields. Server-managed columns are ignored if sent.
@@ -2542,7 +2870,6 @@ components:
         related_careers: { type: array, items: { type: string } }
         universities: { type: array, items: { type: string } }
         related_scholarships: { type: array, items: { type: string } }
-
     UniversityInput:
       type: object
       description: |
@@ -2566,6 +2893,219 @@ components:
         acceptance_rate: { type: [string, 'null'], maxLength: 60 }
         programs: { type: array, items: { type: string } }
         scholarships: { type: array, items: { type: string } }
+    QuizQuestion:
+      type: object
+      properties:
+        id: { type: integer, minimum: 1, maximum: 16 }
+        section: { type: string, enum: [about-you, interests, style, future] }
+        text: { type: string, examples: ['What do you enjoy most in your free time?'] }
+        options:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string, examples: ['computers'] }
+              text: { type: string, examples: ['Computers and games'] }
+    QuizSubmission:
+      type: object
+      required: [answers]
+      properties:
+        answers:
+          type: object
+          description: |
+            Question id to option id. Any question may be skipped, down to
+            `minAnswers`. An unknown question or option is refused, not ignored.
+          additionalProperties: { type: string }
+          examples:
+            - { '1': school, '3': 600_1500, '4': computers, '5': ict, '6': app, '8': ai, '10': logical, '11': love }
+    QuizRecommendationResult:
+      type: object
+      properties:
+        quizVersion: { type: integer }
+        locale: { type: string, enum: [en, km], description: The language the `reasons` are written in. }
+        answered: { type: integer, description: How many questions were answered. }
+        sections:
+          type: array
+          description: |
+            The order to present the blocks in. Students already at university
+            or working see careers first; needing a scholarship moves scholarships
+            to second place.
+          items: { type: string, enum: [majors, careers, universities, scholarships] }
+        notes:
+          type: array
+          description: |
+            `low_signal` — too little to go on (for example every answer was
+            "not sure"), so `majors` is empty. `no_matches` — nothing in the
+            catalogue resembles the student. `close_match` — the top two majors
+            are within three points and are effectively tied.
+          items: { type: string, enum: [low_signal, no_matches, close_match] }
+        majors:
+          type: array
+          maxItems: 3
+          items: { $ref: '#/components/schemas/QuizRecommendation' }
+    QuizRecommendation:
+      type: object
+      properties:
+        major:
+          type: object
+          properties:
+            id: { type: integer }
+            name: { type: string }
+            field: { type: string }
+            description: { type: [string, 'null'] }
+            jobMarketDemand: { type: [string, 'null'] }
+        score: { type: integer, minimum: 0, maximum: 100, description: Ranks majors; not a probability. }
+        match: { type: string, enum: [strong, good, possible] }
+        reasons:
+          type: array
+          maxItems: 2
+          description: The answers that did most to put this major here. Completes "Because you ___".
+          items:
+            type: object
+            properties:
+              question: { type: integer }
+              option: { type: string }
+              text: { type: string, examples: ['enjoy computers and games'] }
+        careers:
+          type: array
+          maxItems: 3
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              title: { type: string }
+              category: { type: [string, 'null'] }
+              growthOutlook: { type: [string, 'null'] }
+        universities:
+          type: array
+          maxItems: 4
+          description: Within the student's budget first, unknown next, over budget last.
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              slug: { type: [string, 'null'] }
+              name: { type: string }
+              shortName: { type: [string, 'null'] }
+              type: { type: [string, 'null'] }
+              tuitionRange: { type: [string, 'null'], description: The university's own tuition text. }
+              imageUrl: { type: [string, 'null'] }
+              withinBudget:
+                type: [boolean, 'null']
+                description: '`null` when no budget was given or the university''s cost is not on file.'
+        scholarships:
+          type: array
+          maxItems: 5
+          description: Open before closed. Never flagged, never carrying a safety warning.
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              title: { type: string }
+              provider: { type: [string, 'null'] }
+              amount: { type: [string, 'null'] }
+              deadline: { type: [string, 'null'], format: date-time }
+              closed: { type: boolean, description: The deadline has passed. }
+              applicationLink: { type: [string, 'null'] }
+    SavedQuizResult:
+      type: object
+      properties:
+        savedAt: { type: string, format: date-time }
+        result: { $ref: '#/components/schemas/QuizRecommendationResult' }
+    QuizPreference:
+      type: object
+      description: |
+        What choosing an option says about the student, beyond which majors match.
+        These five kinds are fixed by the scoring code — an admin picks from them,
+        they cannot invent a new one.
+      properties:
+        level: { type: string, enum: [school, graduate, university, working], description: Orders the result page (careers first for university and working students). }
+        priority: { type: string, enum: [pay, enjoy, security, people], description: Pay and security lead careers with high-growth or stable ones. }
+        outlook: { type: string, enum: [growth, stable, creative], description: Takes precedence over `priority` when ordering careers. }
+        scholarship: { type: string, enum: [must, helpful, no], description: '`must` shows more scholarships and moves them up the page.' }
+        budgetCapUsd:
+          description: Yearly tuition ceiling in USD, or `none` for no ceiling. Orders universities.
+          oneOf:
+            - { type: integer, minimum: 1, maximum: 1000000 }
+            - { type: string, enum: [none] }
+    QuizOptionInput:
+      type: object
+      required: [id, text_en]
+      properties:
+        id:
+          type: string
+          pattern: '^[a-z0-9][a-z0-9_]{0,39}$'
+          description: |
+            The stable string answers are stored under. Chosen once; changing it
+            means removing the option and adding another.
+        text_en: { type: string, maxLength: 200 }
+        text_km: { type: [string, 'null'], maxLength: 200, description: Optional. Khmer readers see the English until it is written. }
+        points:
+          type: object
+          description: Interest tag to points, 1-3 (0 means none). The eight tags are fixed by the scoring code.
+          additionalProperties: { type: integer, minimum: 0, maximum: 3 }
+          examples: [{ TECH: 2, ANALYTICAL: 1 }]
+        preference:
+          oneOf:
+            - { type: 'null' }
+            - { $ref: '#/components/schemas/QuizPreference' }
+        because_en: { type: [string, 'null'], maxLength: 200, description: 'Completes "Because you ___". Required when the option scores points.' }
+        because_km: { type: [string, 'null'], maxLength: 200 }
+    QuizQuestionInput:
+      type: object
+      required: [section, text_en, options]
+      properties:
+        section: { type: string, enum: [about-you, interests, style, future] }
+        text_en: { type: string, maxLength: 300 }
+        text_km: { type: [string, 'null'], maxLength: 300 }
+        options:
+          type: array
+          minItems: 2
+          maxItems: 8
+          items: { $ref: '#/components/schemas/QuizOptionInput' }
+    QuizAdminOption:
+      allOf:
+        - $ref: '#/components/schemas/QuizOptionInput'
+        - type: object
+          properties:
+            position: { type: integer }
+    QuizAdminQuestion:
+      type: object
+      properties:
+        id: { type: integer }
+        section: { type: string, enum: [about-you, interests, style, future] }
+        text_en: { type: string }
+        text_km: { type: [string, 'null'] }
+        position: { type: integer }
+        is_default: { type: boolean, description: One of the built-in sixteen. Editable like any other; a reset restores it. }
+        archived_at: { type: [string, 'null'], format: date-time, description: Set when removed from the quiz. }
+        edited_at: { type: [string, 'null'], format: date-time }
+        options:
+          type: array
+          items: { $ref: '#/components/schemas/QuizAdminOption' }
+    QuizAdminList:
+      type: object
+      properties:
+        questions:
+          type: array
+          items: { $ref: '#/components/schemas/QuizAdminQuestion' }
+        activeCount: { type: integer }
+        meta:
+          type: object
+          description: What the editor offers, fixed by code rather than stored.
+          properties:
+            tags: { type: array, items: { type: string }, examples: [[TECH, BUSINESS, BUILD, CREATIVE, SOCIETY, SERVICE, ANALYTICAL, PEOPLE]] }
+            sections: { type: array, items: { type: string } }
+            preferenceChoices:
+              type: object
+              additionalProperties: { type: array, items: { type: string } }
+            limits:
+              type: object
+              properties:
+                minActiveQuestions: { type: integer, examples: [8] }
+                minOptions: { type: integer, examples: [2] }
+                maxOptions: { type: integer, examples: [8] }
+                maxPoints: { type: integer, examples: [3] }
 
 security:
   - sessionCookie: []

@@ -719,6 +719,7 @@ export interface GenerateAbaQrInput {
   amount: number;
   currency?: string;
   items?: Array<{ name: string; quantity: number; price: number }>;
+  promoCode?: string;
 }
 
 export interface GenerateAbaQrResponse {
@@ -754,6 +755,7 @@ export interface SubmitManualPaymentInput {
   amount: number;
   providerTranId?: string;
   receiptImage?: File;
+  promoCode?: string;
 }
 
 export const submitManualPayment = async (input: SubmitManualPaymentInput) => {
@@ -761,6 +763,7 @@ export const submitManualPayment = async (input: SubmitManualPaymentInput) => {
   formData.append("amount", String(input.amount));
   if (input.providerTranId) formData.append("providerTranId", input.providerTranId);
   if (input.receiptImage) formData.append("receiptImage", input.receiptImage);
+  if (input.promoCode) formData.append("promoCode", input.promoCode);
 
   const res = await fetch(`${API_BASE}/payments/manual`, {
     method: "POST",
@@ -775,6 +778,16 @@ export const submitManualPayment = async (input: SubmitManualPaymentInput) => {
 
   return res.json();
 };
+
+/* ------------------------------------------------------------------ */
+/* Promo Codes                                                         */
+/* ------------------------------------------------------------------ */
+
+export const validatePromoCode = (promoCode: string) =>
+  sendJson<{ valid: boolean; discount_percentage: number }>("POST", "/payments/promo/validate", { promoCode });
+
+export const applyPromoCode = (promoCode: string) =>
+  sendJson<{ success: boolean; message: string }>("POST", "/payments/promo/apply", { promoCode });
 
 /* ------------------------------------------------------------------ */
 /* Admin: Manual Payments Management                                   */
@@ -796,3 +809,92 @@ export interface ApiManualPayment {
 export const fetchManualPayments = () => get<ApiManualPayment[]>("/payments/manual");
 export const approvePayment = (tranId: string) => sendJson("POST", `/payments/${tranId}/approve`, {});
 export const rejectPayment = (tranId: string) => sendJson("POST", `/payments/${tranId}/reject`, {});
+
+/* ------------------------------------------------------------------ */
+/* Admin: Promo Codes                                                  */
+/* ------------------------------------------------------------------ */
+
+export interface ApiPromoCode {
+  id: number;
+  code: string;
+  discount_percentage: number;
+  count_limit: number | null;
+  usage_count: number;
+  deadline: string | null;
+  created_at: string;
+}
+
+export const fetchPromoCodes = () => get<ApiPromoCode[]>("/admin/promo-codes");
+export const createPromoCode = (data: Partial<ApiPromoCode>) =>
+  sendJson<ApiPromoCode>("POST", "/admin/promo-codes", data);
+export const updatePromoCode = (id: number, data: Partial<ApiPromoCode>) =>
+  sendJson<ApiPromoCode>("PUT", `/admin/promo-codes/${id}`, data);
+export const deletePromoCode = (id: number) =>
+  sendJson<{ success: boolean }>("DELETE", `/admin/promo-codes/${id}`, {});
+
+/* ------------------------------------------------------------------ */
+/* Mentors                                                              */
+/* ------------------------------------------------------------------ */
+
+export interface ApiMentor {
+  id: number;
+  name: string;
+  role: string;
+  organization: string | null;
+  specialty: string | null;
+  bio: string | null;
+  available_sessions: string | null;
+  avatar_url: string | null;
+  sort_order: number;
+  archived_at: string | null;
+  archived_by: number | null;
+  edited_at: string | null;
+  edited_by: number | null;
+}
+
+export type MentorInput = Partial<{
+  name: string;
+  role: string;
+  organization: string;
+  specialty: string;
+  bio: string;
+  available_sessions: string;
+  avatar_url: string;
+  sort_order: number;
+}>;
+
+export const fetchMentors = (includeArchived = false) =>
+  get<ApiMentor[]>(`/mentors${includeArchived ? "?includeArchived=1" : ""}`);
+
+export const createMentor = (data: MentorInput) =>
+  sendJson<{ mentor: ApiMentor }>("POST", "/mentors", data);
+
+export const updateMentor = (id: number, data: MentorInput) =>
+  sendJson<{ mentor: ApiMentor }>("PATCH", `/mentors/${id}`, data);
+
+export const archiveMentor = (id: number, reason?: string) =>
+  sendJson<{ mentor: ApiMentor }>("POST", `/mentors/${id}/archive`, { reason });
+
+export const restoreMentor = (id: number) =>
+  sendJson<{ mentor: ApiMentor }>("POST", `/mentors/${id}/restore`, {});
+
+export const fetchMentorHistory = (id: number) =>
+  get<ApiAuditEntry[]>(`/mentors/${id}/history`);
+
+export const uploadMentorAvatar = async (file: File) => {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const res = await fetch(`${API_BASE}/mentors/upload`, {
+    method: "POST",
+    credentials: "include",
+    body: formData,
+  });
+
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new ApiError(res.status, errorData.error || `Upload failed (${res.status})`);
+  }
+
+  return res.json() as Promise<{ url: string }>;
+};

@@ -316,43 +316,43 @@ export const WORKSHOPS_DATA: WorkshopItem[] = [
 /* ── Mentors Data ───────────────────────────────────────── */
 export const MENTORS_DATA: MentorItem[] = [
   {
-    id: "dr-sopheak",
-    name: "Dr. Sopheak",
+    id: "mr-thearith",
+    name: "Mr. Thearith",
     role: "Academic Advisor",
     organization: "National Higher Education Council",
-    avatar: "/images/workshops/mentor-150700321116.jpg",
+    avatar: "/images/mentors/mentor-2.png",
     specialty: "STEM & Digital Curriculum Selection",
-    bio: "Over 12 years advising students on university transitions, major selections, and graduate scholarship essays.",
+    bio: "Advising students on university transitions, major selections, and career strategy.",
     availableSessions: "3 slots open this week",
   },
   {
-    id: "ms-bopha-chan",
-    name: "Ms. Bopha Chan",
+    id: "ms-sreynith",
+    name: "Ms. Sreynith",
     role: "Academic Advisor",
     organization: "Cambodian Education Pathway Initiative",
-    avatar: "/images/workshops/mentor-157349635914.jpg",
+    avatar: "/images/mentors/mentor-1.jpg",
     specialty: "International Scholarships & Career Strategy",
-    bio: "Fulbright alumna specializing in scholarship interviews, resume refinement, and major-to-career alignment.",
+    bio: "Specializing in scholarship interviews, resume refinement, and major-to-career alignment.",
     availableSessions: "2 slots open this week",
   },
   {
-    id: "mr-rithy-sovann",
-    name: "Mr. Rithy Sovann",
+    id: "mr-darren",
+    name: "Mr. Darren",
     role: "Tech Industry Mentor",
     organization: "Senior Engineer & Tech Founder",
-    avatar: "/images/workshops/mentor-150064876779.jpg",
+    avatar: "/images/mentors/mentor-3.png",
     specialty: "Software Engineering & Startup Career",
-    bio: "Mentoring high school and university students preparing for careers in fintech, artificial intelligence, and startup leadership.",
+    bio: "Mentoring students preparing for careers in technology, artificial intelligence, and startup leadership.",
     availableSessions: "4 slots open this week",
   },
 ];
 
 /* ── Promote Contact Details ────────────────────────────── */
 export const PROMOTE_CONTACT: PromoteContact = {
-  phone: "+855 12 345 678",
-  email: "hello@domner.com",
-  telegram: "@DomnerTeam",
-  telegramUrl: "https://t.me/DomnerTeam",
+  phone: "(855) 972978717",
+  email: "hello@domner.app",
+  telegram: "@DomnerTeamBot",
+  telegramUrl: "https://t.me/DomnerTeamBot",
 };
 
 /* ── i18n Translated Data ──────────────────────────────── */

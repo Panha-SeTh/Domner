@@ -283,7 +283,7 @@ export default function ContactModal({
               <input
                 type="text"
                 required
-                placeholder="e.g. +855 12 345 678, yourname@email.com, or @telegram"
+                placeholder="e.g. (855) 972978717, yourname@email.com, or @telegram"
                 value={inquiryContact}
                 onChange={(e) => setInquiryContact(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-md border border-sky/25 dark:border-white/10 bg-white dark:bg-white/5 text-xs text-blue-ink dark:text-white placeholder:text-gray-soft/70 focus:outline-none focus:ring-2 focus:ring-sky"

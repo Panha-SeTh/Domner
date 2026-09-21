@@ -287,6 +287,61 @@ const TABLES: string[] = [
     receipt_key VARCHAR(255),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`,
+  // The "find your path" quiz: one row per student holding their latest answers.
+  `CREATE TABLE IF NOT EXISTS quiz_results (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    quiz_version INTEGER NOT NULL,
+    answers JSONB NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`,
+  // The quiz questions themselves, editable by admins. The built-in sixteen are
+  // seeded from src/quiz/questions.ts and flagged is_default. Archived rather
+  // than deleted, like the rest of the catalogue: students have saved answers
+  // that point at these ids.
+  `CREATE TABLE IF NOT EXISTS quiz_questions (
+    id SERIAL PRIMARY KEY,
+    section TEXT NOT NULL CHECK (section IN ('about-you', 'interests', 'style', 'future')),
+    text_en TEXT NOT NULL,
+    text_km TEXT,
+    position INTEGER NOT NULL DEFAULT 0,
+    is_default BOOLEAN NOT NULL DEFAULT FALSE,
+    archived_at TIMESTAMPTZ,
+    archived_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    edited_at TIMESTAMPTZ,
+    edited_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`,
+  // An option is identified by (question, id): the id is the stable string that
+  // answers are stored under, so it is chosen once and never changed.
+  `CREATE TABLE IF NOT EXISTS quiz_options (
+    question_id INTEGER NOT NULL REFERENCES quiz_questions(id) ON DELETE CASCADE,
+    id TEXT NOT NULL,
+    position INTEGER NOT NULL DEFAULT 0,
+    text_en TEXT NOT NULL,
+    text_km TEXT,
+    points JSONB NOT NULL DEFAULT '{}'::jsonb,
+    preference JSONB,
+    because_en TEXT,
+    because_km TEXT,
+    PRIMARY KEY (question_id, id)
+  )`,
+  // One row. `version` moves whenever a question or option is added, archived or
+  // restored, so a guest's half-finished quiz is not scored against a set it
+  // never saw.
+  `CREATE TABLE IF NOT EXISTS quiz_settings (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    version INTEGER NOT NULL DEFAULT 1
+  )`,
+  `CREATE TABLE IF NOT EXISTS promo_codes (
+    id SERIAL PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    discount_percentage INTEGER NOT NULL CHECK (discount_percentage BETWEEN 0 AND 100),
+    count_limit INTEGER,
+    usage_count INTEGER NOT NULL DEFAULT 0,
+    deadline TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`
 ];
 
@@ -404,7 +459,8 @@ const ADD_CONSTRAINTS: string[] = [
    * otherwise scan the whole table every night.
    */
   `CREATE INDEX IF NOT EXISTS url_verifications_expiry_idx
-     ON url_verifications (expires_at)`
+     ON url_verifications (expires_at)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS promo_codes_code_key ON promo_codes (code)`
 ];
 
 /** Columns the source spreadsheets do not supply: relaxed rather than faked. */
@@ -429,6 +485,10 @@ export const TABLE_NAMES = [
   'inquiries',
   'email_verifications',
   'saved_items',
+  'quiz_results',
+  'quiz_options',
+  'quiz_questions',
+  'quiz_settings',
   'reports',
   'verification_attachments',
   'verification_requests',
@@ -438,6 +498,7 @@ export const TABLE_NAMES = [
   'universities',
   'majors',
   'careers',
+  'promo_codes',
   'users'
 ] as const;
 
@@ -481,6 +542,17 @@ export const applyMigrations = async (pool: Pool): Promise<void> => {
       impressions INTEGER NOT NULL DEFAULT 0,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS promo_codes (
+      id SERIAL PRIMARY KEY,
+      code TEXT NOT NULL UNIQUE,
+      discount_percentage INTEGER NOT NULL CHECK (discount_percentage BETWEEN 0 AND 100),
+      count_limit INTEGER,
+      usage_count INTEGER NOT NULL DEFAULT 0,
+      deadline TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `);
   for (const [table, definition] of ADD_COLUMNS) {

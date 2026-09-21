@@ -364,7 +364,7 @@ export default function FeaturedWorkshops() {
             <button
               type="button"
               onClick={() => setShowPremiumModal(true)}
-              className="w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-full bg-[#7AB3B7] hover:bg-[#68A1A5] text-white font-bold text-sm sm:text-base transition-colors duration-150 ease-out cursor-pointer group"
+              className="w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-md bg-[#7AB3B7] hover:bg-[#68A1A5] text-white font-bold text-sm sm:text-base transition-colors duration-150 ease-out cursor-pointer group"
             >
               <Lock className="w-4 h-4 text-white/90" />
               <span>{t("registerNow")}</span>
@@ -424,7 +424,7 @@ export default function FeaturedWorkshops() {
                     setPremiumSuccess(false);
                     setSelectedWorkshop(null);
                   }}
-                  className="w-full py-3 rounded-full bg-[#7AB3B7] hover:bg-[#68A1A5] text-white font-bold text-sm transition-all"
+                  className="w-full py-3 rounded-md bg-[#7AB3B7] hover:bg-[#68A1A5] text-white font-bold text-sm transition-all"
                 >
                   {isKm ? "រួចរាល់" : "Done"}
                 </button>
@@ -471,7 +471,7 @@ export default function FeaturedWorkshops() {
                   <button
                     type="button"
                     onClick={() => setPremiumSuccess(true)}
-                    className="w-full py-3.5 rounded-full bg-[#7AB3B7] hover:bg-[#68A1A5] text-white font-bold text-sm sm:text-base transition-colors duration-150 ease-out cursor-pointer flex items-center justify-center gap-2"
+                    className="w-full py-3.5 rounded-md bg-[#7AB3B7] hover:bg-[#68A1A5] text-white font-bold text-sm sm:text-base transition-colors duration-150 ease-out cursor-pointer flex items-center justify-center gap-2"
                   >
                     <Sparkles className="w-4 h-4" />
                     <span>{t("upgradeToPremium")}</span>
@@ -483,7 +483,7 @@ export default function FeaturedWorkshops() {
                       setShowPremiumModal(false);
                       setPremiumSuccess(false);
                     }}
-                    className="w-full py-2.5 rounded-full text-xs font-semibold text-gray-soft hover:text-blue-ink dark:text-gray-400 dark:hover:text-white transition-colors"
+                    className="w-full py-2.5 rounded-md text-xs font-semibold text-gray-soft hover:text-blue-ink dark:text-gray-400 dark:hover:text-white transition-colors"
                   >
                     {t("maybeLater")}
                   </button>
