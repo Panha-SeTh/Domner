@@ -144,8 +144,13 @@ app.use('/saved', savedRoutes);
 app.use('/verification-requests', verificationRoutes);
 app.use('/inquiries', inquiryLimiter, inquiriesRoutes);
 app.use('/payments', require('./routes/payments').default);
-// Public uploads directory (campaign banners, media assets)
-app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+// Public uploads directory (campaign banners, media assets).
+// Scoped to campaigns/ deliberately: uploads/ also holds verification/, the
+// screenshots students attach to a verification request. Those are private —
+// they are only ever served by GET /verification-requests/:id/attachments/:attachmentId,
+// which checks the viewer is the student who sent it or an admin. Mounting the
+// whole tree here would hand them to anyone with the URL, auth check bypassed.
+app.use('/uploads/campaigns', express.static(path.join(__dirname, '../uploads/campaigns')));
 
 app.use('/campaigns', campaignRoutes);
 app.use('/link-checks', linkCheckRoutes);
