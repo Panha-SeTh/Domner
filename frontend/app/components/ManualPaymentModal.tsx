@@ -5,6 +5,21 @@ import { useLenis } from "@/app/context/LenisContext";
 import { X, CheckCircle2, Upload, Loader2, Image as ImageIcon } from "lucide-react";
 import Image from "next/image";
 import { submitManualPayment } from "@/app/lib/api";
+import { PREMIUM_DURATION_OPTIONS } from "@/app/data/pricing";
+
+/**
+ * The QR image per plan, keyed off the prices in pricing.ts rather than
+ * literals. The 6-month plan had been priced at $13.99 here and matched
+ * against 14.99, so it fell through to an image that does not exist and the
+ * modal showed a broken QR to anyone buying it. Derived this way, a price
+ * change cannot silently desync the two again.
+ */
+const QR_BY_PRICE: Record<string, string> = Object.fromEntries(
+  Object.values(PREMIUM_DURATION_OPTIONS).map((option) => [
+    Number(option.price.replace("$", "")).toFixed(2),
+    `/images/manual-qr-${option.duration}.jpg`,
+  ])
+);
 
 export interface ManualPaymentModalProps {
   isOpen: boolean;
@@ -20,6 +35,8 @@ export default function ManualPaymentModal({ isOpen, onClose, amount }: ManualPa
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [receiptPreview, setReceiptPreview] = useState<string | null>(null);
   
+  const qrSrc = QR_BY_PRICE[amount.toFixed(2)];
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [error, setError] = useState("");
@@ -129,21 +146,24 @@ export default function ManualPaymentModal({ isOpen, onClose, amount }: ManualPa
               Total Amount: <span className="font-extrabold text-sky-deep dark:text-sky-bright ml-1">${amount.toFixed(2)} USD</span>
             </p>
 
-            {/* Static QR Code Image depending on plan */}
+            {/* Static QR code for the selected plan */}
             <div className="bg-white p-2 rounded-xl border border-sky/20 dark:border-white/10 shadow-sm mb-6 flex flex-col items-center justify-center w-48 h-48 relative overflow-hidden">
-               {/* Dynamically loads manual-qr-1m.jpg, manual-qr-3m.jpg, or manual-qr-6m.jpg depending on amount */}
-              <Image 
-                src={
-                  amount === 2.99 ? "/images/manual-qr-1m.jpg" :
-                  amount === 7.99 ? "/images/manual-qr-3m.jpg" :
-                  amount === 14.99 ? "/images/manual-qr-6m.jpg" :
-                  "/images/manual-qr.jpg"
-                }
-                alt="Static ABA KHQR"
-                fill
-                className="object-contain"
-                unoptimized
-              />
+              {qrSrc ? (
+                <Image
+                  src={qrSrc}
+                  alt={`ABA KHQR for ${amount.toFixed(2)}`}
+                  fill
+                  className="object-contain"
+                  unoptimized
+                />
+              ) : (
+                // No QR for this amount. Showing one for a different plan would
+                // take the wrong sum, so ask for the reference instead.
+                <p className="text-xs text-gray-body text-center px-3 leading-relaxed">
+                  Send ${amount.toFixed(2)} to our ABA account, then enter the
+                  transaction ID below.
+                </p>
+              )}
             </div>
 
             <form onSubmit={handleSubmit} className="w-full space-y-4">
