@@ -878,7 +878,22 @@
     "payWithAba": "Pay with ABA Mobile",
     "expiresIn": "Expires in",
     "qrExpired": "QR Code Expired",
-    "pleaseTryAgain": "Please try again or select another payment method."
+    "pleaseTryAgain": "Please try again or select another payment method.",
+    "invalidPromoCode": "Invalid promo code.",
+    "invalidOrExpiredPromo": "Promo code is invalid or expired.",
+    "tooManyAttempts": "Too many attempts, try again later.",
+    "alreadyPremium": "You are already a Premium user. Cannot apply this promo code.",
+    "promoApplied": "Promo code applied! {discount}% discount.",
+    "choosePaymentMethod": "Choose Payment Method",
+    "selectHowToComplete": "Select how you would like to complete your payment.",
+    "havePromoCode": "Have a promo code?",
+    "enterCodePlaceholder": "Enter code",
+    "applyPromo": "Apply",
+    "claimFreePremium": "Claim Free Premium",
+    "freePremiumDesc": "Your promo code covers 100% of the cost",
+    "autopaymentTest": "Autopayment (Test)",
+    "autopaymentDesc": "Instant activation via ABA PayWay",
+    "payWithOurTeamDesc": "Manual transfer and receipt upload"
   },
   "pricingData": {
     "month1": "1 Month",

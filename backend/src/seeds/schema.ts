@@ -268,6 +268,15 @@ const TABLES: string[] = [
     source_page TEXT,
     telegram_sent BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`,
+  `CREATE TABLE IF NOT EXISTS promo_codes (
+    id SERIAL PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    discount_percentage INTEGER NOT NULL CHECK (discount_percentage BETWEEN 0 AND 100),
+    count_limit INTEGER,
+    usage_count INTEGER NOT NULL DEFAULT 0,
+    deadline TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`
 ];
 
@@ -381,7 +390,8 @@ const ADD_CONSTRAINTS: string[] = [
    * otherwise scan the whole table every night.
    */
   `CREATE INDEX IF NOT EXISTS url_verifications_expiry_idx
-     ON url_verifications (expires_at)`
+     ON url_verifications (expires_at)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS promo_codes_code_key ON promo_codes (code)`
 ];
 
 /** Columns the source spreadsheets do not supply: relaxed rather than faked. */
@@ -413,6 +423,7 @@ export const TABLE_NAMES = [
   'universities',
   'majors',
   'careers',
+  'promo_codes',
   'users'
 ] as const;
 
@@ -456,6 +467,17 @@ export const applyMigrations = async (pool: Pool): Promise<void> => {
       impressions INTEGER NOT NULL DEFAULT 0,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS promo_codes (
+      id SERIAL PRIMARY KEY,
+      code TEXT NOT NULL UNIQUE,
+      discount_percentage INTEGER NOT NULL CHECK (discount_percentage BETWEEN 0 AND 100),
+      count_limit INTEGER,
+      usage_count INTEGER NOT NULL DEFAULT 0,
+      deadline TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `);
   for (const [table, definition] of ADD_COLUMNS) {

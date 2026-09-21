@@ -6,7 +6,7 @@ const API_URL = process.env.ABA_PAYWAY_API_URL || 'https://checkout-sandbox.payw
 
 export interface GenerateQrPayload {
   tran_id: string;
-  amount: number;
+  amount: number | string;
   items: string; // Base64 encoded string of items JSON
   first_name?: string;
   last_name?: string;

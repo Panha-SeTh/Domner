@@ -12,6 +12,7 @@ const NAV: ({ href: string; label: string; openCount?: boolean } | { heading: st
   { href: "/admin", label: "Needs attention" },
   { href: "/admin/requests", label: "Verification requests", openCount: true },
   { href: "/admin/payments", label: "Manual payments" },
+  { href: "/admin/promo-codes", label: "Promo Codes" },
   { heading: "Catalogue" },
   { href: "/admin/scholarships", label: "Scholarships" },
   { href: "/admin/universities", label: "Universities" },

@@ -719,6 +719,7 @@ export interface GenerateAbaQrInput {
   amount: number;
   currency?: string;
   items?: Array<{ name: string; quantity: number; price: number }>;
+  promoCode?: string;
 }
 
 export interface GenerateAbaQrResponse {
@@ -754,6 +755,7 @@ export interface SubmitManualPaymentInput {
   amount: number;
   providerTranId?: string;
   receiptImage?: File;
+  promoCode?: string;
 }
 
 export const submitManualPayment = async (input: SubmitManualPaymentInput) => {
@@ -761,6 +763,7 @@ export const submitManualPayment = async (input: SubmitManualPaymentInput) => {
   formData.append("amount", String(input.amount));
   if (input.providerTranId) formData.append("providerTranId", input.providerTranId);
   if (input.receiptImage) formData.append("receiptImage", input.receiptImage);
+  if (input.promoCode) formData.append("promoCode", input.promoCode);
 
   const res = await fetch(`${API_BASE}/payments/manual`, {
     method: "POST",
@@ -775,6 +778,16 @@ export const submitManualPayment = async (input: SubmitManualPaymentInput) => {
 
   return res.json();
 };
+
+/* ------------------------------------------------------------------ */
+/* Promo Codes                                                         */
+/* ------------------------------------------------------------------ */
+
+export const validatePromoCode = (promoCode: string) =>
+  sendJson<{ valid: boolean; discount_percentage: number }>("POST", "/payments/promo/validate", { promoCode });
+
+export const applyPromoCode = (promoCode: string) =>
+  sendJson<{ success: boolean; message: string }>("POST", "/payments/promo/apply", { promoCode });
 
 /* ------------------------------------------------------------------ */
 /* Admin: Manual Payments Management                                   */
@@ -796,3 +809,25 @@ export interface ApiManualPayment {
 export const fetchManualPayments = () => get<ApiManualPayment[]>("/payments/manual");
 export const approvePayment = (tranId: string) => sendJson("POST", `/payments/${tranId}/approve`, {});
 export const rejectPayment = (tranId: string) => sendJson("POST", `/payments/${tranId}/reject`, {});
+
+/* ------------------------------------------------------------------ */
+/* Admin: Promo Codes                                                  */
+/* ------------------------------------------------------------------ */
+
+export interface ApiPromoCode {
+  id: number;
+  code: string;
+  discount_percentage: number;
+  count_limit: number | null;
+  usage_count: number;
+  deadline: string | null;
+  created_at: string;
+}
+
+export const fetchPromoCodes = () => get<ApiPromoCode[]>("/admin/promo-codes");
+export const createPromoCode = (data: Partial<ApiPromoCode>) =>
+  sendJson<ApiPromoCode>("POST", "/admin/promo-codes", data);
+export const updatePromoCode = (id: number, data: Partial<ApiPromoCode>) =>
+  sendJson<ApiPromoCode>("PUT", `/admin/promo-codes/${id}`, data);
+export const deletePromoCode = (id: number) =>
+  sendJson<{ success: boolean }>("DELETE", `/admin/promo-codes/${id}`, {});

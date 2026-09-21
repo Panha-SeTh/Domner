@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import rateLimit from 'express-rate-limit';
 import multer from 'multer';
 import crypto from 'crypto';
 import pool from '../config/db';
@@ -8,6 +9,7 @@ import { createAbaQrRequest, verifyWebhookHash } from '../utils/abaPayway';
 import { notifyPaymentSuccess, notifyManualPayment, notifyPremiumUpgrade, notifyPaymentRejected } from '../utils/telegram';
 import { getStorage } from '../utils/storage';
 import { sendPremiumWelcomeEmail, sendPaymentRejectedEmail } from '../utils/email';
+import PromoCode from '../models/PromoCode';
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -16,20 +18,56 @@ const upload = multer({
 
 const router = require('express').Router();
 
+const promoRateLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  max: 10,
+  message: { error: 'Too many attempts, try again later.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 /**
  * POST /payments/aba/generate-qr
  * Generates an ABA PayWay QR code / deeplink for a transaction
  */
 router.post('/aba/generate-qr', isAuthenticated, async (req: Request, res: Response) => {
   try {
-    const { amount, currency = 'USD', items = [] } = req.body;
+    let { amount, currency = 'USD', items = [], promoCode } = req.body;
 
     if (!amount || amount <= 0) {
       return res.status(400).json({ error: 'Valid amount is required.' });
     }
 
+    if (promoCode) {
+      const pc = await PromoCode.findByCode(promoCode);
+      if (pc) {
+        if (pc.deadline && new Date(pc.deadline) < new Date()) {
+          return res.status(400).json({ error: 'Promo code expired.' });
+        }
+        if (pc.count_limit && pc.usage_count >= pc.count_limit) {
+          return res.status(400).json({ error: 'Promo code usage limit reached.' });
+        }
+        amount = amount - (amount * pc.discount_percentage / 100);
+        amount = Math.max(0, amount); // Prevent negative amount
+      } else {
+        return res.status(400).json({ error: 'Invalid promo code.' });
+      }
+    }
+
+    if (amount <= 0) {
+       return res.status(400).json({ error: 'Amount cannot be zero here. Use /promo/apply for 100% discount codes.' });
+    }
+    
+    // ABA PayWay requires amounts to have exactly 2 decimal places
+    const formattedAmount = Number(amount).toFixed(2);
+    
+    // Update the items array to reflect the discounted price so ABA validation passes
+    if (items && items.length > 0) {
+       items[0].price = formattedAmount;
+    }
+
     // Convert items to Base64 JSON array as required by ABA
-    const itemsJsonStr = JSON.stringify(items.length > 0 ? items : [{ name: "Premium Subscription", quantity: 1, price: amount }]);
+    const itemsJsonStr = JSON.stringify(items.length > 0 ? items : [{ name: "Premium Subscription", quantity: 1, price: formattedAmount }]);
     const itemsBase64 = Buffer.from(itemsJsonStr).toString('base64');
 
     // Generate a unique transaction ID (using timestamp and user id)
@@ -38,7 +76,7 @@ router.post('/aba/generate-qr', isAuthenticated, async (req: Request, res: Respo
 
     const payload = {
       tran_id,
-      amount: Number(amount),
+      amount: formattedAmount,
       items: itemsBase64,
       payment_option: 'abapay_khqr',
       currency: currency.toUpperCase(),
@@ -52,8 +90,8 @@ router.post('/aba/generate-qr', isAuthenticated, async (req: Request, res: Respo
     // Save to database as pending
     if (userId) {
       await pool.query(
-        'INSERT INTO transactions (tran_id, user_id, amount, status) VALUES ($1, $2, $3, $4)',
-        [tran_id, userId, amount, 'PENDING']
+        'INSERT INTO transactions (tran_id, user_id, amount, status, promo_code) VALUES ($1, $2, $3, $4, $5)',
+        [tran_id, userId, amount, 'PENDING', promoCode || null]
       );
     }
 
@@ -110,6 +148,11 @@ router.post('/aba/webhook', async (req: Request, res: Response) => {
           sendPremiumWelcomeEmail(userEmail, userName).catch(() => {});
         }
         
+        if (transaction.promo_code) {
+           const pc = await PromoCode.findByCode(transaction.promo_code);
+           if (pc) await PromoCode.incrementUsage(pc.id);
+        }
+        
         notifyPaymentSuccess({
           tranId: tran_id,
           amount: transaction.amount,
@@ -164,11 +207,27 @@ router.post('/manual', isAuthenticated, upload.single('receiptImage'), async (re
     const userId = getAuthUserId(req);
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
 
-    const { amount, providerTranId } = req.body;
+    let { amount, providerTranId, promoCode } = req.body;
     const file = req.file;
 
     if (!providerTranId && !file) {
       return res.status(400).json({ error: 'Please provide a transaction ID or upload a receipt.' });
+    }
+    
+    if (promoCode) {
+      const pc = await PromoCode.findByCode(promoCode);
+      if (pc) {
+        if (pc.deadline && new Date(pc.deadline) < new Date()) {
+          return res.status(400).json({ error: 'Promo code expired.' });
+        }
+        if (pc.count_limit && pc.usage_count >= pc.count_limit) {
+          return res.status(400).json({ error: 'Promo code usage limit reached.' });
+        }
+        amount = amount - (amount * pc.discount_percentage / 100);
+        amount = Math.max(0, amount);
+      } else {
+        return res.status(400).json({ error: 'Invalid promo code.' });
+      }
     }
 
     const tranId = `MAN-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
@@ -184,9 +243,9 @@ router.post('/manual', isAuthenticated, upload.single('receiptImage'), async (re
 
     await pool.query(
       `INSERT INTO transactions 
-       (tran_id, user_id, amount, status, payment_method, provider_tran_id, receipt_key) 
-       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [tranId, userId, amount || 0, 'PENDING_MANUAL', 'MANUAL', providerTranId || null, receiptKey]
+       (tran_id, user_id, amount, status, payment_method, provider_tran_id, receipt_key, promo_code) 
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [tranId, userId, amount || 0, 'PENDING_MANUAL', 'MANUAL', providerTranId || null, receiptKey, promoCode || null]
     );
 
     const userRes = await pool.query('SELECT name, email FROM users WHERE id = $1', [userId]);
@@ -249,6 +308,11 @@ router.post('/:tran_id/approve', isAdmin, async (req: Request, res: Response) =>
       
       if (userEmail) {
         sendPremiumWelcomeEmail(userEmail, userName).catch(() => {});
+      }
+      
+      if (transaction.promo_code) {
+         const pc = await PromoCode.findByCode(transaction.promo_code);
+         if (pc) await PromoCode.incrementUsage(pc.id);
       }
       
       notifyPaymentSuccess({
@@ -369,6 +433,117 @@ router.get('/:tran_id/receipt', isAdmin, async (req: Request, res: Response) => 
   } catch (error: any) {
     console.error('Fetch Receipt Error:', error);
     res.status(500).json({ error: 'Failed to fetch receipt.' });
+  }
+});
+
+/**
+ * POST /payments/promo/validate
+ * Validates a promo code and returns the discount percentage
+ */
+router.post('/promo/validate', isAuthenticated, promoRateLimiter, async (req: Request, res: Response) => {
+  try {
+    const { promoCode } = req.body;
+    if (!promoCode) {
+      return res.status(400).json({ error: 'Promo code is required.' });
+    }
+
+    const pc = await PromoCode.findByCode(promoCode);
+    if (!pc) {
+      return res.status(400).json({ error: 'Promo code is invalid or expired.' });
+    }
+    
+    const userId = getAuthUserId(req);
+    if (userId) {
+      const userRes = await pool.query('SELECT premium_until FROM users WHERE id = $1', [userId]);
+      const user = userRes.rows[0];
+      if (user && user.premium_until && new Date(user.premium_until) > new Date()) {
+        return res.status(400).json({ error: `You are already a Premium user. Cannot apply promo code ${promoCode}.` });
+      }
+    }
+    
+    if (pc.deadline && new Date(pc.deadline) < new Date()) {
+      return res.status(400).json({ error: 'Promo code is invalid or expired.' });
+    }
+    if (pc.count_limit && pc.usage_count >= pc.count_limit) {
+      return res.status(400).json({ error: 'Promo code is invalid or expired.' });
+    }
+
+    res.status(200).json({ valid: true, discount_percentage: pc.discount_percentage });
+  } catch (error: any) {
+    console.error('Promo Validate Error:', error);
+    res.status(500).json({ error: 'Failed to validate promo code.' });
+  }
+});
+
+/**
+ * POST /payments/promo/apply
+ * Applies a 100% discount promo code and instantly grants Premium
+ */
+router.post('/promo/apply', isAuthenticated, promoRateLimiter, async (req: Request, res: Response) => {
+  try {
+    const { promoCode } = req.body;
+    if (!promoCode) {
+      return res.status(400).json({ error: 'Promo code is required.' });
+    }
+
+    const pc = await PromoCode.findByCode(promoCode);
+    if (!pc) return res.status(400).json({ error: 'Promo code is invalid or expired.' });
+    
+    if (pc.deadline && new Date(pc.deadline) < new Date()) {
+      return res.status(400).json({ error: 'Promo code is invalid or expired.' });
+    }
+    if (pc.count_limit && pc.usage_count >= pc.count_limit) {
+      return res.status(400).json({ error: 'Promo code is invalid or expired.' });
+    }
+    
+    if (pc.discount_percentage !== 100) {
+       return res.status(400).json({ error: 'This promo code does not grant full free access. Please apply it at checkout.' });
+    }
+
+    const userId = getAuthUserId(req);
+    if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+
+    const userCheck = await pool.query('SELECT premium_until FROM users WHERE id = $1', [userId]);
+    const user = userCheck.rows[0];
+    if (user && user.premium_until && new Date(user.premium_until) > new Date()) {
+      return res.status(400).json({ error: `You are already a Premium user. Cannot apply promo code ${promoCode}.` });
+    }
+
+    // Grant premium (e.g. 6 months)
+    const userRes = await pool.query(
+      `UPDATE users SET premium_until = NOW() + INTERVAL '6 months' WHERE id = $1 RETURNING name, email`,
+      [userId]
+    );
+    const userName = userRes.rows[0]?.name || 'Unknown';
+    const userEmail = userRes.rows[0]?.email;
+    
+    // Save transaction for record
+    const tran_id = `PROMO-${Date.now()}-${userId}`;
+    await pool.query(
+      'INSERT INTO transactions (tran_id, user_id, amount, status, promo_code, payment_method) VALUES ($1, $2, $3, $4, $5, $6)',
+      [tran_id, userId, 0, 'PAID', promoCode, 'PROMO_CODE']
+    );
+
+    await PromoCode.incrementUsage(pc.id);
+
+    if (userEmail) {
+      sendPremiumWelcomeEmail(userEmail, userName).catch(() => {});
+    }
+    
+    notifyPaymentSuccess({
+      tranId: tran_id,
+      amount: 0,
+      currency: 'USD',
+      userId: userId,
+      userName: userName,
+      userEmail: userEmail,
+      status: 'PAID (100% Promo Code)'
+    }).catch(() => {});
+
+    res.status(200).json({ success: true, message: 'Premium activated successfully.' });
+  } catch (error: any) {
+    console.error('Promo Apply Error:', error);
+    res.status(500).json({ error: 'Failed to apply promo code.' });
   }
 });
 
