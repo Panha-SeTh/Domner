@@ -31,9 +31,9 @@
       "facilities": [{ "name": "CADT Innovation Center & AI Labs" }, { "name": "Makerspace & IoT Prototyping Workshop" }, { "name": "Digital Library & Tech Incubator" }],
       "scholarship": { "title": "Techo Digital Talent Scholarship 2026", "deadline": "15 Oct, 2026" },
       "tuitionDetails": [
-        { "facultyOrCategory": "Computer Science (CS)", "fee": "$1,200 / year" },
-        { "facultyOrCategory": "Telecoms & Networking (TN)", "fee": "$1,200 / year" },
-        { "facultyOrCategory": "Digital Business (DB)", "fee": "$1,200 / year" },
+        { "facultyOrCategory": "Computer Science (CS)", "fee": "$2,500 / year" },
+        { "facultyOrCategory": "Telecoms & Networking (TN)", "fee": "$2,500 / year" },
+        { "facultyOrCategory": "Digital Business (DB)", "fee": "$2,500 / year" },
         { "facultyOrCategory": "Techo Digital Talent Scholarship", "fee": "100% Full Waiver + Monthly Stipend" }
       ],
       "facultiesList": [
