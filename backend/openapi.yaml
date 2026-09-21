@@ -42,6 +42,12 @@ tags:
     description: "Student requests to verify a scholarship — the DMIL loop"
   - name: Saved
     description: A student's saved scholarships, majors, careers and universities
+  - name: Payments
+    description: Premium subscriptions — ABA PayWay KHQR and reviewed bank transfers
+  - name: Campaigns
+    description: Promotional popups shown on the site
+  - name: Inquiries
+    description: Organisations asking to promote an event
 
 paths:
   /health:
@@ -1610,6 +1616,450 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+
+  /auth/magic-verify/{token}:
+    get:
+      tags: [Auth]
+      summary: Confirm an email address from the link in the email
+      description: |
+        The one-click half of email confirmation: the same verification the
+        six-digit code performs, keyed on the UUID token emailed alongside it.
+        Answers with a redirect to the frontend rather than JSON, because a mail
+        client opens it in a browser tab.
+      security: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '302':
+          description: Redirect to the frontend, with the outcome in the query string.
+          headers:
+            Location:
+              schema: { type: string }
+
+  /inquiries:
+    post:
+      tags: [Inquiries]
+      summary: Ask to promote an organisation's event
+      description: |
+        The promote/contact form. Requires a session: the row records the
+        account that asked (`user_id`, `account_name`, `account_email`) so the
+        team can reply to a real person, and the frontend only opens the form
+        once a user is signed in. Also pushed to the review team on Telegram.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [organization, contact, message]
+              properties:
+                organization: { type: string, maxLength: 200 }
+                contact:
+                  type: string
+                  maxLength: 200
+                  description: Email, phone or Telegram handle — whichever they prefer.
+                message: { type: string, maxLength: 3000 }
+                sourcePage:
+                  type: string
+                  description: Which page the form was opened from. Truncated to 100 characters.
+      responses:
+        '201':
+          description: Recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  id: { type: integer }
+                  telegramSent: { type: boolean }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /payments/aba/generate-qr:
+    post:
+      tags: [Payments]
+      summary: Open an ABA PayWay KHQR payment
+      description: |
+        Asks ABA for a KHQR image and records the transaction as `PENDING`.
+        The QR expires after 30 minutes. Settlement does not happen here — it
+        arrives later on the webhook.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount]
+              properties:
+                amount: { type: number, minimum: 0.01 }
+                currency: { type: string, default: USD }
+                items:
+                  type: array
+                  items: { type: object }
+      responses:
+        '200':
+          description: The QR to show the payer
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  tran_id: { type: string }
+                  data:
+                    type: object
+                    description: ABA's response, passed through unchanged.
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /payments/aba/webhook:
+    post:
+      tags: [Payments]
+      summary: Settlement callback from ABA PayWay
+      description: |
+        Called by ABA, not by a browser. The payload's hash is checked before
+        anything is believed; a settled payment moves the transaction to
+        completed and extends `users.premium_until`.
+      security: []
+      responses:
+        '200':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+        '400':
+          description: The hash did not verify — the callback is not trusted.
+
+  /payments/aba/status/{tran_id}:
+    get:
+      tags: [Payments]
+      summary: Poll a transaction's status
+      description: |
+        Scoped to the signed-in account, so one payer cannot read another's
+        transaction by guessing an id. The page polls this while the QR is open.
+      parameters:
+        - name: tran_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Current status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /payments/manual:
+    post:
+      tags: [Payments]
+      summary: Submit a bank transfer for review
+      description: |
+        The fallback when KHQR is not used: the payer sends the money themselves
+        and files the bank's reference, a photo of the receipt, or both. Recorded
+        as `PENDING_MANUAL` for an admin to approve or reject — nothing is
+        granted automatically. The receipt image goes to the private object
+        store, never to a public URL.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                amount: { type: number }
+                providerTranId:
+                  type: string
+                  description: The reference the bank gave the payer.
+                receiptImage: { type: string, format: binary }
+      responses:
+        '200':
+          description: Filed for review
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  tran_id: { type: string }
+        '400':
+          description: Neither a reference nor a receipt was supplied.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    get:
+      tags: [Payments]
+      summary: List manual payments awaiting review (admin)
+      responses:
+        '200':
+          description: The review queue
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /payments/{tran_id}/approve:
+    post:
+      tags: [Payments]
+      summary: Approve a manual payment (admin)
+      description: Settles the transaction and extends the payer's premium window.
+      parameters:
+        - name: tran_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Approved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  transaction: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /payments/{tran_id}/reject:
+    post:
+      tags: [Payments]
+      summary: Reject a manual payment (admin)
+      parameters:
+        - name: tran_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Rejected
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  transaction: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /payments/{tran_id}/receipt:
+    get:
+      tags: [Payments]
+      summary: Read a manual payment's receipt image (admin)
+      description: |
+        Served through the API rather than from a public URL, the same way
+        verification screenshots are: the object store stays private and every
+        read sits behind the admin check. Cached `private` only.
+      parameters:
+        - name: tran_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: The receipt
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503':
+          description: No object store is configured here, so receipts cannot be read.
+
+  /campaigns:
+    get:
+      tags: [Campaigns]
+      summary: Active promotional campaigns
+      description: What the ad popup reads. Public, and only ever active campaigns.
+      security: []
+      responses:
+        '200':
+          description: Active campaigns, highest priority first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { type: object }
+    post:
+      tags: [Campaigns]
+      summary: Create a campaign (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, media_url, link_url]
+              properties:
+                title: { type: string }
+                tagline: { type: string }
+                trigger_param: { type: string }
+                type: { type: string, enum: [image, video], default: image }
+                media_url: { type: string }
+                link_url: { type: string }
+                cta_text: { type: string, default: Learn More }
+                countdown_seconds: { type: integer, default: 3 }
+                is_active: { type: boolean, default: true }
+                priority: { type: integer, default: 0 }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { type: object }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /campaigns/admin:
+    get:
+      tags: [Campaigns]
+      summary: Every campaign, active or not (admin)
+      responses:
+        '200':
+          description: All campaigns
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /campaigns/{id}:
+    patch:
+      tags: [Campaigns]
+      summary: Edit a campaign (admin)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { type: object }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Campaigns]
+      summary: Delete a campaign (admin)
+      description: Removes the uploaded media along with the row; external links are left alone.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Deleted
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /campaigns/{id}/track:
+    post:
+      tags: [Campaigns]
+      summary: Record an impression or a click
+      description: Fire-and-forget counter from the popup. Public, and answers no body.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [metric]
+              properties:
+                metric: { type: string, enum: [click, impression] }
+      responses:
+        '204':
+          description: Counted
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /campaigns/resolve-url:
+    post:
+      tags: [Campaigns]
+      summary: Follow a shortened link to its destination
+      description: |
+        Expands `youtu.be` / `vt.tiktok.com` style links so the editor can embed
+        the real one. Returns the original URL unchanged when it cannot be
+        followed, so the caller always gets something usable.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url: { type: string }
+      responses:
+        '200':
+          description: The destination
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  originalUrl: { type: string }
+                  resolvedUrl: { type: string }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /campaigns/upload:
+    post:
+      tags: [Campaigns]
+      summary: Upload campaign media (admin)
+      description: |
+        Images and video up to 150MB. Unlike verification screenshots, this
+        media is meant to be public: it is served from `/uploads/campaigns/`,
+        or from the campaign bucket when `S3_BUCKET_NAME` is configured.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '200':
+          description: Where the media now lives
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  url: { type: string }
+                  filename: { type: string }
+                  storage: { type: string, enum: [s3, local] }
+        '400':
+          description: No file, or larger than 150MB.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
 
 components:
   securitySchemes:
