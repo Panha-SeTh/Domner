@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Link } from "@/src/i18n";
 import { useTranslations } from "next-intl";
 import {
   ShieldCheck,
@@ -25,7 +24,7 @@ export default function InformationCheckDemo({ className = "" }: { className?: s
       {/* Subtle Switcher */}
       <div className="flex items-center justify-between gap-2 pb-4 mb-5 border-b border-sky/15 dark:border-white/10 shrink-0">
         <div className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-sky-deep animate-pulse" aria-hidden="true" />
+          <span className="w-2 h-2 rounded-full bg-sky-deep" aria-hidden="true" />
           <span className="text-xs font-bold text-gray-faint">
             {t("interactiveSample")}
           </span>
@@ -83,7 +82,7 @@ export default function InformationCheckDemo({ className = "" }: { className?: s
                 </div>
               </div>
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold shrink-0">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
+                <span className="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true" />
                 {t("verifiedLabel")}
               </span>
             </div>
@@ -91,7 +90,7 @@ export default function InformationCheckDemo({ className = "" }: { className?: s
             {/* Clean 4-Grid Specs */}
             <div className="rounded-lg bg-powder/60 dark:bg-panel-raised/60 border border-sky/15 dark:border-white/10 p-4 mb-4">
               <div className="flex items-center justify-between gap-2 mb-2.5 pb-2 border-b border-sky/15 dark:border-white/10 text-[11px] font-bold text-sky-deep">
-                <span className="flex items-center gap-1.5 uppercase tracking-wider">
+                <span className="flex items-center gap-1.5">
                   <FileCheck2 className="w-3.5 h-3.5" aria-hidden="true" />
                   {t("informationCheck")}
                 </span>
@@ -102,19 +101,19 @@ export default function InformationCheckDemo({ className = "" }: { className?: s
               </div>
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <div>
-                  <p className="text-[11px] text-gray-faint font-semibold uppercase tracking-wider">{t("source")}</p>
+                  <p className="text-[11px] text-gray-faint font-semibold">{t("source")}</p>
                   <p className="font-bold text-blue-ink mt-1 truncate">{t("sourceValue")}</p>
                 </div>
                 <div>
-                  <p className="text-[11px] text-gray-faint font-semibold uppercase tracking-wider">{t("provider")}</p>
+                  <p className="text-[11px] text-gray-faint font-semibold">{t("provider")}</p>
                   <p className="font-bold text-blue-ink mt-1 truncate">{t("providerValue")}</p>
                 </div>
                 <div>
-                  <p className="text-[11px] text-gray-faint font-semibold uppercase tracking-wider">{t("accreditation")}</p>
+                  <p className="text-[11px] text-gray-faint font-semibold">{t("accreditation")}</p>
                   <p className="font-bold text-blue-ink mt-1 truncate">{t("accreditationValue")}</p>
                 </div>
                 <div>
-                  <p className="text-[11px] text-gray-faint font-semibold uppercase tracking-wider">{t("status")}</p>
+                  <p className="text-[11px] text-gray-faint font-semibold">{t("status")}</p>
                   <p className="font-bold text-emerald-700 flex items-center gap-1 mt-1">
                     <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                     {t("validated")}
@@ -129,7 +128,7 @@ export default function InformationCheckDemo({ className = "" }: { className?: s
                 <ShieldCheck className="w-4 h-4 text-sky-deep shrink-0" aria-hidden="true" />
                 {t("whyTrustListing")}
               </p>
-              <p className="text-xs text-gray-body leading-relaxed">
+              <p className="text-[13px] text-gray-body leading-relaxed">
                 {t("whyTrustDesc")}
               </p>
             </div>
@@ -153,14 +152,11 @@ export default function InformationCheckDemo({ className = "" }: { className?: s
             {/* Scam Header */}
             <div className="flex items-start justify-between gap-3 mb-4">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-rose-100 flex items-center justify-center text-rose-600 font-extrabold text-base shrink-0 border border-rose-200">
-                  <AlertTriangle className="w-4 h-4" aria-hidden="true" />
-                </div>
                 <div>
                   <p className="font-display text-base font-bold text-blue-ink leading-snug">
                     {t("scamTitle")}
                   </p>
-                  <p className="text-xs text-rose-600 font-medium">
+                  <p className="text-xs text-gray-faint font-medium">
                     {t("scamProvider")}
                   </p>
                 </div>
@@ -172,22 +168,21 @@ export default function InformationCheckDemo({ className = "" }: { className?: s
             </div>
 
             {/* Scam Warnings List */}
-            <div className="rounded-lg bg-rose-50 border border-rose-200 p-4 mb-4">
-              <div className="flex items-center gap-2 text-rose-800 font-bold text-xs mb-2">
-                <AlertTriangle className="w-3.5 h-3.5 text-rose-600 shrink-0" aria-hidden="true" />
-                <span>{t("dmilScamWarnings")}</span>
-              </div>
-              <ul className="space-y-1.5 text-xs text-rose-700">
+            <div className="border-l-2 border-rose-300 dark:border-rose-500/50 pl-4 mb-5">
+              <p className="text-[13px] font-bold text-blue-ink mb-2">
+                {t("dmilScamWarnings")}
+              </p>
+              <ul className="space-y-2 text-[13px] text-gray-body leading-relaxed">
                 <li className="flex items-start gap-1.5">
-                  <X className="w-3.5 h-3.5 text-rose-500 shrink-0 mt-px" aria-hidden="true" />
+                  <X className="w-3.5 h-3.5 text-rose-500 shrink-0 mt-1" aria-hidden="true" />
                   <span>{t("scamWarning1")}</span>
                 </li>
                 <li className="flex items-start gap-1.5">
-                  <X className="w-3.5 h-3.5 text-rose-500 shrink-0 mt-px" aria-hidden="true" />
+                  <X className="w-3.5 h-3.5 text-rose-500 shrink-0 mt-1" aria-hidden="true" />
                   <span>{t("scamWarning2")}</span>
                 </li>
                 <li className="flex items-start gap-1.5">
-                  <X className="w-3.5 h-3.5 text-rose-500 shrink-0 mt-px" aria-hidden="true" />
+                  <X className="w-3.5 h-3.5 text-rose-500 shrink-0 mt-1" aria-hidden="true" />
                   <span>{t("scamWarning3")}</span>
                 </li>
               </ul>
@@ -198,20 +193,17 @@ export default function InformationCheckDemo({ className = "" }: { className?: s
               <p className="text-xs font-bold text-blue-ink mb-0.5">
                 {t("howDomnerProtects")}
               </p>
-              <p className="text-xs text-gray-body leading-relaxed">
+              <p className="text-[13px] text-gray-body leading-relaxed">
                 {t("howDomnerProtectsDesc")}
               </p>
             </div>
           </div>
 
           {/* Single clean action button */}
-          <Link
-            href="/verify"
-            className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-rose-600 px-4 py-3 text-xs sm:text-sm font-bold text-white hover:bg-rose-700 transition-colors mt-2"
-          >
+          <Button href="/verify" variant="danger" size="lg" className="w-full mt-2">
             <span>{t("scanOnVerifier")}</span>
             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-          </Link>
+          </Button>
         </div>
       )}
     </div>

@@ -257,6 +257,21 @@ html[lang="km"] h6 {
   font-family: var(--font-kantumruy-pro), var(--font-nunito), system-ui, sans-serif !important;
 }
 
+/*
+ * Khmer is written with stacked marks (coeng) below the base letter, so it
+ * needs more line box than Latin at the same font-size, and letter-spacing
+ * pulls a cluster apart rather than opening it up. Tailwind's tracking-*
+ * utilities are written for Latin headings, so they are neutralised here
+ * instead of being hunted down one component at a time.
+ */
+html[lang="km"] {
+  line-height: 1.75;
+}
+
+html[lang="km"] [class*="tracking-"] {
+  letter-spacing: normal;
+}
+
 ::selection {
   background: var(--sky-deep);
   color: #FFFFFF;

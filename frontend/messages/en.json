@@ -352,12 +352,12 @@
     "intakeOfficial": "{year} Intake Official",
     "applicationSteps": "Application Steps",
     "officialProcessFor": "Official process for",
-    "eligibilityTitle":  "Eligibility & Required Documents",
+    "eligibilityTitle": "Eligibility & Required Documents",
     "eligibilitySubtitle": "Academic qualifications and application checklist for {provider}",
     "eligibilityRequirements": "Eligibility Requirements",
     "requiredDocumentsChecklist": "Required Documents Checklist",
     "eligibleMajors": "Eligible Majors:",
-    "benefitsTitle":  "Benefits & Complete Award Coverage",
+    "benefitsTitle": "Benefits & Complete Award Coverage",
     "benefitsSubtitle": "Tuition waiver allowances and academic advantages provided by {provider}",
     "informationCheck": "Information Check",
     "whyTrustThisInfo": "Why should I trust this information?",
@@ -722,7 +722,7 @@
     "scamTitle": "100% Free Study Abroad + Laptop",
     "scamProvider": "Anonymous Telegram Flyer",
     "scamFlagged": "Scam Flagged",
-    "dmilScamWarnings": "DMIL Scam Warnings Detected",
+    "dmilScamWarnings": "Why we flagged it",
     "scamWarning1": "Demands $50 upfront registration fee via informal payment",
     "scamWarning2": "No registered school or ministry affiliation exists",
     "scamWarning3": "Directs to an anonymous chat bot instead of an official site",
@@ -827,7 +827,6 @@
     "scholarshipEssay": "Scholarship Essay",
     "connectOnTelegram": "Connect on Telegram"
   },
-  
   "quiz": {
     "readyForTest": "Ready for {targetName}? Let's test your skills.",
     "practiceDescription": "Practice Mathematics, Logical Reasoning, IQ, and English questions to see where you stand and prepare with confidence.",
@@ -861,5 +860,4 @@
     "explanationLabel": "Explanation:",
     "submitAnswerButton": "Submit Answer"
   }
-
 }
