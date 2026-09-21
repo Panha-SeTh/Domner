@@ -39,7 +39,7 @@ const assertKey = (key: string) => {
 
 const s3Storage = (): Storage => {
   const endpoint = process.env.S3_ENDPOINT!.replace(/\/+$/, '');
-  const bucket = process.env.S3_BUCKET!;
+  const bucket = (process.env.S3_BUCKET || process.env.S3_BUCKET_NAME)!;
   const client = new AwsClient({
     accessKeyId: process.env.S3_ACCESS_KEY_ID!,
     secretAccessKey: process.env.S3_SECRET_ACCESS_KEY!,
@@ -127,7 +127,7 @@ const memoryStorage = (): Storage => {
 const isS3Configured = () =>
   Boolean(
     process.env.S3_ENDPOINT &&
-      process.env.S3_BUCKET &&
+      (process.env.S3_BUCKET || process.env.S3_BUCKET_NAME) &&
       process.env.S3_ACCESS_KEY_ID &&
       process.env.S3_SECRET_ACCESS_KEY
   );

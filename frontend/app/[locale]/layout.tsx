@@ -39,13 +39,74 @@ export async function generateMetadata({
   const {locale} = await params;
   const isKm = locale === 'km';
 
+  const titleText = isKm
+    ? 'Domner (ដំណើរ) — ដឹកនាំអនាគតរបស់អ្នកដោយទំនុកចិត្ត'
+    : 'Domner — Navigate Your Future with Confidence';
+
+  const descText = isKm
+    ? 'Domner ជួយសិស្សរកឃើញ វាយតម្លៃ ផ្ទៀងផ្ទាត់ និងប្រៀបធៀបព័ត៌មានឌីជីថលអំពីអាជីព មុខជំនាញ សាកលវិទ្យាល័យ និងអាហារូបករណ៍ ដើម្បីឱ្យពួកគេអាចសម្រេចចិត្តបានត្រឹមត្រូវ។'
+    : 'Domner helps students discover, evaluate, verify, and compare digital information about careers, majors, universities, and scholarships so they can make informed decisions.';
+
   return {
-    title: isKm
-      ? 'Domner — ដឹកនាំអនាគតរបស់អ្នកដោយទំនុកចិត្ត'
-      : 'Domner — Navigate Your Future with Confidence',
-    description: isKm
-      ? 'Domner ជួយសិស្សរកឃើញ វាយតម្លៃ ផ្ទៀងផ្ទាត់ និងប្រៀបធៀបព័ត៌មានឌីជីថលអំពីអាជីព មុខជំនាញ សាកលវិទ្យាល័យ និងអាហារូបត្ថម្ភ ដើម្បីឱ្យពួកគេអាចសម្រេចចិត្តបានត្រឹមត្រូវ។'
-      : 'Domner helps students discover, evaluate, verify, and compare digital information about careers, majors, universities, and scholarships so they can make informed decisions.',
+    metadataBase: new URL('https://domner.app'),
+    applicationName: 'Domner',
+    verification: {
+      google: 'ndFrLBDSe8EtkKi3CVekC1hqE6r_DuecpEeNKecW2hk',
+    },
+    title: {
+      default: titleText,
+      template: '%s | Domner',
+    },
+    description: descText,
+    keywords: [
+      'Domner',
+      'domner',
+      'ដំណើរ',
+      'domner.app',
+      'Domner App',
+      'Domner Cambodia',
+      'MyPath',
+      'MyPath Domner',
+      'scholarships in Cambodia',
+      'universities in Cambodia',
+      'majors Cambodia',
+      'career guidance Cambodia',
+      'education Cambodia',
+    ],
+    authors: [{ name: 'Domner Team', url: 'https://domner.app' }],
+    creator: 'Domner',
+    publisher: 'Domner',
+    alternates: {
+      canonical: `/${locale}`,
+      languages: {
+        en: '/en',
+        km: '/km',
+      },
+    },
+    openGraph: {
+      type: 'website',
+      locale: isKm ? 'km_KH' : 'en_US',
+      url: `https://domner.app/${locale}`,
+      siteName: 'Domner',
+      title: titleText,
+      description: descText,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: titleText,
+      description: descText,
+    },
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        'max-video-preview': -1,
+        'max-image-preview': 'large',
+        'max-snippet': -1,
+      },
+    },
   };
 }
 
@@ -64,10 +125,47 @@ export default async function LocaleLayout({
 
   const messages = (await import(`../../messages/${locale}.json`)).default;
 
+  const websiteSchema = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebSite',
+        '@id': 'https://domner.app/#website',
+        url: 'https://domner.app',
+        name: 'Domner',
+        alternateName: [
+          'domner.app',
+          'ដំណើរ',
+          'Domner App',
+          'Domner Cambodia',
+          'MyPath Domner',
+        ],
+        description:
+          locale === 'km'
+            ? 'Domner ជួយសិស្សរកឃើញ វាយតម្លៃ ផ្ទៀងផ្ទាត់ និងប្រៀបធៀបព័ត៌មានឌីជីថលអំពីអាជីព មុខជំនាញ សាកលវិទ្យាល័យ និងអាហារូបករណ៍ ដើម្បីឱ្យពួកគេអាចសម្រេចចិត្តបានត្រឹមត្រូវ។'
+            : 'Domner helps students discover, evaluate, verify, and compare digital information about careers, majors, universities, and scholarships so they can make informed decisions.',
+        inLanguage: ['en', 'km'],
+      },
+      {
+        '@type': 'EducationalOrganization',
+        '@id': 'https://domner.app/#organization',
+        name: 'Domner',
+        alternateName: ['domner.app', 'ដំណើរ'],
+        url: 'https://domner.app',
+        logo: 'https://domner.app/icon.png',
+      },
+    ],
+  };
+
   return (
     <html lang={locale} suppressHydrationWarning className={`${nunito.variable} ${kantumruyPro.variable} antialiased`}>
-      <head />
-      <body className="min-h-screen flex flex-col">
+      <head>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
+        />
+      </head>
+      <body suppressHydrationWarning className="min-h-screen flex flex-col">
         <Providers locale={locale} messages={messages}>
           <main id="main-content" className="flex-1">
             {children}

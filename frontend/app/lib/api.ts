@@ -323,7 +323,7 @@ export interface ApiVerificationAttachment {
 }
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(public status: number, message: string, public data?: any) {
     super(message);
     this.name = "ApiError";
   }
@@ -503,7 +503,7 @@ export const submitVerificationRequest = async ({ images, ...fields }: SubmitVer
     body: form,
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(res.status, data.error || `Request failed (${res.status})`);
+  if (!res.ok) throw new ApiError(res.status, data.error || `Request failed (${res.status})`, data);
   return data as SubmitResult;
 };
 
@@ -620,3 +620,179 @@ export const markScholarshipChecked = (id: number) =>
     `/scholarships/${id}/verify`,
     {}
   );
+
+/* ------------------------------------------------------------------ */
+/* Marketing Campaigns & Ads — Admins + Public                         */
+/* ------------------------------------------------------------------ */
+
+export interface ApiCampaign {
+  id: number;
+  title: string;
+  tagline: string | null;
+  trigger_param: string | null;
+  type: "image" | "video";
+  media_url: string;
+  link_url: string;
+  cta_text: string;
+  countdown_seconds: number;
+  is_active: boolean;
+  priority: number;
+  clicks: number;
+  impressions: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CampaignInput {
+  title: string;
+  tagline?: string | null;
+  trigger_param?: string | null;
+  type: "image" | "video";
+  media_url: string;
+  link_url: string;
+  cta_text?: string;
+  countdown_seconds?: number;
+  is_active?: boolean;
+  priority?: number;
+}
+
+export const fetchPublicCampaigns = () => get<ApiCampaign[]>("/campaigns");
+export const fetchAdminCampaigns = () => get<ApiCampaign[]>("/campaigns/admin");
+export const createCampaign = (input: CampaignInput) => sendJson<ApiCampaign>("POST", "/campaigns", input);
+export const updateCampaign = (id: number, input: Partial<CampaignInput>) => sendJson<ApiCampaign>("PATCH", `/campaigns/${id}`, input);
+export const deleteCampaign = (id: number) => sendJson<{ message: string }>("DELETE", `/campaigns/${id}`, {});
+export const trackCampaign = (id: number, metric: "click" | "impression") => sendJson<void>("POST", `/campaigns/${id}/track`, { metric });
+export const resolveShortenedUrl = (url: string) => sendJson<{ resolvedUrl: string }>("POST", "/campaigns/resolve-url", { url });
+
+export interface UploadMediaResponse {
+  url: string;
+  filename: string;
+  type: "image" | "video";
+}
+
+export async function uploadCampaignMedia(file: File): Promise<UploadMediaResponse> {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const res = await fetch(`${API_BASE}/campaigns/upload`, {
+    method: "POST",
+    body: formData,
+    credentials: "include",
+  });
+
+  if (!res.ok) {
+    let errorMsg = "Failed to upload file";
+    if (res.status === 413) {
+      errorMsg = "File exceeds the 150MB limit. Please upload a file smaller than 150MB or use a YouTube / TikTok video link.";
+    }
+    let errData;
+    try {
+      errData = await res.json();
+      if (errData.error) errorMsg = errData.error;
+    } catch {
+      // ignore
+    }
+    throw new ApiError(res.status, errorMsg, errData);
+  }
+
+  return await res.json();
+}
+
+export interface InquiryInput {
+  organization: string;
+  contact: string;
+  message: string;
+  sourcePage?: string;
+}
+
+export interface InquiryResponse {
+  success: boolean;
+  id?: number;
+  telegramSent?: boolean;
+  message: string;
+}
+
+export const submitInquiry = (input: InquiryInput) =>
+  sendJson<InquiryResponse>("POST", "/inquiries", input);
+
+export interface GenerateAbaQrInput {
+  amount: number;
+  currency?: string;
+  items?: Array<{ name: string; quantity: number; price: number }>;
+}
+
+export interface GenerateAbaQrResponse {
+  success: boolean;
+  tran_id: string;
+  data: {
+    qrString: string;
+    qrImage: string;
+    abapay_deeplink: string;
+    app_store: string;
+    play_store: string;
+    amount: number;
+    currency: string;
+    status: {
+      code: string;
+      message: string;
+      trace_id: string;
+    }
+  };
+}
+
+export const generateAbaQr = (input: GenerateAbaQrInput) =>
+  sendJson<GenerateAbaQrResponse>("POST", "/payments/aba/generate-qr", input);
+
+export interface PaymentStatusResponse {
+  status: string;
+}
+
+export const checkPaymentStatus = (tranId: string) =>
+  get<PaymentStatusResponse>(`/payments/aba/status/${encodeURIComponent(tranId)}`);
+
+export interface SubmitManualPaymentInput {
+  amount: number;
+  providerTranId?: string;
+  receiptImage?: File;
+}
+
+export const submitManualPayment = async (input: SubmitManualPaymentInput) => {
+  const formData = new FormData();
+  formData.append("amount", String(input.amount));
+  if (input.providerTranId) formData.append("providerTranId", input.providerTranId);
+  if (input.receiptImage) formData.append("receiptImage", input.receiptImage);
+
+  const res = await fetch(`${API_BASE}/payments/manual`, {
+    method: "POST",
+    credentials: "include",
+    body: formData,
+  });
+
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.error || `HTTP error! status: ${res.status}`);
+  }
+
+  return res.json();
+};
+
+/* ------------------------------------------------------------------ */
+/* Admin: Manual Payments Management                                   */
+/* ------------------------------------------------------------------ */
+
+export interface ApiManualPayment {
+  tran_id: string;
+  user_id: number;
+  user_name: string;
+  user_email: string;
+  amount: string;
+  status: string;
+  provider_tran_id: string | null;
+  receipt_key: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export const fetchManualPayments = () => get<ApiManualPayment[]>("/payments/manual");
+export const approvePayment = (tranId: string) => sendJson("POST", `/payments/${tranId}/approve`, {});
+export const rejectPayment = (tranId: string) => sendJson("POST", `/payments/${tranId}/reject`, {});

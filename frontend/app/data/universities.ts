@@ -576,12 +576,12 @@ export const UNIVERSITIES_DATA: University[] = [
     applicationDeadline: "August 15, 2026",
     facilities: [
       { name: "Paragon Robotics & AI Lab", image: "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=600&auto=format&fit=crop&q=80" },
-      { name: "Modern Sports & Recreation Complex", image: "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=600&auto=format&fit=crop&q=80" },
+      { name: "Modern Sports & Recreation Complex", image: "/images/scholarships/sport.jpg" },
     ],
     scholarship: {
       title: "Paragon.U Scholarship Exam 2026",
       deadline: "01 Aug, 2026",
-      image: "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=600&auto=format&fit=crop&q=80",
+      image: "https://images.unsplash.com/photo-1562774053-701939374585?w=600&auto=format&fit=crop&q=80",
     },
     mapImage: "https://images.unsplash.com/photo-1524661135-423995f22d0b?w=900&auto=format&fit=crop&q=80",
     mapUrl: "https://maps.app.goo.gl/uNmh8B18t12wYNkeA",
@@ -743,8 +743,8 @@ export const UNIVERSITIES_DATA: University[] = [
     shortName: "PUC",
     location: "Phnom Penh",
     type: "Private",
-    image: "https://www.puc.edu.kh/wp-content/uploads/2024/09/Pearyop.jpg",
-    heroImage: "https://www.puc.edu.kh/wp-content/uploads/2024/09/SENSOK.jpg",
+    image: "/images/universities/puc.jpg",
+    heroImage: "/images/universities/puc.jpg",
     description:
       "Private university emphasizing English-language and international-style education, with programs in business, law, education, social sciences and technology.",
     popularMajors: [
@@ -1102,8 +1102,8 @@ export const UNIVERSITIES_DATA: University[] = [
     shortName: "RUFA",
     location: "Phnom Penh",
     type: "Public",
-    image: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/2016_Phnom_Penh%2C_Muzeum_Narodowe_Kambod%C5%BCy_%2810%29.jpg/960px-2016_Phnom_Penh%2C_Muzeum_Narodowe_Kambod%C5%BCy_%2810%29.jpg.webp",
-    heroImage: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/2016_Phnom_Penh%2C_Muzeum_Narodowe_Kambod%C5%BCy_%2810%29.jpg/960px-2016_Phnom_Penh%2C_Muzeum_Narodowe_Kambod%C5%BCy_%2810%29.jpg.webp",
+    image: "/images/universities/rufa.webp",
+    heroImage: "/images/universities/rufa.webp",
     description:
       "Cambodia's leading public institution specializing in arts, architecture, culture, fine arts and performing arts.",
     popularMajors: [
@@ -1339,8 +1339,8 @@ export const UNIVERSITIES_DATA: University[] = [
     shortName: "NUM",
     location: "Phnom Penh",
     type: "Public",
-    image: "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=600&auto=format&fit=crop&q=80",
-    heroImage: "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=1600&auto=format&fit=crop&q=80",
+    image: "/images/universities/num.jpg",
+    heroImage: "/images/universities/num.jpg",
     description:
       "Public university focused on business, economics, management, finance, accounting, IT and related fields.",
     popularMajors: [
@@ -1426,13 +1426,13 @@ export const UNIVERSITIES_DATA: University[] = [
     ],
     applicationDeadline: "September 08, 2026",
     facilities: [
-      { name: "NUM Digital Innovation Center", image: "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=600&auto=format&fit=crop&q=80" },
+      { name: "NUM Digital Innovation Center", image: "/images/universities/num.jpg" },
       { name: "Stock Exchange Simulation Room", image: "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=600&auto=format&fit=crop&q=80" },
     ],
     scholarship: {
       title: "ÆON & NUM Undergraduate Merit Grants",
       deadline: "22 Sep, 2026",
-      image: "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=600&auto=format&fit=crop&q=80",
+      image: "/images/universities/num.jpg",
     },
     mapImage: "https://images.unsplash.com/photo-1524661135-423995f22d0b?w=900&auto=format&fit=crop&q=80",
     mapUrl: "https://maps.app.goo.gl/YFAB1qB7Lxt139p49",

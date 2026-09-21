@@ -5,3 +5,4 @@ node_modules/
 # Screenshots stored on disk in development (see src/utils/storage.ts)
 uploads/
 !.env.example
+uploads/

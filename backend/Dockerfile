@@ -5,9 +5,9 @@ RUN apk update && apk upgrade --no-cache libssl3 libcrypto3
 
 WORKDIR /app
 
-# Install dependencies (retaining optional dependencies for tsx/esbuild platform binary)
+# Install dependencies (retaining optional dependencies for tsx/esbuild platform binary and sharp)
 COPY package*.json ./
-RUN npm ci
+RUN npm install && npm install --os=linux --libc=musl --cpu=x64 sharp
 
 # Copy application source code
 COPY . .
@@ -16,9 +16,8 @@ COPY . .
 ENV NODE_ENV=production
 ENV PORT=5000
 
-# Screenshot storage when no S3 bucket is configured. Created here so the
-# volume docker-compose.prod.yml mounts over it is writable by the node user.
-RUN mkdir -p /app/uploads && chown node:node /app/uploads
+# Ensure uploads directory exists and is writable by non-root user (campaigns & verification screenshots)
+RUN mkdir -p /app/uploads/campaigns && chown -R node:node /app/uploads
 
 # Run as non-root user
 USER node

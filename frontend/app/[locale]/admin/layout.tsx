@@ -11,11 +11,14 @@ const NAV: ({ href: string; label: string; openCount?: boolean } | { heading: st
   { heading: "Today" },
   { href: "/admin", label: "Needs attention" },
   { href: "/admin/requests", label: "Verification requests", openCount: true },
+  { href: "/admin/payments", label: "Manual payments" },
   { heading: "Catalogue" },
   { href: "/admin/scholarships", label: "Scholarships" },
   { href: "/admin/universities", label: "Universities" },
   { href: "/admin/majors", label: "Majors" },
   { href: "/admin/careers", label: "Careers" },
+  { heading: "Marketing" },
+  { href: "/admin/campaigns", label: "Campaigns & Ads" },
 ];
 
 /** Requests nobody has answered yet — refreshed on every admin navigation. */

@@ -58,6 +58,7 @@ export default function HeroSlider() {
 
   return (
     <section
+      id="hero"
       className="relative w-full min-h-[580px] sm:min-h-[660px] lg:min-h-[740px] flex flex-col justify-between overflow-hidden pt-24 sm:pt-32"
       aria-label={t("bannerLabel")}
       onMouseEnter={() => setIsPaused(true)}
@@ -138,7 +139,7 @@ export default function HeroSlider() {
                   className={`group relative h-2.5 rounded-full transition-all duration-300 cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-deep ${
                     isActive
                       ? "w-8 bg-sky-deep/20 dark:bg-white/20 overflow-hidden"
-                      : "w-2.5 bg-sky-deep/35 dark:bg-white/35 hover:bg-sky-deep/60 dark:hover:bg-white/60 hover:scale-110"
+                      : "w-2.5 bg-sky-deep/35 dark:bg-white/35 hover:bg-sky-deep/60 dark:hover:bg-white/60"
                   }`}
                 >
                   {isActive && (

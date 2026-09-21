@@ -50,6 +50,14 @@ const EmailVerification = {
     return rows.length > 0;
   },
 
+  findByToken: async (token: string): Promise<number | null> => {
+    const hashedToken = hashToken(token);
+    const res = await db.execute(
+      sql`SELECT user_id FROM email_verifications WHERE code = ${hashedToken} AND expires_at > NOW()`
+    );
+    return res.rows.length > 0 ? Number(res.rows[0].user_id) : null;
+  },
+
   deleteByUserId: async (userId: number): Promise<void> => {
     await db.delete(emailVerifications).where(eq(emailVerifications.user_id, userId));
   }

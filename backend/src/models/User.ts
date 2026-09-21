@@ -19,6 +19,7 @@ interface User {
   website: string | null;
   date_of_birth: string | null;
   gender: string | null;
+  premium_until: Date | null;
   created_at: Date;
 }
 
@@ -48,7 +49,7 @@ interface UpdateProfileInput {
 }
 
 const SAFE_COLUMNS = `id, name, email, role, auth_provider, google_id, avatar_url, avatar_updated_at,
-  is_verified, bio, location, website, date_of_birth, gender, created_at`;
+  is_verified, bio, location, website, date_of_birth, gender, premium_until, created_at`;
 
 const User = {
   findByEmail: async (email: string): Promise<User | undefined> => {
@@ -93,7 +94,7 @@ const User = {
   createOAuthUser: async ({ name, email, googleId, avatarUrl }: CreateOAuthUserInput): Promise<SafeUser> => {
     const res = await pool.query(
       `INSERT INTO users (name, email, google_id, avatar_url, auth_provider, is_verified)
-       VALUES ($1, $2, $3, $4, 'google', FALSE)
+       VALUES ($1, $2, $3, $4, 'google', TRUE)
        RETURNING ${SAFE_COLUMNS}`,
       [name, email, googleId, avatarUrl || null]
     );

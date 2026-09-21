@@ -2,6 +2,7 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 import express, { NextFunction, Request, Response } from 'express';
+import path from 'path';
 import session from 'express-session';
 import connectPgSimple from 'connect-pg-simple';
 import { RedisStore } from 'connect-redis';
@@ -11,7 +12,7 @@ import helmet from 'helmet';
 import passport from './config/passport';
 import pool from './config/db';
 
-const { generalLimiter } = require('../middleware/security');
+const { generalLimiter, inquiryLimiter } = require('../middleware/security');
 const authRoutes = require('./routes/auth');
 const pagesRoutes = require('./routes/pages');
 const scholarshipsRoutes = require('./routes/scholarships');
@@ -20,6 +21,8 @@ const majorsRoutes = require('./routes/majors');
 const universitiesRoutes = require('./routes/universities');
 const savedRoutes = require('./routes/saved');
 const verificationRoutes = require('./routes/verificationRequests');
+const inquiriesRoutes = require('./routes/inquiries');
+import campaignRoutes from './routes/campaigns';
 const linkCheckRoutes = require('./routes/linkChecks');
 
 const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:3000';
@@ -29,7 +32,7 @@ const PgSession = connectPgSimple(session);
 
 const app = express();
 
-// Trust reverse proxy (UpCloud Load Balancer / Cloudflare / Vercel) for secure cookies & rate limiting
+// Trust reverse proxy chain (UpCloud Load Balancer + VPS Nginx + Docker) for secure cookies
 app.set('trust proxy', 1);
 
 // Never advertise the framework. (helmet also does this; belt and braces.)
@@ -97,14 +100,18 @@ if (process.env.REDIS_URL) {
   });
 }
 
+const cookieDomain =
+  process.env.COOKIE_DOMAIN ||
+  (FRONTEND_URL.includes('domner.app') ? '.domner.app' : undefined);
+
 app.use(session({
   store: sessionStore,
   secret: process.env.SESSION_SECRET || 'mypath-secret',
   resave: false,
   saveUninitialized: false,
   cookie: {
-    domain: process.env.COOKIE_DOMAIN || undefined,
-    sameSite: isProduction ? (process.env.COOKIE_DOMAIN ? 'lax' : 'none') : 'lax',
+    domain: cookieDomain,
+    sameSite: isProduction ? (cookieDomain ? 'lax' : 'none') : 'lax',
     httpOnly: true,
     secure: isProduction,
     maxAge: 24 * 60 * 60 * 1000,
@@ -135,6 +142,12 @@ app.use('/majors', majorsRoutes);
 app.use('/universities', universitiesRoutes);
 app.use('/saved', savedRoutes);
 app.use('/verification-requests', verificationRoutes);
+app.use('/inquiries', inquiryLimiter, inquiriesRoutes);
+app.use('/payments', require('./routes/payments').default);
+// Public uploads directory (campaign banners, media assets)
+app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+
+app.use('/campaigns', campaignRoutes);
 app.use('/link-checks', linkCheckRoutes);
 
 /** Unknown route — JSON, so clients never have to parse an HTML error page. */

@@ -19,7 +19,7 @@ export default function BackLink({ href, label = "Back", className = "" }: BackL
       <span className="flex items-center justify-center w-7 h-7 rounded-full bg-white border border-sky/25 group-hover:border-sky-deep transition-colors">
         <ArrowLeft className="w-3.5 h-3.5" strokeWidth={2.4} aria-hidden="true" />
       </span>
-      Back
+      {label}
     </Link>
   );
 }

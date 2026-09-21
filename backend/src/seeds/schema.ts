@@ -237,6 +237,37 @@ const TABLES: string[] = [
     code TEXT NOT NULL,
     expires_at TIMESTAMPTZ NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`,
+  `CREATE TABLE IF NOT EXISTS campaigns (
+    id SERIAL PRIMARY KEY,
+    title TEXT NOT NULL,
+    tagline TEXT,
+    trigger_param TEXT,
+    type TEXT NOT NULL DEFAULT 'image' CHECK (type IN ('image', 'video')),
+    media_url TEXT NOT NULL,
+    link_url TEXT NOT NULL,
+    cta_text TEXT NOT NULL DEFAULT 'Learn More',
+    countdown_seconds INTEGER NOT NULL DEFAULT 3,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    priority INTEGER NOT NULL DEFAULT 0,
+    clicks INTEGER NOT NULL DEFAULT 0,
+    impressions INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`,
+  `CREATE TABLE IF NOT EXISTS session (
+    sid VARCHAR NOT NULL COLLATE "default" PRIMARY KEY,
+    sess JSON NOT NULL,
+    expire TIMESTAMP(6) NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS inquiries (
+    id SERIAL PRIMARY KEY,
+    organization TEXT NOT NULL,
+    contact TEXT NOT NULL,
+    message TEXT NOT NULL,
+    source_page TEXT,
+    telegram_sent BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`
 ];
 
@@ -302,7 +333,8 @@ const ADD_COLUMNS: Array<[string, string]> = [
   ['universities', 'archived_by INTEGER REFERENCES users(id) ON DELETE SET NULL'],
   ['universities', 'edited_at TIMESTAMPTZ'],
   ['universities', 'edited_by INTEGER REFERENCES users(id) ON DELETE SET NULL'],
-  ['users', 'is_verified BOOLEAN NOT NULL DEFAULT FALSE']
+  ['users', 'is_verified BOOLEAN NOT NULL DEFAULT FALSE'],
+  ['campaigns', 'countdown_seconds INTEGER NOT NULL DEFAULT 3']
 ];
 
 /**
@@ -339,6 +371,7 @@ const ADD_CONSTRAINTS: string[] = [
   `CREATE INDEX IF NOT EXISTS verification_requests_unread_idx
      ON verification_requests (user_id)
      WHERE status = 'resolved' AND read_by_user = FALSE`,
+  `CREATE INDEX IF NOT EXISTS IDX_session_expire ON session (expire)`,
   `CREATE INDEX IF NOT EXISTS verification_attachments_request_idx
      ON verification_attachments (request_id)`,
   /**
@@ -368,6 +401,7 @@ const DROP_NOT_NULL: Array<[string, string]> = [
 
 /** Order matters: children are truncated before the rows they reference. */
 export const TABLE_NAMES = [
+  'campaigns',
   'email_verifications',
   'saved_items',
   'reports',
@@ -404,6 +438,26 @@ export const applyMigrations = async (pool: Pool): Promise<void> => {
   // fail on it and abort every migration after them. All IF NOT EXISTS, so
   // this is a no-op on an up-to-date database.
   await createTables(pool);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS campaigns (
+      id SERIAL PRIMARY KEY,
+      title TEXT NOT NULL,
+      tagline TEXT,
+      trigger_param TEXT,
+      type TEXT NOT NULL DEFAULT 'image' CHECK (type IN ('image', 'video')),
+      media_url TEXT NOT NULL,
+      link_url TEXT NOT NULL,
+      cta_text TEXT NOT NULL DEFAULT 'Learn More',
+      countdown_seconds INTEGER NOT NULL DEFAULT 3,
+      is_active BOOLEAN NOT NULL DEFAULT TRUE,
+      priority INTEGER NOT NULL DEFAULT 0,
+      clicks INTEGER NOT NULL DEFAULT 0,
+      impressions INTEGER NOT NULL DEFAULT 0,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
   for (const [table, definition] of ADD_COLUMNS) {
     await pool.query(`ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS ${definition}`);
   }
