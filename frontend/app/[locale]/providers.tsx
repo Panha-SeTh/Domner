@@ -9,6 +9,7 @@ import ScrollToTop from '@/app/components/ScrollToTop';
 import SavedToast from '@/app/components/SavedToast';
 import SavedAuthModal from '@/app/components/SavedAuthModal';
 import SiteHeader from '@/app/components/SiteHeader';
+import NewAccountQuizPrompt from '@/app/components/findPath/NewAccountQuizPrompt';
 
 export default function Providers({
   children,
@@ -29,6 +30,7 @@ export default function Providers({
               {children}
               <SavedToast />
               <SavedAuthModal />
+              <NewAccountQuizPrompt />
             </SavedProvider>
           </AuthProvider>
         </SmoothScroll>

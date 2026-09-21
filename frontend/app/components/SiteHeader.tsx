@@ -5,6 +5,7 @@ import Header, { type HeaderProps } from "./Header";
 import { SkipLink } from "./ui";
 
 const SECTIONS: Record<string, NonNullable<HeaderProps["activeNav"]>> = {
+  "find-your-path": "findPath",
   careers: "careers",
   majors: "majors",
   universities: "universities",

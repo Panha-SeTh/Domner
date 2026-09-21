@@ -14,6 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // 1. Core Top-Level Routes
   const staticPaths = [
     { path: '', priority: 1.0, changeFrequency: 'daily' as const },
+    { path: '/find-your-path', priority: 0.8, changeFrequency: 'monthly' as const },
     { path: '/careers', priority: 0.9, changeFrequency: 'weekly' as const },
     { path: '/majors', priority: 0.9, changeFrequency: 'weekly' as const },
     { path: '/universities', priority: 0.9, changeFrequency: 'weekly' as const },

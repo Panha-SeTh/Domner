@@ -7,6 +7,18 @@ import { useAuth } from "@/app/context/AuthContext";
 import { AuthError } from "@/app/lib/auth";
 import { Mail, Lock, Eye, EyeOff, ArrowLeft } from "lucide-react";
 
+/**
+ * Where to go after signing in, from `?next=`. Pages send it when they ask someone
+ * to sign in ("sign in to save"), so they can come back to where they were.
+ * Only an on-site path is accepted — `//evil.example` and `https://…` are refused,
+ * or the sign-in page would become an open redirect.
+ */
+function safeNextPath(): string | null {
+  const next = new URLSearchParams(window.location.search).get("next");
+  if (!next || !next.startsWith("/") || next.startsWith("//") || next.includes("\\")) return null;
+  return next;
+}
+
 export default function SignInPage() {
   const t = useTranslations("auth.signin");
   const tCommon = useTranslations("common");
@@ -25,7 +37,7 @@ export default function SignInPage() {
 
     try {
       await login(email, password);
-      router.push("/");
+      router.push(safeNextPath() ?? "/");
     } catch (err) {
       if (err instanceof AuthError && err.status === 403 && err.data.requiresVerification) {
         router.push(`/auth/verify?email=${encodeURIComponent(email)}`);
