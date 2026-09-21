@@ -80,7 +80,7 @@ function RequestCard({
       className="scroll-mt-6 bg-white rounded-lg border border-sky/15 p-5 target:ring-2 target:ring-sky"
     >
       <div className="flex flex-wrap items-start justify-between gap-3 mb-1">
-        <h3 className="font-bold text-blue-ink leading-snug min-w-0">
+        <h3 className="font-bold text-blue-ink leading-snug min-w-0 flex-1 break-words">
           <span className="tabular-nums text-xs text-gray-soft mr-1.5">#{request.id}</span>
           {request.submitted_title}
         </h3>
@@ -112,10 +112,10 @@ function RequestCard({
           href={request.submitted_url}
           target="_blank"
           rel="noopener noreferrer nofollow"
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-deep hover:underline mb-3 break-all"
+          className="inline-flex max-w-full items-start gap-1.5 text-xs font-bold text-sky-deep hover:underline mb-3"
         >
-          <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-          <span className="truncate max-w-full">{request.submitted_url}</span>
+          <ExternalLink className="w-3.5 h-3.5 shrink-0 mt-[3px]" />
+          <span className="min-w-0 break-all">{request.submitted_url}</span>
         </a>
       )}
 
