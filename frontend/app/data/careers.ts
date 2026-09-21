@@ -557,7 +557,7 @@ export const CAREERS_DATA: CareerItem[] = [
       "A graphic or UI designer creates visual communications, branding assets, and digital interfaces for web and mobile applications.",
     whatYouDo: "Creates visual designs and digital interfaces.",
     icon: Palette,
-    image: "https://www.singaporetech.edu.sg/sitlearn/sites/sitlearn/files/2024-11/course-sctpuiuxdesign-banner_0.png",
+    image: "/images/scholarships/media.jpg",
     relatedMajorsText: ["Graphic Design", "Digital Arts", "CS", "Digital Business"],
     relatedMajors: [
       { id: "graphic-design", name: "Graphic Design / Digital Arts & Design", icon: Palette },

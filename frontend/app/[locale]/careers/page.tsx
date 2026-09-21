@@ -18,6 +18,9 @@ import Footer from "@/app/components/Footer";
 
 const ITEMS_PER_PAGE = 8;
 
+/** Shown when a career's third-party image fails to load. */
+const CAREER_FALLBACK_IMAGE = "/images/scholarships/campus.jpg";
+
 function CareersInner() {
   const t = useTranslations("careers");
   const tCommon = useTranslations("common");
@@ -223,6 +226,17 @@ function CareersInner() {
                             decoding="async"
                             className="w-full h-full object-cover"
                             loading="lazy"
+                            onError={(e) => {
+                              // These are third-party hotlinks: they rot, and some
+                              // sit behind bot protection that answers with an HTML
+                              // challenge. Swap in a local image once, and never
+                              // again on the same node, or a failing fallback would
+                              // loop.
+                              const img = e.currentTarget;
+                              if (img.dataset.fallback) return;
+                              img.dataset.fallback = "1";
+                              img.src = CAREER_FALLBACK_IMAGE;
+                            }}
                           />
                         </Link>
 
