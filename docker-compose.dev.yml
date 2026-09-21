@@ -60,6 +60,26 @@ services:
       - S3_BUCKET=${S3_BUCKET:-}
       - S3_ACCESS_KEY_ID=${S3_ACCESS_KEY_ID:-}
       - S3_SECRET_ACCESS_KEY=${S3_SECRET_ACCESS_KEY:-}
+      # Campaign media uses its own S3 module with its own names (config/storage.ts).
+      # Blank means campaign banners go to backend/uploads/campaigns/ instead.
+      - S3_BUCKET_NAME=${S3_BUCKET_NAME:-}
+      - S3_PUBLIC_URL=${S3_PUBLIC_URL:-}
+      - S3_FORCE_PATH_STYLE=${S3_FORCE_PATH_STYLE:-}
+      - S3_REGION=${S3_REGION:-auto}
+      # Optional — shared rate-limit counters. Blank keeps them in memory, which
+      # is fine for one dev container and logs a warning at startup.
+      - REDIS_URL=${REDIS_URL:-}
+      # Optional — Bearer token guarding the attachment purge endpoint. Blank
+      # leaves it open, which is why it must be set anywhere reachable.
+      - CRON_SECRET=${CRON_SECRET:-}
+      # Base URL used to build email magic links. Blank falls back to the
+      # request's own host, which is right for local Docker.
+      - API_URL=${API_URL:-}
+      - EMAIL_FROM=${EMAIL_FROM:-}
+      # Optional — ABA PayWay. Blank disables the payment routes.
+      - ABA_PAYWAY_MERCHANT_ID=${ABA_PAYWAY_MERCHANT_ID:-}
+      - ABA_PAYWAY_API_KEY=${ABA_PAYWAY_API_KEY:-}
+      - ABA_PAYWAY_API_URL=${ABA_PAYWAY_API_URL:-}
       - BREVO_API_KEY=${BREVO_API_KEY:-}
       - MAILERSEND_API_KEY=${MAILERSEND_API_KEY:-}
       # The admin account `npm run seed` creates if that email isn't registered.
