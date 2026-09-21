@@ -22,6 +22,8 @@ import {
   FEATURED_DOMNER_WORKSHOPS,
   type DomnerWorkshop,
 } from "@/app/data/domnerWorkshops";
+import WorkshopSuccessModal from "./WorkshopSuccessModal";
+import { useAuth } from "@/app/lib/auth";
 
 const getCategoryBadgeStyle = (category: string) => {
   switch (category) {
@@ -46,6 +48,10 @@ export default function FeaturedWorkshops() {
   const [selectedWorkshop, setSelectedWorkshop] = useState<DomnerWorkshop | null>(null);
   const [showPremiumModal, setShowPremiumModal] = useState<boolean>(false);
   const [premiumSuccess, setPremiumSuccess] = useState<boolean>(false);
+  const [workshopSuccessModalOpen, setWorkshopSuccessModalOpen] = useState(false);
+
+  const { user } = useAuth();
+  const isPremium = user?.plan === "premium";
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
@@ -62,6 +68,8 @@ export default function FeaturedWorkshops() {
       if (e.key === "Escape") {
         if (showPremiumModal) {
           setShowPremiumModal(false);
+        } else if (workshopSuccessModalOpen) {
+          setWorkshopSuccessModalOpen(false);
         } else if (selectedWorkshop) {
           setSelectedWorkshop(null);
         }
@@ -69,7 +77,7 @@ export default function FeaturedWorkshops() {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [showPremiumModal, selectedWorkshop]);
+  }, [showPremiumModal, selectedWorkshop, workshopSuccessModalOpen]);
 
   return (
     <section id="workshops" className="py-20 lg:py-24 bg-white dark:bg-background-dark scroll-mt-20">
@@ -361,15 +369,27 @@ export default function FeaturedWorkshops() {
             </div>
 
             {/* Register Now CTA */}
-            <button
-              type="button"
-              onClick={() => setShowPremiumModal(true)}
-              className="w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-md bg-[#7AB3B7] hover:bg-[#68A1A5] text-white font-bold text-sm sm:text-base transition-colors duration-150 ease-out cursor-pointer group"
-            >
-              <Lock className="w-4 h-4 text-white/90" />
-              <span>{t("registerNow")}</span>
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-            </button>
+            {isPremium ? (
+              <button
+                type="button"
+                onClick={() => setWorkshopSuccessModalOpen(true)}
+                className="w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-md bg-[#7AB3B7] hover:bg-[#68A1A5] text-white font-bold text-sm sm:text-base transition-colors duration-150 ease-out cursor-pointer group"
+              >
+                <Lock className="w-4 h-4 text-white/90" />
+                <span>{t("registerNow")}</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowPremiumModal(true)}
+                className="w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-md bg-[#7AB3B7] hover:bg-[#68A1A5] text-white font-bold text-sm sm:text-base transition-colors duration-150 ease-out cursor-pointer group"
+              >
+                <Lock className="w-4 h-4 text-white/90" />
+                <span>{t("registerNow")}</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -492,7 +512,12 @@ export default function FeaturedWorkshops() {
             )}
           </div>
         </div>
-      )}
+      {/* ── MODAL 3: Success Join Workshop (Telegram) ───────────────────── */}
+      <WorkshopSuccessModal
+        isOpen={workshopSuccessModalOpen}
+        onClose={() => setWorkshopSuccessModalOpen(false)}
+        selectedWorkshop={selectedWorkshop}
+      />
     </section>
   );
 }
