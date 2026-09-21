@@ -303,3 +303,13 @@ export const contentAudit = pgTable('content_audit', {
   reason: text('reason'),
   created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 });
+
+export const promoCodes = pgTable('promo_codes', {
+  id: serial('id').primaryKey(),
+  code: text('code').notNull().unique(),
+  discount_percentage: integer('discount_percentage').notNull(),
+  count_limit: integer('count_limit'),
+  usage_count: integer('usage_count').notNull().default(0),
+  deadline: timestamp('deadline', { withTimezone: true }),
+  created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+});

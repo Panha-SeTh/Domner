@@ -25,14 +25,13 @@ import {
 import Footer from "@/app/components/Footer";
 import PromoteContactModal from "@/app/components/PromoteContactModal";
 import { Button, EmptyState, SearchInput } from "@/app/components/ui";
+import { fetchMentors } from "@/app/lib/api";
 import {
   PROMOTE_CONTACT,
   WorkshopItem,
   MentorItem,
   applyWorkshopTranslations,
-  applyMentorTranslations,
   type WorkshopTranslations,
-  type MentorTranslations,
 } from "@/app/data/workshops";
 import enWorkshops from "@/app/data-translations/en/workshops.json";
 import kmWorkshops from "@/app/data-translations/km/workshops.json";
@@ -110,13 +109,27 @@ function WorkshopsInner() {
     });
   }, [searchQuery, workshops]);
 
-  const mentors = useMemo(
-    () =>
-      applyMentorTranslations(
-        (workshopsData.mentors ?? {}) as Record<string, MentorTranslations>
-      ),
-    [workshopsData]
-  );
+  const [mentors, setMentors] = useState<MentorItem[]>([]);
+
+  useEffect(() => {
+    fetchMentors(false)
+      .then((data) => {
+        const mapped: MentorItem[] = data.map((m) => ({
+          id: m.id.toString(),
+          name: m.name,
+          role: m.role,
+          organization: m.organization ?? "",
+          specialty: m.specialty ?? "",
+          bio: m.bio ?? "",
+          availableSessions: m.available_sessions ?? "",
+          avatar: m.avatar_url ?? "",
+          sort_order: m.sort_order,
+        } as MentorItem & { sort_order: number }));
+        mapped.sort((a: MentorItem & { sort_order: number }, b: MentorItem & { sort_order: number }) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+        setMentors(mapped);
+      })
+      .catch((err) => console.error("Failed to fetch mentors", err));
+  }, []);
 
   const [selectedWorkshop, setSelectedWorkshop] = useState<WorkshopItem | null>(null);
   const [selectedMentor, setSelectedMentor] = useState<MentorItem | null>(null);
@@ -342,7 +355,7 @@ function WorkshopsInner() {
                 </div>
 
                 <div className="divide-y divide-sky/15 border-t border-b border-sky/15 mb-6">
-                  {mentors.slice(0, 2).map((mentor) => (
+                  {mentors.slice(0, 3).map((mentor) => (
                     <button
                       key={mentor.id}
                       onClick={() => setSelectedMentor(mentor)}
@@ -357,7 +370,7 @@ function WorkshopsInner() {
                               alt={mentor.name}
                               width={80}
                               height={80}
-                              className="w-full h-full object-cover"
+                              className="w-full h-full object-cover object-top"
                             />
                           ) : (
                             <div className="w-full h-full bg-sitomo" />
@@ -381,7 +394,7 @@ function WorkshopsInner() {
 
               <button
                 onClick={() => setShowAllMentorsModal(true)}
-                className="w-full py-2.5 sm:py-3 rounded-full border border-sky text-sky-deep hover:bg-[#7AB3B7] hover:text-white text-xs sm:text-sm font-bold transition-colors text-center cursor-pointer"
+                className="w-full py-2.5 sm:py-3 rounded-md border border-sky text-sky-deep hover:bg-[#7AB3B7] hover:text-white text-xs sm:text-sm font-bold transition-colors text-center cursor-pointer"
               >
                 {t("viewAllMentors")}
               </button>
@@ -440,7 +453,7 @@ function WorkshopsInner() {
 
               <button
                 onClick={() => setShowContactModal(true)}
-                className="w-full py-3 sm:py-3.5 rounded-full bg-[#7AB3B7] hover:bg-[#68A1A5] text-white text-xs sm:text-sm font-bold transition-colors text-center cursor-pointer"
+                className="w-full py-3 sm:py-3.5 rounded-md bg-[#7AB3B7] hover:bg-[#68A1A5] text-white text-xs sm:text-sm font-bold transition-colors text-center cursor-pointer"
               >
                 {t("contactUs")}
               </button>
@@ -505,7 +518,7 @@ function WorkshopsInner() {
                 href={selectedWorkshop.applicationLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`mb-4 w-full inline-flex items-center justify-center gap-2 py-3 rounded-full font-bold text-xs sm:text-sm transition-colors ${
+                className={`mb-4 w-full inline-flex items-center justify-center gap-2 py-3 rounded-md font-bold text-xs sm:text-sm transition-colors ${
                   isFinished(selectedWorkshop)
                     ? "bg-sitomo text-sky-deep border border-sky/30 hover:bg-powder"
                     : "bg-[#7AB3B7] text-white hover:bg-[#68A1A5]"
@@ -594,7 +607,7 @@ function WorkshopsInner() {
                   href={selectedWorkshop.applicationLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full sm:flex-1 py-3 px-5 rounded-full bg-[#7AB3B7] hover:bg-[#68A1A5] text-white font-bold text-xs sm:text-sm transition-colors text-center flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full sm:flex-1 py-3 px-5 rounded-md bg-[#7AB3B7] hover:bg-[#68A1A5] text-white font-bold text-xs sm:text-sm transition-colors text-center flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <span>{t("applyRegisterHere")}</span>
                   <ExternalLink className="w-4 h-4" />
@@ -605,7 +618,7 @@ function WorkshopsInner() {
                   href={selectedWorkshop.source}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full sm:w-auto py-3 px-5 rounded-full bg-white border border-sky/30 hover:border-sky text-sky-deep font-bold text-xs sm:text-sm transition-colors text-center flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full sm:w-auto py-3 px-5 rounded-md bg-white border border-sky/30 hover:border-sky text-sky-deep font-bold text-xs sm:text-sm transition-colors text-center flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <span>{t("viewSourcePost")}</span>
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -653,12 +666,16 @@ function WorkshopsInner() {
                 >
                   <div className="flex items-center gap-3">
                     <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-sky/30 bg-sitomo shrink-0">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={mentor.avatar}
-                        alt={mentor.name}
-                        className="w-full h-full object-cover"
-                      />
+                      {mentor.avatar ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={mentor.avatar}
+                          alt={mentor.name}
+                          className="w-full h-full object-cover object-top"
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-sitomo" />
+                      )}
                     </div>
                     <div>
                       <h4 className="font-display text-sm font-bold text-blue-ink">
@@ -682,7 +699,7 @@ function WorkshopsInner() {
                         setSelectedMentor(mentor);
                         setShowAllMentorsModal(false);
                       }}
-                      className="px-4 py-1.5 rounded-full bg-[#7AB3B7] text-white text-xs font-bold hover:bg-[#68A1A5] transition-colors cursor-pointer"
+                      className="px-4 py-1.5 rounded-md bg-[#7AB3B7] text-white text-xs font-bold hover:bg-[#68A1A5] transition-colors cursor-pointer"
                     >
                       {t("bookSession")}
                     </button>
@@ -720,7 +737,7 @@ function WorkshopsInner() {
                 <img
                   src={selectedMentor.avatar}
                   alt={selectedMentor.name}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-cover object-top"
                 />
               </div>
               <div>
@@ -760,7 +777,7 @@ function WorkshopsInner() {
                 href={PROMOTE_CONTACT.telegramUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-full bg-[#7AB3B7] hover:bg-[#68A1A5] text-white font-bold text-xs sm:text-sm transition-colors"
+                className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-md bg-[#7AB3B7] hover:bg-[#68A1A5] text-white font-bold text-xs sm:text-sm transition-colors"
               >
                 <Send className="w-4 h-4" />
                 {t("connectOnTelegram")}

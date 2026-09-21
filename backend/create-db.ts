@@ -25,7 +25,8 @@ async function main() {
       ALTER TABLE transactions 
       ADD COLUMN IF NOT EXISTS payment_method VARCHAR(20) DEFAULT 'ABA',
       ADD COLUMN IF NOT EXISTS provider_tran_id VARCHAR(100),
-      ADD COLUMN IF NOT EXISTS receipt_key VARCHAR(255);
+      ADD COLUMN IF NOT EXISTS receipt_key VARCHAR(255),
+      ADD COLUMN IF NOT EXISTS promo_code VARCHAR(50);
     `);
 
     console.log("✅ Database updated successfully.");

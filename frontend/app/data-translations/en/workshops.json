@@ -202,28 +202,28 @@
     }
   },
   "mentors": {
-    "dr-sopheak": {
-      "name": "Dr. Sopheak",
+    "mr-thearith": {
+      "name": "Mr. Thearith",
       "role": "Academic Advisor",
       "organization": "National Higher Education Council",
       "specialty": "STEM & Digital Curriculum Selection",
-      "bio": "Over 12 years advising students on university transitions, major selections, and graduate scholarship essays.",
+      "bio": "Advising students on university transitions, major selections, and career strategy.",
       "availableSessions": "3 slots open this week"
     },
-    "ms-bopha-chan": {
-      "name": "Ms. Bopha Chan",
+    "ms-sreynith": {
+      "name": "Ms. Sreynith",
       "role": "Academic Advisor",
       "organization": "Cambodian Education Pathway Initiative",
       "specialty": "International Scholarships & Career Strategy",
-      "bio": "Fulbright alumna specializing in scholarship interviews, resume refinement, and major-to-career alignment.",
+      "bio": "Specializing in scholarship interviews, resume refinement, and major-to-career alignment.",
       "availableSessions": "2 slots open this week"
     },
-    "mr-rithy-sovann": {
-      "name": "Mr. Rithy Sovann",
+    "mr-darren": {
+      "name": "Mr. Darren",
       "role": "Tech Industry Mentor",
       "organization": "Senior Engineer & Tech Founder",
       "specialty": "Software Engineering & Startup Career",
-      "bio": "Mentoring high school and university students preparing for careers in fintech, artificial intelligence, and startup leadership.",
+      "bio": "Mentoring students preparing for careers in technology, artificial intelligence, and startup leadership.",
       "availableSessions": "4 slots open this week"
     }
   },

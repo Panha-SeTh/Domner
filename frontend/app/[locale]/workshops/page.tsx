@@ -368,7 +368,7 @@ function WorkshopsInner() {
                 </div>
 
                 <div className="divide-y divide-sky/15 border-t border-b border-sky/15 mb-6">
-                  {mentors.slice(0, 2).map((mentor) => (
+                  {mentors.slice(0, 3).map((mentor) => (
                     <button
                       key={mentor.id}
                       type="button"
@@ -383,7 +383,7 @@ function WorkshopsInner() {
                             alt={mentor.name}
                             width={80}
                             height={80}
-                            className="w-full h-full object-cover"
+                            className="w-full h-full object-cover object-top"
                           />
                         </div>
                         <div className="min-w-0">
@@ -405,7 +405,7 @@ function WorkshopsInner() {
               <button
                 type="button"
                 onClick={() => setShowAllMentorsModal(true)}
-                className="w-full py-2.5 sm:py-3 rounded-full border border-sky text-sky-deep hover:bg-[#7AB3B7] hover:text-white text-xs sm:text-sm font-bold transition-colors text-center cursor-pointer"
+                className="w-full py-2.5 sm:py-3 rounded-md border border-sky text-sky-deep hover:bg-[#7AB3B7] hover:text-white text-xs sm:text-sm font-bold transition-colors text-center cursor-pointer"
               >
                 {t("viewAllMentors")}
               </button>
@@ -466,7 +466,7 @@ function WorkshopsInner() {
               <button
                 type="button"
                 onClick={() => setShowContactModal(true)}
-                className="w-full py-3 sm:py-3.5 rounded-full bg-[#7AB3B7] hover:bg-[#68A1A5] text-white text-xs sm:text-sm font-bold transition-colors text-center cursor-pointer"
+                className="w-full py-3 sm:py-3.5 rounded-md bg-[#7AB3B7] hover:bg-[#68A1A5] text-white text-xs sm:text-sm font-bold transition-colors text-center cursor-pointer"
               >
                 {t("contactUs")}
               </button>
@@ -630,7 +630,7 @@ function WorkshopsInner() {
             <button
               type="button"
               onClick={() => setShowPremiumModal(true)}
-              className="w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-full bg-[#7AB3B7] hover:bg-[#68A1A5] text-white font-bold text-sm sm:text-base transition-colors cursor-pointer group"
+              className="w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-md bg-[#7AB3B7] hover:bg-[#68A1A5] text-white font-bold text-sm sm:text-base transition-colors cursor-pointer group"
             >
               <Lock className="w-4 h-4 text-white/90" />
               <span>{tFeatured("registerNow")}</span>
@@ -689,7 +689,7 @@ function WorkshopsInner() {
                     setPremiumSuccess(false);
                     setSelectedWorkshop(null);
                   }}
-                  className="w-full py-3 rounded-full bg-[#7AB3B7] hover:bg-[#68A1A5] text-white font-bold text-sm transition-colors"
+                  className="w-full py-3 rounded-md bg-[#7AB3B7] hover:bg-[#68A1A5] text-white font-bold text-sm transition-colors"
                 >
                   {isKm ? "រួចរាល់" : "Done"}
                 </button>
@@ -730,7 +730,7 @@ function WorkshopsInner() {
                   <button
                     type="button"
                     onClick={() => setPremiumSuccess(true)}
-                    className="w-full py-3.5 rounded-full bg-[#7AB3B7] hover:bg-[#68A1A5] text-white font-bold text-sm sm:text-base transition-colors cursor-pointer flex items-center justify-center gap-2"
+                    className="w-full py-3.5 rounded-md bg-[#7AB3B7] hover:bg-[#68A1A5] text-white font-bold text-sm sm:text-base transition-colors cursor-pointer flex items-center justify-center gap-2"
                   >
                     <Sparkles className="w-4 h-4" />
                     <span>{tFeatured("upgradeToPremium")}</span>
@@ -742,7 +742,7 @@ function WorkshopsInner() {
                       setShowPremiumModal(false);
                       setPremiumSuccess(false);
                     }}
-                    className="w-full py-2.5 rounded-full text-xs font-semibold text-gray-soft hover:text-blue-ink dark:text-gray-400 dark:hover:text-white transition-colors"
+                    className="w-full py-2.5 rounded-md text-xs font-semibold text-gray-soft hover:text-blue-ink dark:text-gray-400 dark:hover:text-white transition-colors"
                   >
                     {tFeatured("maybeLater")}
                   </button>
@@ -797,7 +797,7 @@ function WorkshopsInner() {
                       <img
                         src={mentor.avatar}
                         alt={mentor.name}
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-cover object-top"
                       />
                     </div>
                     <div>
@@ -823,7 +823,7 @@ function WorkshopsInner() {
                         setSelectedMentor(mentor);
                         setShowAllMentorsModal(false);
                       }}
-                      className="px-4 py-1.5 rounded-full bg-[#7AB3B7] text-white text-xs font-bold hover:bg-[#68A1A5] transition-colors cursor-pointer"
+                      className="px-4 py-1.5 rounded-md bg-[#7AB3B7] text-white text-xs font-bold hover:bg-[#68A1A5] transition-colors cursor-pointer"
                     >
                       {t("bookSession")}
                     </button>
@@ -864,7 +864,7 @@ function WorkshopsInner() {
                 <img
                   src={selectedMentor.avatar}
                   alt={selectedMentor.name}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-cover object-top"
                 />
               </div>
               <div>
@@ -904,7 +904,7 @@ function WorkshopsInner() {
                 href={PROMOTE_CONTACT.telegramUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-full bg-[#7AB3B7] hover:bg-[#68A1A5] text-white font-bold text-xs sm:text-sm transition-colors"
+                className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-md bg-[#7AB3B7] hover:bg-[#68A1A5] text-white font-bold text-xs sm:text-sm transition-colors"
               >
                 <Send className="w-4 h-4" />
                 {t("connectOnTelegram")}

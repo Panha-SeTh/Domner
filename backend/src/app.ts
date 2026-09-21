@@ -145,12 +145,14 @@ app.use('/saved', savedRoutes);
 app.use('/verification-requests', verificationRoutes);
 app.use('/inquiries', inquiryLimiter, inquiriesRoutes);
 app.use('/payments', require('./routes/payments').default);
+app.use('/admin/promo-codes', require('./routes/promoCodes').default);
 // Public uploads directory (campaign banners, media assets)
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 app.use('/campaigns', campaignRoutes);
 app.use('/link-checks', linkCheckRoutes);
 app.use('/quiz', quizRoutes);
+app.use('/mentors', require('./routes/mentors'));
 
 /** Unknown route — JSON, so clients never have to parse an HTML error page. */
 app.use((req: Request, res: Response) => {

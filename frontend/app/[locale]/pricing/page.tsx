@@ -10,7 +10,8 @@ import ContactModal from "@/app/components/ContactModal";
 import PaymentOptionsModal from "@/app/components/PaymentOptionsModal";
 import AbaQrModal from "@/app/components/AbaQrModal";
 import ManualPaymentModal from "@/app/components/ManualPaymentModal";
-import { generateAbaQr, type GenerateAbaQrResponse } from "@/app/lib/api";
+import PromoSuccessModal from "@/app/components/PromoSuccessModal";
+import { generateAbaQr, applyPromoCode, type GenerateAbaQrResponse } from "@/app/lib/api";
 import {
   PREMIUM_DURATION_OPTIONS,
   type BillingDuration,
@@ -41,6 +42,9 @@ export default function PricingPage() {
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [optionsModalOpen, setOptionsModalOpen] = useState(false);
   const [manualModalOpen, setManualModalOpen] = useState(false);
+  const [promoSuccessModalOpen, setPromoSuccessModalOpen] = useState(false);
+  const [appliedPromoCode, setAppliedPromoCode] = useState<string | undefined>();
+  const [appliedPromoDiscount, setAppliedPromoDiscount] = useState<number>(0);
 
   const [qrData, setQrData] = useState<GenerateAbaQrResponse["data"] | null>(null);
   const [tranId, setTranId] = useState<string | null>(null);
@@ -59,14 +63,15 @@ export default function PricingPage() {
     setOptionsModalOpen(true);
   };
 
-  const handleSelectAba = async () => {
+  const handleSelectAba = async (promoCode?: string) => {
     setOptionsModalOpen(false);
     try {
       setIsGeneratingQr(true);
       const amount = Number(activeOption.price.replace('$', ''));
       const res = await generateAbaQr({ 
         amount, 
-        items: [{ name: `Premium Subscription (${activeOption.periodLabel})`, quantity: 1, price: amount }] 
+        items: [{ name: `Premium Subscription (${activeOption.periodLabel})`, quantity: 1, price: amount }],
+        promoCode
       });
       
       if (res.success && res.data) {
@@ -82,9 +87,24 @@ export default function PricingPage() {
     }
   };
 
-  const handleSelectManual = () => {
+  const handleSelectManual = (promoCode?: string, discountPercentage?: number) => {
+    setAppliedPromoCode(promoCode);
+    setAppliedPromoDiscount(discountPercentage || 0);
     setOptionsModalOpen(false);
     setManualModalOpen(true);
+  };
+
+  const handleApplyFreePromo = async (promoCode: string) => {
+    try {
+      const res = await applyPromoCode(promoCode);
+      if (res.success) {
+        setOptionsModalOpen(false);
+        setPromoSuccessModalOpen(true);
+      }
+    } catch (err: any) {
+      console.error("Failed to apply promo code:", err);
+      alert(err.message || "Failed to apply promo code. Please try again.");
+    }
   };
 
   const toggleFaq = (index: number) => {
@@ -526,6 +546,7 @@ export default function PricingPage() {
         onClose={() => setOptionsModalOpen(false)}
         onSelectAba={handleSelectAba}
         onSelectManual={handleSelectManual}
+        onApplyFreePromo={handleApplyFreePromo}
       />
 
       {/* ── Manual Payment Modal ── */}
@@ -533,6 +554,8 @@ export default function PricingPage() {
         isOpen={manualModalOpen}
         onClose={() => setManualModalOpen(false)}
         amount={Number(activeOption.price.replace('$', ''))}
+        promoCode={appliedPromoCode}
+        discountPercentage={appliedPromoDiscount}
       />
 
       {/* ── ABA QR Modal ── */}
@@ -541,6 +564,12 @@ export default function PricingPage() {
         onClose={() => setQrModalOpen(false)}
         qrData={qrData}
         tranId={tranId}
+      />
+
+      {/* ── Promo Success Modal ── */}
+      <PromoSuccessModal
+        isOpen={promoSuccessModalOpen}
+        onClose={() => setPromoSuccessModalOpen(false)}
       />
     </div>
   );

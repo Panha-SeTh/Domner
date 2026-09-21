@@ -11,9 +11,11 @@ export interface ManualPaymentModalProps {
   isOpen: boolean;
   onClose: () => void;
   amount: number;
+  promoCode?: string;
+  discountPercentage?: number;
 }
 
-export default function ManualPaymentModal({ isOpen, onClose, amount }: ManualPaymentModalProps) {
+export default function ManualPaymentModal({ isOpen, onClose, amount, promoCode, discountPercentage = 0 }: ManualPaymentModalProps) {
   const lenis = useLenis();
   const t = useTranslations("payment");
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -74,7 +76,8 @@ export default function ManualPaymentModal({ isOpen, onClose, amount }: ManualPa
       await submitManualPayment({
         amount,
         providerTranId: tranId.trim(),
-        receiptImage: receiptFile || undefined
+        receiptImage: receiptFile || undefined,
+        promoCode
       });
       setIsSuccess(true);
     } catch (err: any) {
@@ -83,6 +86,8 @@ export default function ManualPaymentModal({ isOpen, onClose, amount }: ManualPa
       setIsSubmitting(false);
     }
   };
+
+  const finalAmount = amount * (1 - discountPercentage / 100);
 
   if (!isOpen) return null;
 
@@ -128,7 +133,7 @@ export default function ManualPaymentModal({ isOpen, onClose, amount }: ManualPa
               {t("payWithOurTeam")}
             </h3>
             <p className="text-sm text-gray-body dark:text-gray-300 font-medium mb-6 text-center">
-              {t("totalAmount")} <span className="font-extrabold text-sky-deep dark:text-sky-bright ml-1">${amount.toFixed(2)} USD</span>
+              {t("totalAmount")} <span className="font-extrabold text-sky-deep dark:text-sky-bright ml-1">${finalAmount.toFixed(2)} USD</span>
             </p>
 
             {/* Static QR Code Image depending on plan */}
@@ -136,9 +141,9 @@ export default function ManualPaymentModal({ isOpen, onClose, amount }: ManualPa
                {/* Dynamically loads manual-qr-1m.jpg, manual-qr-3m.jpg, or manual-qr-6m.jpg depending on amount */}
               <Image 
                 src={
-                  amount === 2.99 ? "/images/manual-qr-1m.jpg" :
-                  amount === 7.99 ? "/images/manual-qr-3m.jpg" :
-                  amount === 14.99 ? "/images/manual-qr-6m.jpg" :
+                  finalAmount === 2.99 ? "/images/manual-qr-1m.jpg" :
+                  finalAmount === 7.99 ? "/images/manual-qr-3m.jpg" :
+                  finalAmount === 14.99 ? "/images/manual-qr-6m.jpg" :
                   "/images/manual-qr.jpg"
                 }
                 alt="Static ABA KHQR"
