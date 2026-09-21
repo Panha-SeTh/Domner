@@ -149,7 +149,7 @@ router.post('/', isAuthenticated, verificationLimiter, acceptImages, async (req:
   const user = await User.findById(session.userId);
   if (!user) return res.status(401).json({ error: 'Unauthorized' });
 
-  const isPremium = user.premium_until && new Date(user.premium_until) > new Date();
+  const isPremium = Boolean(user.premium_until && new Date(user.premium_until) > new Date());
   const recentCount = await VerificationRequest.countRecentByUser(session.userId, 7);
   const limit = isPremium ? 100 : 5;
 
