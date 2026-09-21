@@ -74,7 +74,7 @@ export const UNIVERSITY_YEARLY_COST_USD: Record<string, number> = {
   uc: 900, // $450 / semester
   puc: 950, // $399-474.50 / semester
   rua: 1000, // $500 / semester
-  cadt: 1200, // $1,200 / year
+  cadt: 2500, // $2,500 / year
   up: 2726, // $534-1,363 / semester
   paragon: 4500, // $1,750-2,250 / semester
   aupp: 6000, // $3,000 / semester (single degree)
