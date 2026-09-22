@@ -119,46 +119,29 @@ export interface RequestAlert {
   title: string;
   url: string | null;
   note: string | null;
-  riskLevel: string;
-  findings: string[];
-  submittedBy: string;
-  /** Screenshots attached. They are not forwarded: the admin queue shows them behind a login. */
-  imageCount?: number;
 }
 
-const RISK_ICON: Record<string, string> = {
-  high: '🔴',
-  caution: '🟠',
-  low: '🟢'
-};
-
 /** Formats and sends the "new request" alert. */
-export const notifyNewRequest = async (alert: RequestAlert): Promise<boolean> => {
-  const icon = RISK_ICON[alert.riskLevel] ?? '⚪';
+export const notifyNewRequest = async (alert: RequestAlert, photoBuffer?: Buffer, filename?: string): Promise<boolean> => {
   const time = getCambodiaTimestamp();
 
   const lines = [
-    `${icon} *New verification request \\#${alert.id}*`,
+    `*New verification request \\#${alert.id}*`,
     '',
     `*What:* ${escape(alert.title)}`,
     alert.url ? `*Link:* ${escape(alert.url)}` : '*Link:* none given',
-    ...(alert.imageCount
-      ? [`*Screenshots:* ${alert.imageCount} attached — open the admin queue to view`]
-      : []),
-    `*From:* ${escape(alert.submittedBy)}`,
-    `*Auto\\-check:* ${escape(alert.riskLevel)}`
   ];
 
   if (alert.note) lines.push(`*They said:* ${escape(alert.note)}`);
 
-  if (alert.findings.length > 0) {
-    lines.push('', '*Flags:*');
-    for (const finding of alert.findings.slice(0, 5)) lines.push(`• ${escape(finding)}`);
-  }
-
   lines.push('', `⏰ *Time:* ${escape(time)} \\(Cambodia\\)`);
 
-  return notifyTeam(lines.join('\n'));
+  const text = lines.join('\n');
+  if (photoBuffer && filename) {
+    return notifyTeamWithPhoto(text, photoBuffer, filename);
+  } else {
+    return notifyTeam(text);
+  }
 };
 
 export interface InquiryAlert {
@@ -285,13 +268,22 @@ export const notifyVerificationAnswered = async (requestId: string, adminName: s
   return notifyTeam(text);
 };
 
-export const notifyNewUser = async (userId: number, userName: string, userEmail: string): Promise<boolean> => {
+export const notifyNewUser = async (userId: number, premiumStart: Date | string, premiumEnd: Date | string): Promise<boolean> => {
   const time = getCambodiaTimestamp();
+  
+  const formatDate = (d: Date | string) => new Date(d).toLocaleString('en-GB', { 
+    timeZone: 'Asia/Phnom_Penh', 
+    year: 'numeric', 
+    month: 'short', 
+    day: '2-digit', 
+    hour: '2-digit', 
+    minute: '2-digit' 
+  });
+  
   const text = 
     `🎉 *New User Registered*\n\n` +
     `*User ID:* ${escape(String(userId))}\n` +
-    `*Name:* ${escape(userName)}\n` +
-    `*Email:* ${escape(userEmail)}\n\n` +
+    `*Premium:* ${escape(formatDate(premiumStart))} to ${escape(formatDate(premiumEnd))}\n\n` +
     `⏰ *Time:* ${escape(time)} \\(Cambodia\\)`;
   return notifyTeam(text);
 };
