@@ -151,11 +151,11 @@ router.post('/', isAuthenticated, verificationLimiter, acceptImages, async (req:
 
   const isPremium = user.premium_until && new Date(user.premium_until) > new Date();
   const recentCount = await VerificationRequest.countRecentByUser(session.userId, 7);
-  const limit = isPremium ? 100 : 5;
+  const limit = isPremium ? 50 : 5;
 
   if (recentCount >= limit) {
     return res.status(403).json({ 
-      error: `You have reached your limit of ${limit} checks per week. ${isPremium ? 'Please wait until next week.' : 'Upgrade to Premium to check up to 100 links per week!'}`,
+      error: `You have reached your limit of ${limit} checks per week. ${isPremium ? 'Please wait until next week.' : 'Upgrade to Premium to check up to 50 links per week!'}`,
       limitReached: true,
       isPremium
     });
