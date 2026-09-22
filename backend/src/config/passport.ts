@@ -63,7 +63,11 @@ if (GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET) {
             avatarUrl: avatarUrl || undefined,
           });
           background('telegram notify new user', notifyNewUser(newUser.id, newUser.created_at, newUser.premium_until!));
-          background('premium welcome email', sendPremiumWelcomeEmail(newUser.email, newUser.name));
+          
+          if (newUser.premium_until) {
+            background('premium welcome email', sendPremiumWelcomeEmail(newUser.email, newUser.name));
+          }
+          
           return done(null, newUser as any);
         } catch (err) {
           return done(err as Error, undefined);
