@@ -84,7 +84,7 @@ const User = {
       hashedPassword = await bcrypt.hash(password, salt);
     }
     const res = await pool.query(
-      `INSERT INTO users (name, email, password, role) VALUES ($1, $2, $3, $4)
+      `INSERT INTO users (name, email, password, role, premium_until) VALUES ($1, $2, $3, $4, NOW() + INTERVAL '1 month')
        RETURNING ${SAFE_COLUMNS}`,
       [name, email, hashedPassword, role]
     );
@@ -93,8 +93,8 @@ const User = {
 
   createOAuthUser: async ({ name, email, googleId, avatarUrl }: CreateOAuthUserInput): Promise<SafeUser> => {
     const res = await pool.query(
-      `INSERT INTO users (name, email, google_id, avatar_url, auth_provider, is_verified)
-       VALUES ($1, $2, $3, $4, 'google', TRUE)
+      `INSERT INTO users (name, email, google_id, avatar_url, auth_provider, is_verified, premium_until)
+       VALUES ($1, $2, $3, $4, 'google', TRUE, NOW() + INTERVAL '1 month')
        RETURNING ${SAFE_COLUMNS}`,
       [name, email, googleId, avatarUrl || null]
     );
