@@ -7,7 +7,7 @@ import sharp from 'sharp';
 import bcrypt from 'bcryptjs';
 import User from '../models/User';
 import EmailVerification from '../models/EmailVerification';
-import { sendVerificationEmail } from '../utils/email';
+import { sendVerificationEmail, sendPremiumWelcomeEmail } from '../utils/email';
 import { notifyNewUser } from '../utils/telegram';
 import { background } from '../utils/background';
 import { isAuthenticated, isGuest, getAuthUserId } from '../middleware/auth';
@@ -69,7 +69,8 @@ router.post('/register', authLimiter, async (req: Request, res: Response) => {
   let user: any;
   try {
     user = await User.create({ name, email, password, role: 'student' });
-    background('telegram notify new user', notifyNewUser(user.id, user.name, user.email));
+    background('telegram notify new user', notifyNewUser(user.id, user.created_at, user.premium_until));
+    background('premium welcome email', sendPremiumWelcomeEmail(user.email, user.name));
   } catch (err) {
     console.error('Register – create user error:', err);
     return res.status(500).json({ error: 'Could not create account. Please try again.' });
