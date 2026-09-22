@@ -1,5 +1,6 @@
 import pool from '../config/db';
 import bcrypt from 'bcryptjs';
+import Setting from './Setting';
 
 interface User {
   id: number;
@@ -83,20 +84,22 @@ const User = {
       const salt = await bcrypt.genSalt(10);
       hashedPassword = await bcrypt.hash(password, salt);
     }
+    const isPremiumEnabled = await Setting.isActive('free_premium_on_signup');
     const res = await pool.query(
-      `INSERT INTO users (name, email, password, role, premium_until) VALUES ($1, $2, $3, $4, NOW() + INTERVAL '1 month')
+      `INSERT INTO users (name, email, password, role, premium_until) VALUES ($1, $2, $3, $4, CASE WHEN $5::boolean THEN NOW() + INTERVAL '1 month' ELSE NULL END)
        RETURNING ${SAFE_COLUMNS}`,
-      [name, email, hashedPassword, role]
+      [name, email, hashedPassword, role, isPremiumEnabled]
     );
     return res.rows[0] as SafeUser;
   },
 
   createOAuthUser: async ({ name, email, googleId, avatarUrl }: CreateOAuthUserInput): Promise<SafeUser> => {
+    const isPremiumEnabled = await Setting.isActive('free_premium_on_signup');
     const res = await pool.query(
       `INSERT INTO users (name, email, google_id, avatar_url, auth_provider, is_verified, premium_until)
-       VALUES ($1, $2, $3, $4, 'google', TRUE, NOW() + INTERVAL '1 month')
+       VALUES ($1, $2, $3, $4, 'google', TRUE, CASE WHEN $5::boolean THEN NOW() + INTERVAL '1 month' ELSE NULL END)
        RETURNING ${SAFE_COLUMNS}`,
-      [name, email, googleId, avatarUrl || null]
+      [name, email, googleId, avatarUrl || null, isPremiumEnabled]
     );
     return res.rows[0] as SafeUser;
   },
