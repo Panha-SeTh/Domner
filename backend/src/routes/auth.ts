@@ -70,7 +70,10 @@ router.post('/register', authLimiter, async (req: Request, res: Response) => {
   try {
     user = await User.create({ name, email, password, role: 'student' });
     background('telegram notify new user', notifyNewUser(user.id, user.created_at, user.premium_until));
-    background('premium welcome email', sendPremiumWelcomeEmail(user.email, user.name));
+    
+    if (user.premium_until) {
+      background('premium welcome email', sendPremiumWelcomeEmail(user.email, user.name));
+    }
   } catch (err) {
     console.error('Register – create user error:', err);
     return res.status(500).json({ error: 'Could not create account. Please try again.' });
