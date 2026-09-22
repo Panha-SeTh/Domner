@@ -898,3 +898,6 @@ export const uploadMentorAvatar = async (file: File) => {
 
   return res.json() as Promise<{ url: string }>;
 };
+
+export const fetchSettings = () => get<Record<string, boolean>>('/settings');
+export const updateSetting = (key: string, is_active: boolean) => sendJson<{ message: string }>('PUT', `/settings/${key}`, { is_active });
