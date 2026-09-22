@@ -23,6 +23,8 @@ const NAV: ({ href: string; label: string; openCount?: boolean } | { heading: st
   { href: "/admin/quiz", label: "Find-your-path quiz" },
   { heading: "Marketing" },
   { href: "/admin/campaigns", label: "Campaigns & Ads" },
+  { heading: "System" },
+  { href: "/admin/settings", label: "Global Settings" },
 ];
 
 /** Requests nobody has answered yet — refreshed on every admin navigation. */
