@@ -323,6 +323,11 @@ const TABLES: string[] = [
     usage_count INTEGER NOT NULL DEFAULT 0,
     deadline TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`,
+  `CREATE TABLE IF NOT EXISTS app_settings (
+    setting_key VARCHAR(50) PRIMARY KEY,
+    is_active BOOLEAN DEFAULT false,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`
 ];
 
@@ -474,7 +479,8 @@ export const TABLE_NAMES = [
   'majors',
   'careers',
   'promo_codes',
-  'users'
+  'users',
+  'app_settings'
 ] as const;
 
 /** Tables the spreadsheets own. Everything else is user-generated. */

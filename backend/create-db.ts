@@ -20,6 +20,14 @@ async function main() {
       ALTER TABLE users ADD COLUMN IF NOT EXISTS premium_until TIMESTAMP;
     `);
 
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS app_settings (
+        setting_key VARCHAR(50) PRIMARY KEY,
+        is_active BOOLEAN DEFAULT false,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
     // Ensure new columns exist for manual payments
     await pool.query(`
       ALTER TABLE transactions 
