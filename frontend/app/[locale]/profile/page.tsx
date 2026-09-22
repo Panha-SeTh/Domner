@@ -14,6 +14,8 @@ import {
   Cake,
   Users,
   Lock,
+  Crown,
+  X,
 } from "lucide-react";
 import Footer from "@/app/components/Footer";
 import { Button, Badge } from "@/app/components/ui";
@@ -77,6 +79,53 @@ export default function ProfilePage() {
   const [pwSaving, setPwSaving] = useState(false);
   const [pwError, setPwError] = useState("");
   const [pwSuccess, setPwSuccess] = useState(false);
+
+  const [showPremiumPopup, setShowPremiumPopup] = useState(false);
+
+  useEffect(() => {
+    if (!user || !isPremium) return;
+    
+    const createdTime = new Date(user.created_at).getTime();
+    const now = Date.now();
+    // Consider them "new" if account created in the last 1 hour
+    const isNew = now - createdTime < 60 * 60 * 1000;
+    
+    if (isNew) {
+      const hasSeen = localStorage.getItem(`premium_popup_seen_${user.id}`);
+      if (!hasSeen) {
+        setShowPremiumPopup(true);
+        localStorage.setItem(`premium_popup_seen_${user.id}`, 'true');
+        
+        // fire confetti
+        import('canvas-confetti').then((confetti) => {
+          const duration = 3500;
+          const end = Date.now() + duration;
+
+          const frame = () => {
+            confetti.default({
+              particleCount: 5,
+              angle: 60,
+              spread: 55,
+              origin: { x: 0 },
+              colors: ['#0284c7', '#38bdf8', '#0f172a']
+            });
+            confetti.default({
+              particleCount: 5,
+              angle: 120,
+              spread: 55,
+              origin: { x: 1 },
+              colors: ['#0284c7', '#38bdf8', '#0f172a']
+            });
+
+            if (Date.now() < end) {
+              requestAnimationFrame(frame);
+            }
+          };
+          frame();
+        });
+      }
+    }
+  }, [user, isPremium]);
 
   useEffect(() => {
     if (!user) return;
@@ -564,6 +613,49 @@ export default function ProfilePage() {
                     </Button>
                   </form>
                 </section>
+              )}
+
+              {/* Premium Welcome Popup */}
+              {showPremiumPopup && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-0">
+                  <div 
+                    className="absolute inset-0 bg-blue-ink/40 backdrop-blur-sm transition-opacity"
+                    onClick={() => setShowPremiumPopup(false)}
+                  />
+                  <div 
+                    className="relative bg-white rounded-2xl p-6 sm:p-10 max-w-sm w-full shadow-2xl text-center"
+                    style={{ animation: '0.4s cubic-bezier(0.16, 1, 0.3, 1) 0s 1 normal forwards running popIn' }}
+                  >
+                    <style>{`
+                      @keyframes popIn {
+                        0% { opacity: 0; transform: scale(0.95); }
+                        100% { opacity: 1; transform: scale(1); }
+                      }
+                    `}</style>
+                    <button 
+                      onClick={() => setShowPremiumPopup(false)}
+                      className="absolute top-4 right-4 text-gray-400 hover:text-blue-ink transition-colors"
+                      aria-label="Close"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                    
+                    <div className="w-16 h-16 bg-sky-deep/10 text-sky-deep rounded-full flex items-center justify-center mx-auto mb-5">
+                      <Crown className="w-8 h-8" />
+                    </div>
+                    
+                    <h3 className="font-display text-2xl font-bold text-blue-ink mb-2">
+                      Congratulations!
+                    </h3>
+                    <p className="text-gray-body font-medium mb-6 leading-relaxed">
+                      You have received 1 Month of <strong className="text-sky-deep">Premium Pro</strong> membership for joining us. Enjoy the full experience!
+                    </p>
+                    
+                    <Button onClick={() => setShowPremiumPopup(false)} className="w-full">
+                      Awesome, thanks!
+                    </Button>
+                  </div>
+                </div>
               )}
             </>
           )}
