@@ -263,16 +263,16 @@ router.post('/', isAuthenticated, verificationLimiter, acceptImages, async (req:
   // a student's submission.
   background(
     'telegram alert',
-    notifyNewRequest({
-      id: created.id,
-      title: created.submitted_title,
-      url: created.submitted_url,
-      note: created.note,
-      riskLevel: autoCheck.level,
-      findings: autoCheck.findings,
-      submittedBy: user ? `${user.name} (${user.email})` : `user #${session.userId}`,
-      imageCount: attachments.length
-    })
+    notifyNewRequest(
+      {
+        id: created.id,
+        title: created.submitted_title,
+        url: created.submitted_url,
+        note: created.note,
+      },
+      images.length > 0 ? images[0].data : undefined,
+      images.length > 0 ? 'screenshot.jpg' : undefined
+    )
   );
 
   // The slow half of the check, after the student already has their answer.
