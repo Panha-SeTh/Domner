@@ -26,6 +26,7 @@ import campaignRoutes from './routes/campaigns';
 import quizRoutes from './routes/quiz';
 const linkCheckRoutes = require('./routes/linkChecks');
 import { initializeChatbot } from './services/chatbot';
+import settingsRoutes from './routes/settings';
 
 const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:3000';
 const isProduction = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
@@ -154,6 +155,7 @@ app.use('/campaigns', campaignRoutes);
 app.use('/link-checks', linkCheckRoutes);
 app.use('/quiz', quizRoutes);
 app.use('/mentors', require('./routes/mentors'));
+app.use('/settings', settingsRoutes);
 
 // Initialize the Telegram Workshop Chatbot (Webhook route if in production, Polling if local)
 initializeChatbot(app);
