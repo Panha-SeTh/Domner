@@ -27,7 +27,7 @@
     "eslint-config-next": "16.3.3",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vitest": "^5.0.1"
+    "vitest": "^2.1.9"
   },
   "allowScripts": {
     "@parcel/watcher@2.6.0": true,
