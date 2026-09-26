@@ -10,6 +10,7 @@ import FeaturedWorkshops from "@/app/components/FeaturedWorkshops";
 import HomePricingSection from "@/app/components/HomePricingSection";
 import AdPopup from "@/app/components/AdPopup";
 import { Button, WaveDivider } from "@/app/components/ui";
+import ScrollReveal from "@/app/components/ScrollReveal";
 import { getScholarships, getCampaigns } from "@/app/lib/api.server";
 import {
   deadlineState,
@@ -157,6 +158,7 @@ export default async function Home() {
       {/* ── How it works ───────────────────────────────────── */}
       <section id="how-it-works" className="py-20 lg:py-24 bg-white">
         <div className="max-w-6xl mx-auto px-6 lg:px-8">
+          <ScrollReveal direction="up">
           <div className="text-center mb-16 max-w-3xl mx-auto">
             <h2 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold text-blue-ink tracking-tight">
               {t("howItWorksTitle")}
@@ -164,8 +166,10 @@ export default async function Home() {
               <span className="text-[#5B9DA2]">{t("howItWorksHighlight")}</span>
             </h2>
           </div>
+          </ScrollReveal>
 
           {/* ── Desktop & Tablet View ── */}
+          <ScrollReveal direction="up" delay={150}>
           <div className="hidden md:block relative pt-2">
             <div
               className="absolute top-1 left-0 right-0 h-12 md:h-14 lg:h-16 pointer-events-none z-0"
@@ -223,6 +227,7 @@ export default async function Home() {
               })}
             </div>
           </div>
+          </ScrollReveal>
 
           {/* ── Mobile View ── */}
           <div className="md:hidden relative w-[330px] mx-auto h-[1080px] pt-1">
@@ -288,6 +293,7 @@ export default async function Home() {
       {/* ── Five Explorers ─────────────────────────────────── */}
       <section id="explorers" className="py-20 lg:py-24 bg-powder scroll-mt-20">
         <div className="max-w-6xl mx-auto px-6 lg:px-8">
+          <ScrollReveal direction="up">
           <div className="text-center mb-14 max-w-2xl mx-auto">
             <h2 className="font-display text-3xl sm:text-4xl lg:text-[2.65rem] font-extrabold text-blue-ink tracking-tight">
               {t("explorersTitle")}
@@ -296,7 +302,9 @@ export default async function Home() {
               {t("explorersSubtitle")}
             </p>
           </div>
+          </ScrollReveal>
 
+          <ScrollReveal direction="up" delay={150}>
           <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4 md:gap-4.5 lg:gap-5">
             {EXPLORER_TITLE_KEYS.map((titleKey, i) => {
               const Icon = EXPLORER_ICONS[i];
@@ -323,6 +331,7 @@ export default async function Home() {
               );
             })}
           </div>
+          </ScrollReveal>
         </div>
       </section>
 
@@ -335,7 +344,7 @@ export default async function Home() {
       <section className="py-20 lg:py-24 bg-white scroll-mt-20" id="verification">
         <div className="max-w-6xl mx-auto px-6 lg:px-8">
           <div className="grid lg:grid-cols-12 gap-10 lg:gap-14 items-stretch">
-            <div className="lg:col-span-6 flex flex-col justify-between">
+            <ScrollReveal direction="left" className="lg:col-span-6 flex flex-col justify-between">
               <div>
                 <div className="inline-flex items-center gap-2 rounded-full bg-sitomo px-3.5 py-1 text-xs font-bold text-sky-deep border border-sky/20 mb-4">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
@@ -403,11 +412,11 @@ export default async function Home() {
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Button>
               </div>
-            </div>
+            </ScrollReveal>
 
-            <div className="lg:col-span-6 flex flex-col">
+            <ScrollReveal direction="right" delay={150} className="lg:col-span-6 flex flex-col">
               <InformationCheckDemo className="h-full" />
-            </div>
+            </ScrollReveal>
           </div>
         </div>
       </section>
@@ -415,6 +424,7 @@ export default async function Home() {
       {/* ── Trust tiles ────────────────────────────────────── */}
       <section className="py-20 lg:py-28 bg-powder">
         <div className="max-w-6xl mx-auto px-6 lg:px-8">
+          <ScrollReveal direction="up">
           <div className="text-center mb-14">
             <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-blue-ink tracking-tight">
               {t("trustTitle")}
@@ -423,7 +433,9 @@ export default async function Home() {
               {t("trustSubtitle")}
             </p>
           </div>
+          </ScrollReveal>
 
+          <ScrollReveal direction="up" delay={150}>
           <div className="mt-2 rounded-lg border border-sky/15 bg-white">
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 divide-y divide-sky/15 sm:divide-y-0 sm:divide-x sm:divide-sky/15">
               {TRUST_TITLE_KEYS.map((titleKey, i) => {
@@ -448,6 +460,7 @@ export default async function Home() {
               })}
             </div>
           </div>
+          </ScrollReveal>
         </div>
       </section>
 
