@@ -86,54 +86,72 @@ export default function OurAchievement() {
   // Trigger scroll-in animation + party popper + pause slideshow when off-screen
   useEffect(() => {
     let fired = false;
+    let canvasEl: HTMLCanvasElement | null = null;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let workerConfetti: any = null;
 
     const colors = ["#5B9DA2", "#A8D5D8", "#F9E04B", "#ffffff", "#b8e0e3", "#FFD700", "#FF6B6B", "#C0E8EA"];
 
-    const fireConfetti = () => {
-      // Scale down on mobile / low-end devices to prevent frame drops
-      const isMobile = window.innerWidth < 768;
-      const isLowEnd = navigator.hardwareConcurrency <= 4;
-      const scale = isMobile || isLowEnd ? 0.3 : 1; // 30% particles on slow devices
-      const p = (n: number) => Math.max(10, Math.round(n * scale));
+    const setupConfetti = async () => {
+      // Create a full-screen canvas that sits on top of everything
+      canvasEl = document.createElement("canvas");
+      canvasEl.style.cssText = "position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9999;";
+      document.body.appendChild(canvasEl);
 
-      // Wave 1 — burst from both corners
-      confetti({ particleCount: p(150), angle: 60,  spread: 80, origin: { x: 0,   y: 0.7 }, colors, scalar: 1.2 });
-      confetti({ particleCount: p(150), angle: 120, spread: 80, origin: { x: 1,   y: 0.7 }, colors, scalar: 1.2 });
+      const supportsWorker = typeof OffscreenCanvas !== "undefined";
 
-      // Wave 2 — center cannon up
+      // Use Web Worker mode if browser supports it — completely off main thread
+      workerConfetti = confetti.create(canvasEl, {
+        resize: true,
+        useWorker: supportsWorker, // 🔑 off-main-thread physics
+        disableForReducedMotion: true, // respect accessibility setting
+      });
+    };
+
+    const fireConfetti = async () => {
+      if (!workerConfetti) return;
+
+      // Fire 5 waves — all physics runs in the Web Worker, never touching main thread
+      workerConfetti({ particleCount: 120, angle: 60,  spread: 80, origin: { x: 0,   y: 0.7 }, colors, scalar: 1.2 });
+      workerConfetti({ particleCount: 120, angle: 120, spread: 80, origin: { x: 1,   y: 0.7 }, colors, scalar: 1.2 });
+
       setTimeout(() => {
-        confetti({ particleCount: p(120), angle: 90, spread: 100, origin: { x: 0.5, y: 0.8 }, colors, scalar: 1.3 });
+        workerConfetti({ particleCount: 100, angle: 90, spread: 100, origin: { x: 0.5, y: 0.8 }, colors, scalar: 1.3 });
       }, 200);
 
-      // Wave 3 — sides again
       setTimeout(() => {
-        confetti({ particleCount: p(100), angle: 55,  spread: 70, origin: { x: 0.1, y: 0.6 }, colors, scalar: 1.1 });
-        confetti({ particleCount: p(100), angle: 125, spread: 70, origin: { x: 0.9, y: 0.6 }, colors, scalar: 1.1 });
+        workerConfetti({ particleCount: 80, angle: 55,  spread: 70, origin: { x: 0.1, y: 0.6 }, colors, scalar: 1.1 });
+        workerConfetti({ particleCount: 80, angle: 125, spread: 70, origin: { x: 0.9, y: 0.6 }, colors, scalar: 1.1 });
       }, 400);
 
-      // Wave 4 — grand finale center burst
       setTimeout(() => {
-        confetti({ particleCount: p(200), angle: 90, spread: 120, origin: { x: 0.5, y: 0.9 }, colors, scalar: 1.4, ticks: 200 });
+        workerConfetti({ particleCount: 160, angle: 90, spread: 120, origin: { x: 0.5, y: 0.9 }, colors, scalar: 1.4, ticks: 200 });
       }, 600);
 
-      // Wave 5 — trailing trickle (desktop only — skip on mobile to save CPU)
-      if (!isMobile && !isLowEnd) {
-        setTimeout(() => {
-          confetti({ particleCount: 60, angle: 80,  spread: 50, origin: { x: 0.2, y: 0.3 }, colors, scalar: 0.9, gravity: 0.6 });
-          confetti({ particleCount: 60, angle: 100, spread: 50, origin: { x: 0.8, y: 0.3 }, colors, scalar: 0.9, gravity: 0.6 });
-        }, 800);
-      }
+      setTimeout(() => {
+        workerConfetti({ particleCount: 50, angle: 80,  spread: 50, origin: { x: 0.2, y: 0.3 }, colors, scalar: 0.9, gravity: 0.6 });
+        workerConfetti({ particleCount: 50, angle: 100, spread: 50, origin: { x: 0.8, y: 0.3 }, colors, scalar: 0.9, gravity: 0.6 });
+      }, 800);
+
+      // Clean up canvas after confetti is done
+      setTimeout(() => {
+        canvasEl?.remove();
+        canvasEl = null;
+        workerConfetti = null;
+      }, 4000);
     };
+
+    // Set up the worker canvas ahead of time
+    setupConfetti();
 
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
-          setInView(true);       // trigger entrance animation (once)
+          setInView(true);
           isVisibleRef.current = true;
           if (!fired) {
             fired = true;
-            // Wait for slide-in animation to fully finish (750ms), then fire.
-            // requestIdleCallback ensures it won't steal frames from the animation.
+            // Fire after slide-in animation (750ms) finishes, using idle time
             setTimeout(() => {
               if ("requestIdleCallback" in window) {
                 (window as Window & { requestIdleCallback: (cb: () => void, opts?: { timeout: number }) => void })
@@ -150,7 +168,10 @@ export default function OurAchievement() {
       { threshold: 0.15 }
     );
     if (sectionRef.current) observer.observe(sectionRef.current);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      canvasEl?.remove();
+    };
   }, []);
 
   useEffect(() => {
