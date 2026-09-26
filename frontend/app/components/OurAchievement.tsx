@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
+import confetti from "canvas-confetti";
 
 function preloadImage(src: string) {
   if (typeof window === "undefined") return;
@@ -82,13 +83,41 @@ export default function OurAchievement() {
   const sectionRef = useRef<HTMLElement>(null);
   const isVisibleRef = useRef(false);
 
-  // Trigger scroll-in animation + pause slideshow when off-screen
+  // Trigger scroll-in animation + party popper + pause slideshow when off-screen
   useEffect(() => {
+    let fired = false;
+
+    const fireConfetti = () => {
+      // Left side party popper 🎉
+      confetti({
+        particleCount: 80,
+        angle: 60,
+        spread: 70,
+        origin: { x: 0, y: 0.65 },
+        colors: ["#5B9DA2", "#A8D5D8", "#F9E04B", "#ffffff", "#b8e0e3"],
+        scalar: 1.1,
+      });
+      // Right side party popper 🎉
+      confetti({
+        particleCount: 80,
+        angle: 120,
+        spread: 70,
+        origin: { x: 1, y: 0.65 },
+        colors: ["#5B9DA2", "#A8D5D8", "#F9E04B", "#ffffff", "#b8e0e3"],
+        scalar: 1.1,
+      });
+    };
+
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
           setInView(true);       // trigger entrance animation (once)
           isVisibleRef.current = true;
+          if (!fired) {
+            fired = true;
+            // Fire confetti slightly after the slide-in animation starts
+            setTimeout(fireConfetti, 400);
+          }
         } else {
           isVisibleRef.current = false;
         }
