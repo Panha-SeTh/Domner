@@ -124,8 +124,16 @@ export default function OurAchievement() {
           isVisibleRef.current = true;
           if (!fired) {
             fired = true;
-            // Fire confetti slightly after the slide-in animation starts
-            setTimeout(fireConfetti, 400);
+            // Wait for slide-in animation to fully finish (750ms), then fire.
+            // requestIdleCallback ensures it won't steal frames from the animation.
+            setTimeout(() => {
+              if ("requestIdleCallback" in window) {
+                (window as Window & { requestIdleCallback: (cb: () => void, opts?: { timeout: number }) => void })
+                  .requestIdleCallback(() => fireConfetti(), { timeout: 500 });
+              } else {
+                fireConfetti();
+              }
+            }, 900);
           }
         } else {
           isVisibleRef.current = false;
