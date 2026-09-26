@@ -14,9 +14,8 @@ const AnimatedImageSlot = ({ images, currentIndex }: { images: string[]; current
           alt="Achievement"
           fill
           unoptimized
-          className={`object-cover transition-opacity duration-1000 ease-in-out ${
-            index === currentIndex ? "opacity-100" : "opacity-0"
-          }`}
+          className={`object-cover transition-opacity duration-1000 ease-in-out ${index === currentIndex ? "opacity-100" : "opacity-0"
+            }`}
           sizes="(max-width: 768px) 100vw, 33vw"
         />
       ))}
@@ -27,7 +26,7 @@ const AnimatedImageSlot = ({ images, currentIndex }: { images: string[]; current
 export default function OurAchievement() {
   const t = useTranslations("ourAchievement");
   const allImages = Array.from({ length: 45 }, (_, i) => `/images/awards/award-${i + 1}.jpg`);
-  
+
   const [visible, setVisible] = useState<number[]>([0, 1, 2]);
   const deckRef = useRef<number[]>([]);
 
@@ -36,7 +35,7 @@ export default function OurAchievement() {
       if (deckRef.current.length === 0) {
         // Create a new deck, excluding the ones currently on screen to prevent duplicates
         let newDeck = Array.from({ length: allImages.length }, (_, i) => i).filter(i => !currentVisible.includes(i));
-        
+
         // Shuffle the new deck
         for (let i = newDeck.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
