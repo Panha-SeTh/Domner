@@ -139,41 +139,17 @@ export default function OurAchievement() {
     if (typeof window === "undefined") return;
 
     const timers: ReturnType<typeof setTimeout>[] = [];
-    let canvasEl: HTMLCanvasElement | null = null;
-    let shoot: confetti.CreateTypes | null = null;
 
-    /* --- Confetti setup ---------------------------------------- */
-    function setupCanvas(): void {
-      canvasEl = document.createElement("canvas");
-      canvasEl.style.cssText =
-        "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9999;";
-      document.body.appendChild(canvasEl);
-      shoot = confetti.create(canvasEl, {
-        resize: true,
-        useWorker: typeof OffscreenCanvas !== "undefined",
-        disableForReducedMotion: true,
-      });
-    }
-
+    /* --- Confetti ---------------------------------------- */
     function fireConfetti(): void {
-      if (!shoot) return;
       CONFETTI_WAVES.forEach(({ opts, delay }) => {
         const id = setTimeout(
-          () => shoot!({ ...opts, colors: CONFETTI_COLORS }),
+          () => confetti({ ...opts, colors: CONFETTI_COLORS, disableForReducedMotion: true }),
           delay
         );
         timers.push(id);
       });
-      // Tear down canvas after last wave finishes
-      const cleanup = setTimeout(() => {
-        canvasEl?.remove();
-        canvasEl = null;
-        shoot = null;
-      }, LAST_WAVE_DELAY + 3000);
-      timers.push(cleanup);
     }
-
-    setupCanvas();
 
     /* --- Slideshow --------------------------------------------- */
     drawCard([0, 1, 2]);
