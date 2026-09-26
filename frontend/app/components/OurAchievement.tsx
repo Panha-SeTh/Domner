@@ -4,62 +4,69 @@ import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 
-// Silently preload an image so it's in the browser cache before we show it
 function preloadImage(src: string) {
   if (typeof window === "undefined") return;
   const img = new window.Image();
   img.src = src;
 }
 
-/**
- * True crossfade: keeps 2 <Image> elements stacked.
- * The incoming image fades in on top while the outgoing one stays below.
- * No blank gap ever occurs.
- */
 const AnimatedImageSlot = ({
   src,
+  direction,
+  inView,
+  delay,
 }: {
   src: string;
+  direction: "left" | "center" | "right";
+  inView: boolean;
+  delay: number;
 }) => {
-  // "layers" is always [bottom, top].  Top fades in; bottom is the old image.
   const [layers, setLayers] = useState<[string, string]>([src, src]);
   const [topVisible, setTopVisible] = useState(true);
 
   useEffect(() => {
-    // When src changes, push old src to bottom and new src to top (invisible)
     setLayers(([, current]) => [current, src]);
-    setTopVisible(false); // top starts invisible
-
-    // Next tick: fade top in
+    setTopVisible(false);
     const raf = requestAnimationFrame(() => {
       requestAnimationFrame(() => setTopVisible(true));
     });
     return () => cancelAnimationFrame(raf);
   }, [src]);
 
+  const translateX =
+    direction === "left" ? "-60px" : direction === "right" ? "60px" : "0px";
+
   return (
-    <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden shadow-lg border border-sky/15 bg-neutral-100">
-      {/* Bottom layer — old image */}
-      <Image
-        src={layers[0]}
-        alt="Achievement"
-        fill
-        unoptimized
-        className="object-cover"
-        sizes="(max-width: 768px) 100vw, 33vw"
-      />
-      {/* Top layer — new image, crossfades in */}
-      <Image
-        key={layers[1]}
-        src={layers[1]}
-        alt="Achievement"
-        fill
-        unoptimized
-        className={`object-cover transition-opacity duration-[1200ms] ease-in-out ${
-          topVisible ? "opacity-100" : "opacity-0"
-        }`}
-        sizes="(max-width: 768px) 100vw, 33vw"
-      />
+    <div
+      style={{
+        transform: inView ? "translateX(0) translateY(0)" : `translateX(${translateX}) translateY(30px)`,
+        opacity: inView ? 1 : 0,
+        transition: `transform 0.75s cubic-bezier(0.22,1,0.36,1) ${delay}ms, opacity 0.75s ease ${delay}ms`,
+      }}
+    >
+      <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden shadow-lg border border-sky/15 bg-neutral-100">
+        {/* Bottom layer — old image */}
+        <Image
+          src={layers[0]}
+          alt="Achievement"
+          fill
+          unoptimized
+          className="object-cover"
+          sizes="(max-width: 768px) 100vw, 33vw"
+        />
+        {/* Top layer — new image, crossfades in */}
+        <Image
+          key={layers[1]}
+          src={layers[1]}
+          alt="Achievement"
+          fill
+          unoptimized
+          className={`object-cover transition-opacity duration-[1200ms] ease-in-out ${
+            topVisible ? "opacity-100" : "opacity-0"
+          }`}
+          sizes="(max-width: 768px) 100vw, 33vw"
+        />
+      </div>
     </div>
   );
 };
@@ -70,15 +77,23 @@ export default function OurAchievement() {
   const allImages = Array.from({ length: 49 }, (_, i) => `${STORAGE_URL}/award-${i + 1}.webp`);
 
   const [visible, setVisible] = useState<[number, number, number]>([0, 1, 2]);
+  const [inView, setInView] = useState(false);
   const deckRef = useRef<number[]>([]);
   const sectionRef = useRef<HTMLElement>(null);
-  const isVisible = useRef(false);
+  const isVisibleRef = useRef(false);
 
-  // Pause slideshow when section is scrolled out of view
+  // Trigger scroll-in animation + pause slideshow when off-screen
   useEffect(() => {
     const observer = new IntersectionObserver(
-      ([entry]) => { isVisible.current = entry.isIntersecting; },
-      { threshold: 0.1 }
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setInView(true);       // trigger entrance animation (once)
+          isVisibleRef.current = true;
+        } else {
+          isVisibleRef.current = false;
+        }
+      },
+      { threshold: 0.15 }
     );
     if (sectionRef.current) observer.observe(sectionRef.current);
     return () => observer.disconnect();
@@ -98,23 +113,20 @@ export default function OurAchievement() {
       return deckRef.current.pop()!;
     };
 
-    // Initialise deck and preload the first wave of images
     drawCard([0, 1, 2]);
     allImages.slice(0, 9).forEach(preloadImage);
 
     const cycle = (colIndex: 0 | 1 | 2) => {
-      if (!isVisible.current) return;
+      if (!isVisibleRef.current) return;
       setVisible(prev => {
         const next: [number, number, number] = [...prev] as [number, number, number];
         const newIdx = drawCard([...prev]);
         next[colIndex] = newIdx;
-        // Preload the NEXT image silently before it's needed
         preloadImage(allImages[newIdx]);
         return next;
       });
     };
 
-    // Stagger columns so they never switch at the same time
     const interval1 = setInterval(() => cycle(0), 4500);
     const interval2 = setInterval(() => cycle(1), 6000);
     const interval3 = setInterval(() => cycle(2), 7500);
@@ -129,7 +141,16 @@ export default function OurAchievement() {
   return (
     <section ref={sectionRef} className="py-20 lg:py-24 bg-powder" id="achievement">
       <div className="max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-16 max-w-3xl mx-auto">
+
+        {/* Title block — fades up */}
+        <div
+          className="text-center mb-16 max-w-3xl mx-auto"
+          style={{
+            transform: inView ? "translateY(0)" : "translateY(40px)",
+            opacity: inView ? 1 : 0,
+            transition: "transform 0.7s cubic-bezier(0.22,1,0.36,1), opacity 0.7s ease",
+          }}
+        >
           <h2 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold text-blue-ink tracking-tight">
             {t("title")}
             <br />
@@ -140,11 +161,13 @@ export default function OurAchievement() {
           </p>
         </div>
 
+        {/* 3 columns — slide in from left / bottom / right */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-10">
-          <AnimatedImageSlot src={allImages[visible[0]]} />
-          <AnimatedImageSlot src={allImages[visible[1]]} />
-          <AnimatedImageSlot src={allImages[visible[2]]} />
+          <AnimatedImageSlot src={allImages[visible[0]]} direction="left"   inView={inView} delay={0}   />
+          <AnimatedImageSlot src={allImages[visible[1]]} direction="center" inView={inView} delay={150} />
+          <AnimatedImageSlot src={allImages[visible[2]]} direction="right"  inView={inView} delay={300} />
         </div>
+
       </div>
     </section>
   );
