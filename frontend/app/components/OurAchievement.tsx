@@ -67,7 +67,7 @@ const AnimatedImageSlot = ({
 export default function OurAchievement() {
   const t = useTranslations("ourAchievement");
   const STORAGE_URL = "https://k3gi8.upcloudobjects.com/domner-media/awards";
-  const allImages = Array.from({ length: 49 }, (_, i) => `${STORAGE_URL}/award-${i + 1}.jpg`);
+  const allImages = Array.from({ length: 49 }, (_, i) => `${STORAGE_URL}/award-${i + 1}.webp`);
 
   const [visible, setVisible] = useState<[number, number, number]>([0, 1, 2]);
   const deckRef = useRef<number[]>([]);
