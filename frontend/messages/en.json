@@ -1048,5 +1048,11 @@
       "signUp": "Create a free account",
       "signIn": "Sign in"
     }
+  },
+  "ourAchievement": {
+    "awardWinning": "Award Winning",
+    "title": "Our Achievement",
+    "highlight": "The Best Social Impact Award",
+    "description": "We are honored to be recognized for our dedication to making a positive difference in the community. This award reflects our ongoing commitment to social impact and empowering the next generation."
   }
 }

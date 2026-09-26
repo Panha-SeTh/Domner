@@ -2,6 +2,7 @@ import { Link } from "@/src/i18n";
 import { getTranslations } from "next-intl/server";
 import Footer from "@/app/components/Footer";
 import HeroSlider from "@/app/components/HeroSlider";
+import OurAchievement from "@/app/components/OurAchievement";
 import ScholarshipCard from "@/app/components/ScholarshipCard";
 import InformationCheckDemo from "@/app/components/InformationCheckDemo";
 import InteractiveCTA from "@/app/components/InteractiveCTA";
@@ -147,6 +148,11 @@ export default async function Home() {
 
       {/* ── Hero Slider ────────────────────────────────────── */}
       <HeroSlider />
+
+      {/* ── Our Achievement ────────────────────────────────── */}
+      <OurAchievement />
+
+      <WaveDivider tone="powder" direction="bottom" />
 
       {/* ── How it works ───────────────────────────────────── */}
       <section id="how-it-works" className="py-20 lg:py-24 bg-white">
