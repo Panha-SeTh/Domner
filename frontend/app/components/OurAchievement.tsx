@@ -4,47 +4,59 @@ import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 
-// Preloads an image in the background so it's ready before being shown
+// Silently preload an image so it's in the browser cache before we show it
 function preloadImage(src: string) {
   if (typeof window === "undefined") return;
   const img = new window.Image();
   img.src = src;
 }
 
+/**
+ * True crossfade: keeps 2 <Image> elements stacked.
+ * The incoming image fades in on top while the outgoing one stays below.
+ * No blank gap ever occurs.
+ */
 const AnimatedImageSlot = ({
-  images,
-  currentIndex,
+  src,
 }: {
-  images: string[];
-  currentIndex: number;
+  src: string;
 }) => {
-  const [displayed, setDisplayed] = useState(currentIndex);
-  const [fading, setFading] = useState(false);
+  // "layers" is always [bottom, top].  Top fades in; bottom is the old image.
+  const [layers, setLayers] = useState<[string, string]>([src, src]);
+  const [topVisible, setTopVisible] = useState(true);
 
   useEffect(() => {
-    if (currentIndex === displayed) return;
+    // When src changes, push old src to bottom and new src to top (invisible)
+    setLayers(([, current]) => [current, src]);
+    setTopVisible(false); // top starts invisible
 
-    // Fade out current, then swap image, then fade in
-    setFading(true);
-    const swap = setTimeout(() => {
-      setDisplayed(currentIndex);
-      setFading(false);
-    }, 600); // half of transition duration
-
-    return () => clearTimeout(swap);
-  }, [currentIndex]); // eslint-disable-line
+    // Next tick: fade top in
+    const raf = requestAnimationFrame(() => {
+      requestAnimationFrame(() => setTopVisible(true));
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [src]);
 
   return (
-    <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden shadow-lg border border-sky/15 bg-white/60">
+    <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden shadow-lg border border-sky/15 bg-neutral-100">
+      {/* Bottom layer — old image */}
       <Image
-        key={images[displayed]}
-        src={images[displayed]}
+        src={layers[0]}
         alt="Achievement"
         fill
         unoptimized
-        priority={false}
-        className={`object-cover transition-opacity duration-700 ease-in-out ${
-          fading ? "opacity-0" : "opacity-100"
+        className="object-cover"
+        sizes="(max-width: 768px) 100vw, 33vw"
+      />
+      {/* Top layer — new image, crossfades in */}
+      <Image
+        key={layers[1]}
+        src={layers[1]}
+        alt="Achievement"
+        fill
+        unoptimized
+        className={`object-cover transition-opacity duration-[1200ms] ease-in-out ${
+          topVisible ? "opacity-100" : "opacity-0"
         }`}
         sizes="(max-width: 768px) 100vw, 33vw"
       />
@@ -57,12 +69,12 @@ export default function OurAchievement() {
   const STORAGE_URL = "https://k3gi8.upcloudobjects.com/domner-media/awards";
   const allImages = Array.from({ length: 49 }, (_, i) => `${STORAGE_URL}/award-${i + 1}.jpg`);
 
-  const [visible, setVisible] = useState<number[]>([0, 1, 2]);
+  const [visible, setVisible] = useState<[number, number, number]>([0, 1, 2]);
   const deckRef = useRef<number[]>([]);
   const sectionRef = useRef<HTMLElement>(null);
   const isVisible = useRef(false);
 
-  // Only run slideshow when section is in view
+  // Pause slideshow when section is scrolled out of view
   useEffect(() => {
     const observer = new IntersectionObserver(
       ([entry]) => { isVisible.current = entry.isIntersecting; },
@@ -86,27 +98,26 @@ export default function OurAchievement() {
       return deckRef.current.pop()!;
     };
 
-    // Prime the deck with initial 3 visible
+    // Initialise deck and preload the first wave of images
     drawCard([0, 1, 2]);
+    allImages.slice(0, 9).forEach(preloadImage);
 
-    // Preload the first few images immediately so they're ready
-    allImages.slice(0, 6).forEach(preloadImage);
-
-    const cycle = (colIndex: number) => {
+    const cycle = (colIndex: 0 | 1 | 2) => {
+      if (!isVisible.current) return;
       setVisible(prev => {
-        if (!isVisible.current) return prev; // pause when off-screen
-        const next = [...prev];
-        const newIdx = drawCard(prev);
+        const next: [number, number, number] = [...prev] as [number, number, number];
+        const newIdx = drawCard([...prev]);
         next[colIndex] = newIdx;
-        // Preload the upcoming image silently in the background
+        // Preload the NEXT image silently before it's needed
         preloadImage(allImages[newIdx]);
         return next;
       });
     };
 
-    const interval1 = setInterval(() => cycle(0), 4000);
-    const interval2 = setInterval(() => cycle(1), 5500);
-    const interval3 = setInterval(() => cycle(2), 7000);
+    // Stagger columns so they never switch at the same time
+    const interval1 = setInterval(() => cycle(0), 4500);
+    const interval2 = setInterval(() => cycle(1), 6000);
+    const interval3 = setInterval(() => cycle(2), 7500);
 
     return () => {
       clearInterval(interval1);
@@ -130,9 +141,9 @@ export default function OurAchievement() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-10">
-          <AnimatedImageSlot images={allImages} currentIndex={visible[0]} />
-          <AnimatedImageSlot images={allImages} currentIndex={visible[1]} />
-          <AnimatedImageSlot images={allImages} currentIndex={visible[2]} />
+          <AnimatedImageSlot src={allImages[visible[0]]} />
+          <AnimatedImageSlot src={allImages[visible[1]]} />
+          <AnimatedImageSlot src={allImages[visible[2]]} />
         </div>
       </div>
     </section>
