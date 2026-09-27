@@ -207,7 +207,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               Signed Out
             </h3>
             <p className="text-xs sm:text-sm text-gray-soft font-semibold mb-6 flex items-center justify-center gap-1.5">
-              <span>Redirecting to an>
+              <span>Redirecting</span>
                 <span className="inline-flex gap-0.5">
                   <span className="w-1 h-1 rounded-full bg-sky-deep animate-bounce [animation-delay:-0.3s]" />
                   <span className="w-1 h-1 rounded-full bg-sky-deep animate-bounce [animation-delay:-0.15s]" />
