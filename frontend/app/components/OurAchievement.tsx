@@ -24,11 +24,34 @@ const LAST_WAVE_DELAY = 800;
 
 /* ── Utilities ─────────────────────────────────────────────── */
 
-function preloadImage(src: string): void {
-  // Guard: runs only in browser (never on the server)
-  if (typeof window === "undefined") return;
-  const img = new window.Image();
-  img.src = src;
+function preloadAndDecode(src: string): Promise<void> {
+  if (typeof window === "undefined") return Promise.resolve();
+  return new Promise((resolve) => {
+    const img = new window.Image();
+    const timeout = setTimeout(resolve, 3500);
+    img.src = src;
+    if (typeof img.decode === "function") {
+      img
+        .decode()
+        .then(() => {
+          clearTimeout(timeout);
+          resolve();
+        })
+        .catch(() => {
+          clearTimeout(timeout);
+          resolve();
+        });
+    } else {
+      img.onload = () => {
+        clearTimeout(timeout);
+        resolve();
+      };
+      img.onerror = () => {
+        clearTimeout(timeout);
+        resolve();
+      };
+    }
+  });
 }
 
 function shuffle<T>(arr: T[]): T[] {
@@ -39,7 +62,7 @@ function shuffle<T>(arr: T[]): T[] {
   return arr;
 }
 
-/* ── AnimatedImageSlot ─────────────────────────────────────── */
+/* ── AnimatedImageSlot (Permanent Dual-Buffer Crossfade) ───── */
 
 interface SlotProps {
   src: string;
@@ -48,50 +71,240 @@ interface SlotProps {
   delay: number;
 }
 
-const AnimatedImageSlot = memo(function AnimatedImageSlot({ src, direction, inView, delay }: SlotProps) {
-  const [layers, setLayers] = useState<[string, string]>([src, src]);
-  const [topVisible, setTopVisible] = useState(true);
+interface TransitionMotionPreset {
+  name: string;
+  getBaseTransform: (isTransitioning: boolean) => string;
+  incomingInitial: string;
+  incomingActive: string;
+  easing: string;
+}
+
+const TRANSITION_PRESETS: TransitionMotionPreset[] = [
+  // 1. Ken Burns Deep Focal Zoom In
+  {
+    name: "zoom-in",
+    getBaseTransform: (t) => (t ? "scale(0.93)" : "scale(1)"),
+    incomingInitial: "scale(1.10)",
+    incomingActive: "scale(1.0)",
+    easing: "cubic-bezier(0.25, 1, 0.5, 1)",
+  },
+  // 2. Ken Burns Expansion Zoom Out
+  {
+    name: "zoom-out",
+    getBaseTransform: (t) => (t ? "scale(1.06)" : "scale(1)"),
+    incomingInitial: "scale(0.92)",
+    incomingActive: "scale(1.0)",
+    easing: "cubic-bezier(0.25, 1, 0.5, 1)",
+  },
+  // 3. Lateral Sweep Left-to-Right
+  {
+    name: "sweep-left",
+    getBaseTransform: (t) => (t ? "scale(0.96) translateX(22px)" : "scale(1) translateX(0px)"),
+    incomingInitial: "scale(1.05) translateX(-26px)",
+    incomingActive: "scale(1) translateX(0px)",
+    easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+  },
+  // 4. Lateral Sweep Right-to-Left
+  {
+    name: "sweep-right",
+    getBaseTransform: (t) => (t ? "scale(0.96) translateX(-22px)" : "scale(1) translateX(0px)"),
+    incomingInitial: "scale(1.05) translateX(26px)",
+    incomingActive: "scale(1) translateX(0px)",
+    easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+  },
+  // 5. Vertical Elevation Rise (Upward Float)
+  {
+    name: "rise-up",
+    getBaseTransform: (t) => (t ? "scale(0.96) translateY(-20px)" : "scale(1) translateY(0px)"),
+    incomingInitial: "scale(1.04) translateY(26px)",
+    incomingActive: "scale(1) translateY(0px)",
+    easing: "cubic-bezier(0.2, 1, 0.3, 1)",
+  },
+  // 6. Vertical Cascade Drop (Downward Glide)
+  {
+    name: "drop-down",
+    getBaseTransform: (t) => (t ? "scale(0.96) translateY(20px)" : "scale(1) translateY(0px)"),
+    incomingInitial: "scale(1.04) translateY(-26px)",
+    incomingActive: "scale(1) translateY(0px)",
+    easing: "cubic-bezier(0.2, 1, 0.3, 1)",
+  },
+  // 7. Diagonal Glide (Top-Left to Bottom-Right)
+  {
+    name: "diagonal-nw",
+    getBaseTransform: (t) => (t ? "scale(0.96) translate(16px, 16px)" : "scale(1) translate(0px, 0px)"),
+    incomingInitial: "scale(1.05) translate(-20px, -20px)",
+    incomingActive: "scale(1) translate(0px, 0px)",
+    easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+  },
+  // 8. Diagonal Glide (Bottom-Left to Top-Right)
+  {
+    name: "diagonal-sw",
+    getBaseTransform: (t) => (t ? "scale(0.96) translate(16px, -16px)" : "scale(1) translate(0px, 0px)"),
+    incomingInitial: "scale(1.05) translate(-20px, 20px)",
+    incomingActive: "scale(1) translate(0px, 0px)",
+    easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+  },
+];
+
+interface LayerState {
+  src: string;
+  opacity: number;
+  transform: string;
+  zIndex: number;
+  transition: string;
+}
+
+const AnimatedImageSlot = memo(function AnimatedImageSlot({
+  src,
+  direction,
+  inView,
+  delay,
+}: SlotProps) {
+  // Two permanent ping-pong layers — neither layer is ever destroyed from DOM
+  const [layers, setLayers] = useState<[LayerState, LayerState]>([
+    {
+      src: src,
+      opacity: 1,
+      transform: "scale(1)",
+      zIndex: 2,
+      transition: "none",
+    },
+    {
+      src: src,
+      opacity: 0,
+      transform: "scale(1)",
+      zIndex: 1,
+      transition: "none",
+    },
+  ]);
+
+  const activeSlotRef = useRef<0 | 1>(0);
+  const lastPresetRef = useRef(-1);
+  const prevSrcRef = useRef(src);
 
   useEffect(() => {
-    setLayers(([, current]) => [current, src]);
-    setTopVisible(false);
-    const raf = requestAnimationFrame(() =>
-      requestAnimationFrame(() => setTopVisible(true))
-    );
-    return () => cancelAnimationFrame(raf);
+    if (src === prevSrcRef.current) return;
+    prevSrcRef.current = src;
+
+    const currentActive = activeSlotRef.current;
+    const incomingSlot = (1 - currentActive) as 0 | 1;
+
+    // Pick a random transition preset, avoiding the exact same one back-to-back
+    let nextPreset = Math.floor(Math.random() * TRANSITION_PRESETS.length);
+    if (nextPreset === lastPresetRef.current) {
+      nextPreset = (nextPreset + 1) % TRANSITION_PRESETS.length;
+    }
+    lastPresetRef.current = nextPreset;
+    const preset = TRANSITION_PRESETS[nextPreset];
+
+    // Stage 1: Load new image into the background/idle layer (completely invisible)
+    setLayers((prev) => {
+      const next = [...prev] as [LayerState, LayerState];
+      next[incomingSlot] = {
+        src: src,
+        opacity: 0,
+        transform: preset.incomingInitial,
+        zIndex: 2,
+        transition: "none",
+      };
+      next[currentActive] = {
+        ...next[currentActive],
+        zIndex: 1,
+        transition: "none",
+      };
+      return next;
+    });
+
+    let raf1 = 0;
+    let raf2 = 0;
+
+    // Stage 2: In next render frame, animate both layers smoothly
+    raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        setLayers((prev) => {
+          const next = [...prev] as [LayerState, LayerState];
+          next[incomingSlot] = {
+            ...next[incomingSlot],
+            opacity: 1,
+            transform: preset.incomingActive,
+            zIndex: 2,
+            transition: `transform 1000ms ${preset.easing}, opacity 900ms ease`,
+          };
+          next[currentActive] = {
+            ...next[currentActive],
+            opacity: 0,
+            transform: preset.getBaseTransform(true),
+            zIndex: 1,
+            transition: `transform 1000ms ${preset.easing}, opacity 900ms ease`,
+          };
+          return next;
+        });
+      });
+    });
+
+    // Stage 3: After transition completes, lock the active slot without any unmounting
+    const timer = setTimeout(() => {
+      activeSlotRef.current = incomingSlot;
+      setLayers((prev) => {
+        const next = [...prev] as [LayerState, LayerState];
+        next[incomingSlot] = {
+          ...next[incomingSlot],
+          transition: "none",
+        };
+        next[currentActive] = {
+          ...next[currentActive],
+          transition: "none",
+        };
+        return next;
+      });
+    }, 1050);
+
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+      clearTimeout(timer);
+    };
   }, [src]);
 
-  const translateX = direction === "left" ? "-60px" : direction === "right" ? "60px" : "0px";
+  const initialTranslateX = direction === "left" ? "-60px" : direction === "right" ? "60px" : "0px";
 
   return (
     <div
       style={{
-        transform: inView ? "translateX(0) translateY(0)" : `translateX(${translateX}) translateY(30px)`,
+        transform: inView ? "translateX(0) translateY(0)" : `translateX(${initialTranslateX}) translateY(30px)`,
         opacity: inView ? 1 : 0,
         transition: `transform 0.75s cubic-bezier(0.22,1,0.36,1) ${delay}ms, opacity 0.75s ease ${delay}ms`,
         willChange: "transform, opacity",
       }}
     >
-      <div className="relative w-full aspect-[4/3] rounded-2xl overflow-hidden shadow-md hover:shadow-lg border border-sky/20 dark:border-white/10 bg-neutral-100 dark:bg-slate-800 transition-all duration-300">
-        <Image
-          src={layers[0]}
-          alt="Achievement award"
-          fill
-          unoptimized
-          className="object-cover"
-          sizes="(max-width: 768px) 100vw, 33vw"
-        />
-        <Image
-          key={layers[1]}
-          src={layers[1]}
-          alt="Achievement award"
-          fill
-          unoptimized
-          style={{ willChange: "opacity" }}
-          className={`object-cover transition-opacity duration-[1200ms] ease-in-out ${
-            topVisible ? "opacity-100" : "opacity-0"
-          }`}
-          sizes="(max-width: 768px) 100vw, 33vw"
+      <div className="relative w-full aspect-[4/3] rounded-2xl overflow-hidden shadow-md hover:shadow-lg border border-sky/20 dark:border-white/10 bg-neutral-100 dark:bg-slate-800 transition-all duration-300 isolate">
+        {layers.map((layer, index) => (
+          <div
+            key={index}
+            className="absolute inset-0 w-full h-full"
+            style={{
+              opacity: layer.opacity,
+              transform: layer.transform,
+              zIndex: layer.zIndex,
+              transition: layer.transition,
+              willChange: "transform, opacity",
+            }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={layer.src}
+              alt="Achievement award"
+              loading="eager"
+              decoding="async"
+              className="w-full h-full object-cover select-none pointer-events-none"
+            />
+          </div>
+        ))}
+
+        {/* Subtle cinematic vignette sheen */}
+        <div
+          className="absolute inset-0 pointer-events-none bg-gradient-to-t from-black/20 via-transparent to-black/5 opacity-60 z-10"
+          aria-hidden="true"
         />
       </div>
     </div>
@@ -109,6 +322,7 @@ export default function OurAchievement() {
   );
 
   const [visible, setVisible] = useState<[number, number, number]>([0, 1, 2]);
+  const visibleRef = useRef<[number, number, number]>([0, 1, 2]);
   const [inView, setInView] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
 
@@ -131,11 +345,9 @@ export default function OurAchievement() {
   /**
    * Single unified effect:
    * 1. Intersection observer → entrance animation + confetti (once) + slideshow pause/resume
-   * 2. Slideshow intervals
-   * All browser APIs are guarded — safe on the server (SSR) and during hydration.
+   * 2. Slideshow intervals with offscreen pre-decoding to eliminate render hitches
    */
   useEffect(() => {
-    // SSR guard — this effect only runs in the browser, but be explicit
     if (typeof window === "undefined") return;
 
     const timers: ReturnType<typeof setTimeout>[] = [];
@@ -151,17 +363,27 @@ export default function OurAchievement() {
       });
     }
 
-    /* --- Slideshow --------------------------------------------- */
+    /* --- Slideshow with Pre-Decoding -------------------- */
     drawCard([0, 1, 2]);
-    allImages.slice(0, 9).forEach(preloadImage);
+    // Pre-decode initial candidates in browser cache
+    for (let i = 0; i < 9; i++) {
+      preloadAndDecode(allImages[i]);
+    }
 
-    function cycle(colIndex: 0 | 1 | 2): void {
+    async function cycle(colIndex: 0 | 1 | 2): Promise<void> {
+      if (!isVisibleRef.current) return;
+      const currentCards = visibleRef.current;
+      const newIdx = drawCard(currentCards);
+      const nextSrc = allImages[newIdx];
+
+      // Pre-decode image before initiating state change
+      await preloadAndDecode(nextSrc);
+
       if (!isVisibleRef.current) return;
       setVisible((prev) => {
         const next = [...prev] as [number, number, number];
-        const newIdx = drawCard(prev);
         next[colIndex] = newIdx;
-        preloadImage(allImages[newIdx]);
+        visibleRef.current = next;
         return next;
       });
     }
