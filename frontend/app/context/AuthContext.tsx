@@ -62,7 +62,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setUser(data.user);
           try {
             localStorage.setItem("domner_user", JSON.stringify(data.user));
-          } catch {}
+          } catch { }
         }
       })
       .catch((err) => {
@@ -71,7 +71,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setUser(null);
           try {
             localStorage.removeItem("domner_user");
-          } catch {}
+          } catch { }
         } else {
           // On refresh abort, slow network, or server blip: NEVER log out the cached user!
           console.warn("Session check aborted or offline; preserving cached user.");
@@ -86,7 +86,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser(data.user);
         try {
           localStorage.setItem("domner_user", JSON.stringify(data.user));
-        } catch {}
+        } catch { }
       }
     },
     []
@@ -104,7 +104,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       localStorage.removeItem("domner_user");
       localStorage.removeItem("domner_saved_items_cache");
-    } catch {}
+    } catch { }
     setUser(null);
     try {
       await logoutUser();
@@ -128,7 +128,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(data.user);
       try {
         localStorage.setItem("domner_user", JSON.stringify(data.user));
-      } catch {}
+      } catch { }
     }
   }, []);
 
@@ -138,7 +138,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(data.user);
       try {
         localStorage.setItem("domner_user", JSON.stringify(data.user));
-      } catch {}
+      } catch { }
     }
   }, []);
 
@@ -148,7 +148,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(data.user);
       try {
         localStorage.setItem("domner_user", JSON.stringify(data.user));
-      } catch {}
+      } catch { }
     }
   }, []);
 
@@ -192,10 +192,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             <div className="relative w-18 h-18 mb-5 flex items-center justify-center">
               {/* Outer soft glowing pulse */}
               <div className="absolute inset-0 rounded-full bg-sky/20 animate-ping opacity-30" />
-              
+
               {/* Rotating gradient ring */}
               <div className="absolute inset-0 rounded-full border-2 border-transparent border-t-sky-deep border-r-sky animate-spin" />
-              
+
               {/* Center icon badge */}
               <div className="w-13 h-13 rounded-lg bg-gradient-to-br from-sitomo to-powder border border-sky/30 text-sky-deep flex items-center justify-center">
                 <LogOut className="w-6 h-6 text-sky-deep" strokeWidth={2.2} />
@@ -207,12 +207,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               Signed Out
             </h3>
             <p className="text-xs sm:text-sm text-gray-soft font-semibold mb-6 flex items-center justify-center gap-1.5">
-              <span>Redirecting to homepage</span>
-              <span className="inline-flex gap-0.5">
-                <span className="w-1 h-1 rounded-full bg-sky-deep animate-bounce [animation-delay:-0.3s]" />
-                <span className="w-1 h-1 rounded-full bg-sky-deep animate-bounce [animation-delay:-0.15s]" />
-                <span className="w-1 h-1 rounded-full bg-sky-deep animate-bounce" />
-              </span>
+              <span>Redirecting to an>
+                <span className="inline-flex gap-0.5">
+                  <span className="w-1 h-1 rounded-full bg-sky-deep animate-bounce [animation-delay:-0.3s]" />
+                  <span className="w-1 h-1 rounded-full bg-sky-deep animate-bounce [animation-delay:-0.15s]" />
+                  <span className="w-1 h-1 rounded-full bg-sky-deep animate-bounce" />
+                </span>
             </p>
 
             {/* Sleek Animated Progress Bar */}
