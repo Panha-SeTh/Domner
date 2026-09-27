@@ -136,7 +136,7 @@ export default async function UniversityDetailPage({ params }: PageProps) {
           {/* 1. Hero Campus Image Banner & Title Below */}
           <section className="w-full">
             {/* Hero campus image banner */}
-            <div className="group relative w-full h-64 sm:h-80 md:h-96 lg:h-[450px] xl:h-[500px] rounded-lg overflow-hidden mb-6 border border-sky/20 bg-sitomo/50">
+            <div className="group relative w-full h-64 sm:h-80 md:h-96 lg:h-[450px] xl:h-[500px] rounded-2xl overflow-hidden mb-6 border border-sky/20 bg-sitomo/50 shadow-xs">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={university.heroImage || university.image}
@@ -241,7 +241,7 @@ export default async function UniversityDetailPage({ params }: PageProps) {
 
           {/* 2. Key Statistics Bar */}
           <section className="w-full">
-            <div className="bg-white rounded-lg p-5 sm:p-7 border border-sky/20">
+            <div className="bg-white rounded-2xl p-5 sm:p-7 border border-sky/20 shadow-xs">
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-6 gap-x-3 sm:gap-x-6 lg:gap-0 lg:divide-x lg:divide-sky/15">
                 {/* Stat 1: Established */}
                 <div className="flex flex-col items-center text-center px-1 sm:px-4">
@@ -320,7 +320,7 @@ export default async function UniversityDetailPage({ params }: PageProps) {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full items-stretch">
                 {/* Tuition & Fees Column */}
                 {university.tuitionFee && (
-                  <div className="bg-white rounded-lg p-6 sm:p-8 border border-sky/20 flex flex-col justify-between">
+                  <div className="bg-white rounded-2xl p-6 sm:p-8 border border-sky/20 flex flex-col justify-between shadow-xs">
                     <div>
                       <div className="mb-5">
                         <h2 className="font-display text-xl sm:text-2xl font-bold text-blue-ink">
@@ -332,7 +332,7 @@ export default async function UniversityDetailPage({ params }: PageProps) {
                       </div>
 
                       {/* Summary Rate Banner */}
-                      <div className="bg-sitomo/50 rounded-md p-4 sm:p-5 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="bg-sitomo/50 rounded-xl p-4 sm:p-5 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
                           <span className="text-[11px] font-extrabold uppercase tracking-wider text-gray-soft block">
                             {t("standardTuitionFee")}
@@ -375,7 +375,7 @@ export default async function UniversityDetailPage({ params }: PageProps) {
 
                 {/* Admission Requirements Column */}
                 {university.admissionRequirements && (
-                  <div className="bg-white rounded-lg p-6 sm:p-8 border border-sky/20 flex flex-col justify-between">
+                  <div className="bg-white rounded-2xl p-6 sm:p-8 border border-sky/20 flex flex-col justify-between shadow-xs">
                     <div>
                       <div className="mb-5">
                         <h2 className="font-display text-xl sm:text-2xl font-bold text-blue-ink">
@@ -401,7 +401,7 @@ export default async function UniversityDetailPage({ params }: PageProps) {
 
                     {/* Application Deadline Box */}
                     {university.applicationDeadline && (
-                      <div className="bg-sitomo/60 rounded-md p-4 sm:p-5 flex items-center justify-between mt-auto">
+                      <div className="bg-sitomo/60 rounded-xl p-4 sm:p-5 flex items-center justify-between mt-auto">
                         <div>
                           <span className="text-[11px] font-bold uppercase tracking-wider text-gray-soft block">
                             {t("applicationDeadline")}
@@ -437,7 +437,7 @@ export default async function UniversityDetailPage({ params }: PageProps) {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
                 {/* Undergraduate Card */}
                 {university.undergraduate && (
-                  <div className="bg-white rounded-lg overflow-hidden border border-sky/20 flex flex-col">
+                  <div className="bg-white rounded-2xl overflow-hidden border border-sky/20 flex flex-col shadow-xs">
                     <div className="relative w-full h-44 sm:h-52 overflow-hidden bg-sitomo/40">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
@@ -465,7 +465,7 @@ export default async function UniversityDetailPage({ params }: PageProps) {
 
                 {/* Graduate Card */}
                 {university.graduate && (
-                  <div className="bg-white rounded-lg overflow-hidden border border-sky/20 flex flex-col">
+                  <div className="bg-white rounded-2xl overflow-hidden border border-sky/20 flex flex-col shadow-xs">
                     <div className="relative w-full h-44 sm:h-52 overflow-hidden bg-sitomo/40">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
@@ -504,7 +504,7 @@ export default async function UniversityDetailPage({ params }: PageProps) {
                       return (
                         <div
                           key={program.title}
-                          className="rounded-lg border border-sky/25 bg-white p-5 sm:p-6 hover:border-sky transition-colors duration-150 ease-out flex flex-col items-center text-center"
+                          className="rounded-2xl border border-sky/25 bg-white p-5 sm:p-6 hover:border-sky transition-colors duration-150 ease-out flex flex-col items-center text-center shadow-xs"
                         >
                           <div className="w-12 h-12 rounded-full bg-sitomo/80 flex items-center justify-center border border-sky/20 mb-3.5">
                             <Icon className="w-5 h-5 text-blue-ink" strokeWidth={2.2} />
@@ -541,7 +541,7 @@ export default async function UniversityDetailPage({ params }: PageProps) {
                 {university.facultiesList.map((faculty, fIdx) => (
                   <div
                     key={fIdx}
-                    className="bg-white rounded-lg p-5 sm:p-6 border border-sky/20 flex flex-col justify-between hover:border-sky transition-colors duration-150 ease-out"
+                    className="bg-white rounded-2xl p-5 sm:p-6 border border-sky/20 flex flex-col justify-between hover:border-sky transition-colors duration-150 ease-out shadow-xs"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-3 pb-2.5 border-b border-sky/15">
@@ -589,7 +589,7 @@ export default async function UniversityDetailPage({ params }: PageProps) {
                 {university.facilities.map((fac, idx) => (
                   <div
                     key={idx}
-                    className="group relative aspect-[4/3] w-full rounded-lg overflow-hidden border border-sky/20 hover:border-sky transition-colors duration-150 ease-out cursor-pointer bg-sitomo/40"
+                    className="group relative aspect-[4/3] w-full rounded-2xl overflow-hidden border border-sky/20 hover:border-sky transition-colors duration-150 ease-out cursor-pointer bg-sitomo/40 shadow-xs"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
@@ -639,7 +639,7 @@ export default async function UniversityDetailPage({ params }: PageProps) {
                 ))}
               </div>
             ) : (
-              <div className="bg-white rounded-lg p-6 sm:p-8 border border-sky/15 text-center max-w-xl">
+              <div className="bg-white rounded-2xl p-6 sm:p-8 border border-sky/15 text-center max-w-xl shadow-xs">
                 <Award className="w-10 h-10 text-sky-deep mx-auto mb-2 opacity-60" />
                 <h3 className="font-display text-base font-bold text-blue-ink mb-1">
                   No institutional scholarships currently listed
@@ -668,8 +668,8 @@ export default async function UniversityDetailPage({ params }: PageProps) {
               </p>
             </div>
 
-            <div className="bg-white rounded-lg p-5 sm:p-7 border border-sky/20 max-w-3xl">
-              <div className="relative w-full h-60 sm:h-72 lg:h-80 rounded-lg overflow-hidden border border-sky/15 mb-5 bg-sitomo/30">
+            <div className="bg-white rounded-2xl p-5 sm:p-7 border border-sky/20 max-w-3xl shadow-xs">
+              <div className="relative w-full h-60 sm:h-72 lg:h-80 rounded-xl overflow-hidden border border-sky/15 mb-5 bg-sitomo/30">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={
