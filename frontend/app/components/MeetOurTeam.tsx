@@ -57,12 +57,12 @@ function TeamCard({
         willChange: "transform, opacity",
       }}
     >
-      <div className="group flex flex-row items-center gap-5 bg-white rounded-2xl border border-sky/15 px-5 py-6
-                      hover:border-sky/35 hover:shadow-lg hover:shadow-sky/8 transition-all duration-300">
+      <div className="group flex flex-row items-center gap-5 bg-white dark:bg-slate-800 rounded-2xl border border-sky/15 dark:border-white/10 px-5 py-6
+                      hover:border-sky/35 dark:hover:border-sky-bright/40 hover:shadow-lg transition-all duration-300">
 
         {/* ── Circular photo ── */}
         <div className="shrink-0 relative w-28 h-28 sm:w-32 sm:h-32 rounded-full overflow-hidden
-                        ring-2 ring-sky/20 group-hover:ring-sky/50 transition-all duration-300 bg-powder">
+                        ring-2 ring-sky/20 dark:ring-white/10 group-hover:ring-sky/50 transition-all duration-300 bg-powder dark:bg-slate-700">
           {showFallback ? (
             <div
               className="w-full h-full flex items-center justify-center"
@@ -95,8 +95,8 @@ function TeamCard({
           </p>
 
           {/* Name — bold, large */}
-          <h3 className="font-display text-lg sm:text-xl font-extrabold text-blue-ink leading-tight mb-2
-                         group-hover:text-sky-deep transition-colors duration-200">
+          <h3 className="font-display text-lg sm:text-xl font-extrabold text-blue-ink dark:text-white leading-tight mb-2
+                         group-hover:text-sky-deep dark:group-hover:text-sky-bright transition-colors duration-200">
             {t(`members.${member.key}.name`)}
           </h3>
 
@@ -107,7 +107,7 @@ function TeamCard({
           />
 
           {/* Description */}
-          <p className="text-sm text-gray-body leading-relaxed font-medium">
+          <p className="text-sm text-gray-body dark:text-slate-300 leading-relaxed font-medium">
             {t(`members.${member.key}.description`)}
           </p>
         </div>
@@ -137,7 +137,7 @@ export default function MeetOurTeam() {
   }, []);
 
   return (
-    <section ref={sectionRef} className="py-20 lg:py-28 bg-powder" id="team">
+    <section ref={sectionRef} className="py-20 lg:py-28 bg-powder/50 dark:bg-slate-900/60" id="team">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
 
         {/* ── Header ───────────────────────────────────────── */}
@@ -149,18 +149,18 @@ export default function MeetOurTeam() {
             transition: "transform 0.75s cubic-bezier(0.22,1,0.36,1), opacity 0.7s ease",
           }}
         >
-          <div className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-1.5 text-xs font-bold text-sky-deep border border-sky/20 mb-5 shadow-sm">
+          <div className="inline-flex items-center gap-2 rounded-full bg-white dark:bg-slate-800 px-4 py-1.5 text-xs font-bold text-sky-deep dark:text-sky-bright border border-sky/20 dark:border-white/10 mb-5 shadow-sm">
             <span className="w-2 h-2 rounded-full bg-sky-deep animate-pulse" aria-hidden="true" />
             <span>{t("badge")}</span>
           </div>
 
-          <h2 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold text-blue-ink tracking-tight">
+          <h2 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold text-blue-ink dark:text-white tracking-tight">
             {t("title")}
             <br />
-            <span className="text-[#5B9DA2]">{t("highlight")}</span>
+            <span className="text-[#5B9DA2] dark:text-sky-bright">{t("highlight")}</span>
           </h2>
 
-          <p className="text-gray-body leading-relaxed mt-5 font-medium text-sm sm:text-base max-w-2xl mx-auto">
+          <p className="text-gray-body dark:text-slate-300 leading-relaxed mt-5 font-medium text-sm sm:text-base max-w-2xl mx-auto">
             {t("description")}
           </p>
         </div>
@@ -174,7 +174,7 @@ export default function MeetOurTeam() {
 
         {/* ── Footer note ───────────────────────────────────── */}
         <p
-          className="text-center text-xs text-gray-soft font-medium mt-12"
+          className="text-center text-xs text-gray-soft dark:text-slate-400 font-medium mt-12"
           style={{
             opacity: inView ? 1 : 0,
             transition: "opacity 0.6s ease 650ms",

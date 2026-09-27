@@ -390,12 +390,14 @@ export default async function Home() {
       {/* ── Pricing & Plans ─────────────────────────────────── */}
       <HomePricingSection />
 
-      <WaveDivider tone="powder" direction="bottom" />
+      {/* ── Minimalist Hairline Section Divider ── */}
+      <div className="w-full border-t border-sky/15 dark:border-white/5" />
 
       {/* ── Meet Our Team ───────────────────────────────────── */}
       <MeetOurTeam />
 
-      <WaveDivider tone="powder" direction="top" />
+      {/* ── Minimalist Hairline Section Divider ── */}
+      <div className="w-full border-t border-sky/15 dark:border-white/5" />
 
       {/* ── Interactive CTA ────────────────────────────────── */}
       <InteractiveCTA />
