@@ -8,6 +8,7 @@ import InformationCheckDemo from "@/app/components/InformationCheckDemo";
 import InteractiveCTA from "@/app/components/InteractiveCTA";
 import FeaturedWorkshops from "@/app/components/FeaturedWorkshops";
 import HomePricingSection from "@/app/components/HomePricingSection";
+import MeetOurTeam from "@/app/components/MeetOurTeam";
 import AdPopup from "@/app/components/AdPopup";
 import { Button, WaveDivider } from "@/app/components/ui";
 import ScrollReveal from "@/app/components/ScrollReveal";
@@ -120,7 +121,7 @@ const TRUST_ICON_BG = [
 
 /* ── Page ──────────────────────────────────────────────── */
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 async function getClosingSoon(): Promise<ScholarshipView[]> {
   try {
@@ -468,6 +469,13 @@ export default async function Home() {
 
       {/* ── Pricing & Plans ─────────────────────────────────── */}
       <HomePricingSection />
+
+      <WaveDivider tone="powder" direction="bottom" />
+
+      {/* ── Meet Our Team ───────────────────────────────────── */}
+      <MeetOurTeam />
+
+      <WaveDivider tone="powder" direction="top" />
 
       {/* ── Interactive CTA ────────────────────────────────── */}
       <InteractiveCTA />

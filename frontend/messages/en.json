@@ -1054,5 +1054,59 @@
     "title": "Our Achievement",
     "highlight": "The Best Social Impact Award",
     "description": "We are honored to be recognized for our dedication to making a positive difference in the community. This award reflects our ongoing commitment to social impact and empowering the next generation."
+  },
+  "meetOurTeam": {
+    "badge": "The People Behind Domner",
+    "title": "Meet Our",
+    "highlight": "Incredible Team",
+    "description": "Domner exists because of our team's passion, hard work, and dedication. Every line of code, every piece of research, and every student we reach reflects that effort. We are more than a team — we are a family united by one mission: helping every Cambodian student find the right opportunities.",
+    "footerNote": "Every role matters. Every contribution counts. Together, we build the future.",
+    "members": {
+      "seyha": {
+        "name": "Mr. Kruy Seyha",
+        "role": "Mentor",
+        "description": "Let's the team make play!"
+      },
+      "darren": {
+        "name": "Uddom Darren",
+        "role": "Team Leader",
+        "description": "National national anthem & good morning good afternoon and good night"
+      },
+      "keo": {
+        "name": "Ms. Chea Thournsokunkeo",
+        "role": "Business Analyst",
+        "description": "Wake up early to every morning and thank you to Judge"
+      },
+      "thida": {
+        "name": "Ms. Mony Kosalthida",
+        "role": "Marketing Strategies",
+        "description": "Learn to meet the TVB star"
+      },
+      "nith": {
+        "name": "Ms. Phea Sreynith",
+        "role": "UI/UX & Frontend Developer",
+        "description": "Turn idea to the product from good morning to good night"
+      },
+      "seth": {
+        "name": "Mr. Sophat Panhaseth",
+        "role": "UI/UX & Frontend Developer",
+        "description": "I like to sleep"
+      },
+      "panha": {
+        "name": "Mr. Ry Sopanha",
+        "role": "Cybersecurity & Imposter",
+        "description": "She tests every features of her friends and gave feedback to them"
+      },
+      "lang": {
+        "name": "Ms. Eung Lang",
+        "role": "Backend Developer",
+        "description": "Greeting everyone and good afternoon judge"
+      },
+      "rith": {
+        "name": "Mr. Born Chansothearith",
+        "role": "Backend Developer",
+        "description": "Preparation 100%, confident 0%"
+      }
+    }
   }
 }
