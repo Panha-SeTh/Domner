@@ -370,7 +370,7 @@ export default async function MajorDetailPage({ params }: PageProps) {
             </div>
 
             {/* Full Width Hero Image Banner */}
-            <div className="relative w-full h-64 sm:h-80 md:h-96 lg:h-[420px] rounded-lg overflow-hidden mb-6 border border-sky/20 bg-sitomo/50">
+            <div className="relative w-full h-64 sm:h-80 md:h-96 lg:h-[420px] rounded-2xl overflow-hidden mb-6 border border-sky/20 bg-sitomo/50 shadow-xs">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={major.heroImage}
@@ -418,7 +418,7 @@ export default async function MajorDetailPage({ params }: PageProps) {
           </section>
 
           {/* 2. What you'll learn (Full Width Card, 2-column grid on desktop) */}
-          <section className="bg-white rounded-lg p-6 sm:p-8 lg:p-10 border border-sky/15 w-full">
+          <section className="bg-white rounded-2xl p-6 sm:p-8 lg:p-10 border border-sky/15 w-full shadow-xs">
             <h2 className="font-display text-xl sm:text-2xl font-bold text-blue-ink mb-8">
               {t("whatYouLearn")}
             </h2>
@@ -449,7 +449,7 @@ export default async function MajorDetailPage({ params }: PageProps) {
           </section>
 
           {/* 3. Skills Developed (Full Width Card with spacious pills) */}
-          <section className="bg-white rounded-lg p-6 sm:p-8 lg:p-10 border border-sky/15 w-full">
+          <section className="bg-white rounded-2xl p-6 sm:p-8 lg:p-10 border border-sky/15 w-full shadow-xs">
             <h2 className="font-display text-xl sm:text-2xl font-bold text-blue-ink mb-6">
               {t("skillsDeveloped")}
             </h2>
@@ -505,7 +505,7 @@ export default async function MajorDetailPage({ params }: PageProps) {
 
             {/* Career Opportunities Sector Card */}
             {major.careerOpportunities && (
-              <div className="mt-8 p-6 sm:p-7 rounded-lg bg-white border border-sky/15 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 max-w-5xl mx-auto">
+              <div className="mt-8 p-6 sm:p-7 rounded-2xl bg-white border border-sky/15 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 max-w-5xl mx-auto shadow-xs">
                 <div>
                   <span className="text-xs font-bold text-gray-soft uppercase tracking-wider block mb-1">
                     {t("industryHiringSectors")}
@@ -540,7 +540,7 @@ export default async function MajorDetailPage({ params }: PageProps) {
                   <Link
                     key={rel.id}
                     href={`/majors/${rel.id}`}
-                    className="flex flex-col items-center justify-center p-7 sm:p-8 bg-white border-2 border-sky/50 rounded-lg hover:border-sky transition-colors duration-150 ease-out text-center group cursor-pointer min-h-[160px]"
+                    className="flex flex-col items-center justify-center p-7 sm:p-8 bg-white border-2 border-sky/30 rounded-2xl hover:border-sky-deep shadow-xs hover:shadow-md hover:-translate-y-1 transition-all duration-200 ease-out text-center group cursor-pointer min-h-[160px]"
                   >
                     <div className="w-14 h-14 rounded-full bg-momo flex items-center justify-center mb-3.5">
                       <Icon className="w-7 h-7 text-blue-ink" strokeWidth={2} />
@@ -566,9 +566,9 @@ export default async function MajorDetailPage({ params }: PageProps) {
                 {relatedOpportunities.map((opp) => (
                   <div
                     key={opp.title}
-                    className="flex flex-col sm:flex-row items-center gap-5 bg-white rounded-lg p-5 border border-sky/15 hover:border-sky transition-colors duration-150 ease-out"
+                    className="flex flex-col sm:flex-row items-center gap-5 bg-white rounded-2xl p-5 border border-sky/15 hover:border-sky-deep shadow-xs hover:shadow-md hover:-translate-y-1 transition-all duration-200 ease-out"
                   >
-                    <div className="w-full sm:w-36 h-36 rounded-lg overflow-hidden shrink-0 border border-sky/10 bg-sitomo/40">
+                    <div className="w-full sm:w-36 h-36 rounded-xl overflow-hidden shrink-0 border border-sky/10 bg-sitomo/40">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={opp.image}
@@ -577,7 +577,7 @@ export default async function MajorDetailPage({ params }: PageProps) {
                       />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <span className="inline-block px-3 py-1 rounded-full bg-sitomo text-sky-deep text-[10px] font-bold mb-2 border border-sky/10">
+                      <span className="inline-block px-3 py-1 rounded-full bg-sitomo text-sky-deep text-xs font-bold mb-2 border border-sky/10">
                         {opp.coverage}
                       </span>
                       <h3 className="font-display text-base font-bold text-blue-ink leading-snug mb-2">
@@ -611,7 +611,7 @@ export default async function MajorDetailPage({ params }: PageProps) {
                   <Link
                     key={uni.id}
                     href={`/universities/${uni.id}`}
-                    className="group relative aspect-[3/4] rounded-lg overflow-hidden cursor-pointer border border-sky/15 hover:border-sky transition-colors duration-150 ease-out block"
+                    className="group relative aspect-[3/4] rounded-2xl overflow-hidden cursor-pointer border border-sky/15 hover:border-sky-deep shadow-xs hover:shadow-md hover:-translate-y-1 transition-all duration-200 ease-out block"
                   >
                     {/* University Campus Image */}
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -626,7 +626,7 @@ export default async function MajorDetailPage({ params }: PageProps) {
 
                     {/* Type Badge on Top */}
                     <div className="absolute top-2.5 left-2.5 sm:top-3 sm:left-3 z-10">
-                      <span className="bg-black/40 backdrop-blur-xs text-white text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full border border-white/15">
+                      <span className="bg-black/40 backdrop-blur-xs text-white text-xs font-bold px-2 py-0.5 rounded-full border border-white/15">
                         {uni.type}
                       </span>
                     </div>
@@ -653,12 +653,12 @@ export default async function MajorDetailPage({ params }: PageProps) {
                       </h3>
 
                       <div className="flex items-center justify-between gap-1 text-white">
-                        <span className="inline-flex items-center gap-1 text-[10px] sm:text-xs text-white/90 font-medium truncate">
+                        <span className="inline-flex items-center gap-1 text-xs text-white/90 font-medium truncate">
                           <MapPin className="w-3 h-3 text-sitomo shrink-0" />
                           <span className="truncate">{uni.location}</span>
                         </span>
 
-                        <span className="bg-white/20 backdrop-blur-xs text-white text-[10px] font-bold px-2 py-0.5 rounded-full border border-white/20 shrink-0 shadow-2xs">
+                        <span className="bg-white/20 backdrop-blur-xs text-white text-xs font-bold px-2 py-0.5 rounded-full border border-white/20 shrink-0 shadow-2xs">
                           {uni.shortName}
                         </span>
                       </div>

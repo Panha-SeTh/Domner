@@ -268,7 +268,7 @@ export default function ProfilePage() {
               <span className="text-sm font-semibold">{tCommon("loading")}</span>
             </div>
           ) : !user ? (
-            <section className="bg-white rounded-lg p-6 sm:p-8 border border-sky/15 text-center">
+            <section className="bg-white rounded-2xl p-6 sm:p-8 border border-sky/15 text-center shadow-xs">
               <p className="font-bold text-blue-ink mb-2">{t("signInToView")}</p>
               <p className="text-sm text-gray-body font-medium mb-5">
                 {t("signInToViewDesc")}
@@ -279,7 +279,7 @@ export default function ProfilePage() {
             </section>
           ) : (
             <>
-              <section className="bg-white rounded-lg p-6 sm:p-8 border border-sky/15">
+              <section className="bg-white rounded-2xl p-6 sm:p-8 border border-sky/15 shadow-xs">
                 <div className="flex flex-col sm:flex-row sm:items-center gap-5">
                   <div className="relative mx-auto sm:mx-0 shrink-0">
                     <Avatar user={user} size={80} className="text-2xl" />
@@ -361,7 +361,7 @@ export default function ProfilePage() {
                 )}
               </section>
 
-              <section className="bg-white rounded-lg p-6 sm:p-8 border border-sky/15">
+              <section className="bg-white rounded-2xl p-6 sm:p-8 border border-sky/15 shadow-xs">
                 <h2 className="font-display text-xl sm:text-2xl font-bold mb-5 flex items-center gap-2">
                   <UserCircle className="w-5 h-5 text-sky-deep" aria-hidden="true" />
                   {t("editSection")}
@@ -522,7 +522,7 @@ export default function ProfilePage() {
               </section>
 
               {isLocalAccount && (
-                <section className="bg-white rounded-lg p-6 sm:p-8 border border-sky/15">
+                <section className="bg-white rounded-2xl p-6 sm:p-8 border border-sky/15 shadow-xs">
                   <h2 className="font-display text-xl sm:text-2xl font-bold mb-5 flex items-center gap-2">
                     <Lock className="w-5 h-5 text-sky-deep" aria-hidden="true" />
                     {t("changePasswordSection")}

@@ -6,8 +6,10 @@ import { useLocale, useTranslations } from "next-intl";
 import { Coins, Calendar, Rocket, Lightbulb, Target } from "lucide-react";
 import { Link, usePathname, useRouter } from "@/src/i18n";
 import Footer from "@/app/components/Footer";
-import SaveItemButton from "@/app/components/SaveItemButton";
+import ScholarshipCard from "@/app/components/ScholarshipCard";
 import {
+  ActiveFilterChips,
+  type ActiveChip,
   Button,
   EmptyState,
   FilterPill,
@@ -30,6 +32,7 @@ const ITEMS_PER_PAGE = 8;
 function ScholarshipsInner() {
   const t = useTranslations("scholarships");
   const tCommon = useTranslations("common");
+  const tNav = useTranslations("nav");
   const locale = useLocale();
   const scholarshipsData = locale === "km" ? kmScholarships : enScholarships;
 
@@ -110,6 +113,32 @@ function ScholarshipsInner() {
 
   const resetFilters = () => updateUrl({ q: null, category: null, coverage: null, page: 1 });
 
+  const activeChips = useMemo(() => {
+    const chips: ActiveChip[] = [];
+    if (searchQuery.trim()) {
+      chips.push({
+        id: "search",
+        value: `"${searchQuery.trim()}"`,
+        onRemove: () => onFilterChange({ q: null, category: selectedCategory, coverage: selectedCoverage }),
+      });
+    }
+    if (selectedCategory && selectedCategory !== "All Categories") {
+      chips.push({
+        id: "category",
+        value: selectedCategory,
+        onRemove: () => onFilterChange({ q: searchQuery, category: "All Categories", coverage: selectedCoverage }),
+      });
+    }
+    if (selectedCoverage && selectedCoverage !== "All Coverage") {
+      chips.push({
+        id: "coverage",
+        value: selectedCoverage,
+        onRemove: () => onFilterChange({ q: searchQuery, category: selectedCategory, coverage: "All Coverage" }),
+      });
+    }
+    return chips;
+  }, [searchQuery, selectedCategory, selectedCoverage]);
+
   const coverageOptions: SelectOption[] = COVERAGE_FILTERS.map((cov) => ({ value: cov, label: cov }));
 
   return (
@@ -165,20 +194,18 @@ function ScholarshipsInner() {
                   onChange={(value) => onFilterChange({ q: searchQuery, category: selectedCategory, coverage: value })}
                   options={coverageOptions}
                   ariaLabel={t("filterCoverageLabel")}
+                  isActive={selectedCoverage !== "All Coverage"}
                 />
-
-                {hasActiveFilters && (
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    onClick={resetFilters}
-                    className="px-2"
-                  >
-                    {tCommon("resetFilters")}
-                  </Button>
-                )}
               </div>
             </div>
+
+            <ActiveFilterChips
+              chips={activeChips}
+              onClearAll={resetFilters}
+              totalResults={filteredScholarships.length}
+              resultsLabel={`${filteredScholarships.length} ${tNav("scholarships")}`}
+              clearAllLabel={tCommon("clearAllFilters")}
+            />
           </div>
         </section>
 
@@ -196,50 +223,10 @@ function ScholarshipsInner() {
             />
           ) : (
             <>
-              <ul className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+              <ul className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
                 {paginatedScholarships.map((scholarship) => (
                   <li key={scholarship.id} className="h-full">
-                    <Link
-                      href={`/scholarships/${scholarship.id}`}
-                      className="group relative aspect-[4/3] min-h-[190px] rounded-lg overflow-hidden cursor-pointer border border-sky/15 hover:border-sky transition-colors duration-150 ease-out block bg-sitomo/40"
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={scholarship.image}
-                        alt={scholarship.title}
-                        width={600}
-                        height={450}
-                        decoding="async"
-                        loading="lazy"
-                        className="absolute inset-0 w-full h-full object-cover object-center"
-                      />
-
-                      <div className="absolute top-3 right-3 z-20">
-                        <SaveItemButton
-                          variant="card-action"
-                          item={{
-                            id: scholarship.id,
-                            apiId: scholarship.apiId,
-                            type: "scholarship",
-                            title: scholarship.title,
-                            subtitle: scholarship.provider,
-                            image: scholarship.image,
-                            link: `/scholarships/${scholarship.id}`,
-                          }}
-                        />
-                      </div>
-
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent flex flex-col justify-end p-3.5 sm:p-4 z-10">
-                        <h3 className="font-display text-sm sm:text-base font-extrabold text-white tracking-tight leading-snug drop-shadow-sm mb-1.5 group-hover:text-sky-bright transition-colors line-clamp-2">
-                          {scholarship.title}
-                        </h3>
-
-                        <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-white/75 font-medium drop-shadow-xs">
-                          <Calendar className="w-3 h-3 text-sky-bright shrink-0" aria-hidden="true" />
-                          <span>{tCommon("deadline")}: {scholarship.deadline}</span>
-                        </div>
-                      </div>
-                    </Link>
+                    <ScholarshipCard scholarship={scholarship} showProvider={true} />
                   </li>
                 ))}
               </ul>
@@ -248,10 +235,7 @@ function ScholarshipsInner() {
                 <Pagination
                   currentPage={safePage}
                   totalPages={totalPages}
-                  onPageChange={(page) => {
-                    updateUrl({ page });
-                    window.scrollTo({ top: 250, behavior: "smooth" });
-                  }}
+                  onPageChange={(page) => updateUrl({ page })}
                   labels={{
                     prev: tCommon("prev"),
                     next: tCommon("next"),
@@ -280,7 +264,7 @@ function ScholarshipsInner() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 pt-2 max-w-5xl mx-auto">
             {/* Step 1: Direct Links (Rocket) */}
-            <div className="group relative bg-white rounded-lg p-6 sm:p-7 border border-sky/15 hover:border-sky transition-colors duration-150 ease-out flex flex-col items-center text-center justify-center min-h-[160px]">
+            <div className="group relative bg-white rounded-2xl p-6 sm:p-7 border border-sky/15 hover:border-sky shadow-xs transition-colors duration-150 ease-out flex flex-col items-center text-center justify-center min-h-[160px]">
               <div className="absolute -top-3 -right-2 sm:-top-3.5 sm:-right-2.5 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-sky-deep text-white flex items-center justify-center">
                 <Rocket className="w-5 h-5 sm:w-5.5 sm:h-5.5" strokeWidth={2.2} />
               </div>
@@ -293,7 +277,7 @@ function ScholarshipsInner() {
             </div>
 
             {/* Step 2: Zero Hidden Fees (Lightbulb) */}
-            <div className="group relative bg-white rounded-lg p-6 sm:p-7 border border-sky/15 hover:border-sky transition-colors duration-150 ease-out flex flex-col items-center text-center justify-center min-h-[160px]">
+            <div className="group relative bg-white rounded-2xl p-6 sm:p-7 border border-sky/15 hover:border-sky shadow-xs transition-colors duration-150 ease-out flex flex-col items-center text-center justify-center min-h-[160px]">
               <div className="absolute -top-3 -right-2 sm:-top-3.5 sm:-right-2.5 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-sky-deep text-white flex items-center justify-center">
                 <Lightbulb className="w-5 h-5 sm:w-5.5 sm:h-5.5" strokeWidth={2.2} />
               </div>
@@ -306,7 +290,7 @@ function ScholarshipsInner() {
             </div>
 
             {/* Step 3: Updated Deadlines (Target) */}
-            <div className="group relative bg-white rounded-lg p-6 sm:p-7 border border-sky/15 hover:border-sky transition-colors duration-150 ease-out flex flex-col items-center text-center justify-center min-h-[160px]">
+            <div className="group relative bg-white rounded-2xl p-6 sm:p-7 border border-sky/15 hover:border-sky shadow-xs transition-colors duration-150 ease-out flex flex-col items-center text-center justify-center min-h-[160px]">
               <div className="absolute -top-3 -right-2 sm:-top-3.5 sm:-right-2.5 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-sky-deep text-white flex items-center justify-center">
                 <Target className="w-5 h-5 sm:w-5.5 sm:h-5.5" strokeWidth={2.2} />
               </div>

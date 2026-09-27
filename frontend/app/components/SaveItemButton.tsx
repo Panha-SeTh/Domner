@@ -42,15 +42,15 @@ export default function SaveItemButton({
           onClick={handleClick}
           aria-label={isSaved ? `${t("unsave")} ${item.title}` : `${t("save")} ${item.title}`}
           title={isSaved ? t("savedClickToRemove") : `${t("save")} ${item.title}`}
-          className={`p-2 rounded-full backdrop-blur-md transition-colors cursor-pointer border border-white/40 ${
+          className={`w-10 h-10 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full backdrop-blur-md transition-all duration-200 cursor-pointer active:scale-95 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky/60 ${
             isSaved
-              ? "bg-[#7AB3B7] text-white ring-2 ring-white/50"
-              : "bg-white/80 text-blue-ink hover:bg-white hover:text-sky-deep"
+              ? "bg-[#7AB3B7] text-white ring-2 ring-white/70 shadow-md hover:bg-[#68A1A5]"
+              : "bg-white/90 text-blue-ink hover:bg-white hover:text-sky-deep border border-white/60 shadow-xs hover:shadow-md dark:bg-slate-900/85 dark:text-slate-200 dark:border-white/20 dark:hover:bg-slate-900 dark:hover:text-white"
           } ${className}`}
         >
           <Bookmark
-            className={`w-4 h-4 transition-colors duration-150 ease-out ${
-              isSaved ? "fill-white text-white" : ""
+            className={`w-4 h-4 transition-transform duration-150 ease-out ${
+              isSaved ? "fill-white text-white scale-110" : ""
             }`}
           />
         </button>

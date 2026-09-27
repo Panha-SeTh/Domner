@@ -265,14 +265,14 @@ function WorkshopsInner() {
                       type="button"
                       onClick={() => setSelectedWorkshop(ws)}
                       aria-haspopup="dialog"
-                      className={`w-[260px] sm:w-[280px] md:w-[300px] shrink-0 snap-start group flex flex-col justify-between text-left rounded-lg p-3.5 sm:p-4 bg-white border border-sky/20 hover:border-sky transition-colors duration-150 ease-out cursor-pointer ${
+                      className={`w-[260px] sm:w-[280px] md:w-[300px] shrink-0 snap-start group flex flex-col justify-between text-left rounded-2xl p-3.5 sm:p-4 bg-white border border-sky/20 hover:border-sky-deep shadow-xs hover:shadow-md hover:-translate-y-1 transition-all duration-200 ease-out cursor-pointer ${
                         isFinished(ws) ? "opacity-70" : ""
                       }`}
                     >
                       <div>
                         <div className="flex items-center gap-2 mb-2.5">
                           <span
-                            className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border ${getCategoryStyle(
+                            className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${getCategoryStyle(
                               ws.category
                             )}`}
                           >
@@ -292,13 +292,13 @@ function WorkshopsInner() {
                           />
                           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
                           <div className="absolute top-2 right-2">
-                            <span className="bg-sky text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full border border-white/20">
+                            <span className="bg-sky text-white text-xs font-extrabold px-2.5 py-0.5 rounded-full border border-white/20">
                               {ws.price ?? t("free")}
                             </span>
                           </div>
                           <div className="absolute bottom-2 left-2 right-2">
-                            <span className="text-[10px] text-white/95 font-medium truncate block drop-shadow-xs">
-                              <MapPin className="w-2 h-2 text-sky-deep shrink-0 inline mr-1" aria-hidden="true" />
+                            <span className="text-xs text-white/95 font-medium truncate block drop-shadow-xs">
+                              <MapPin className="w-3 h-3 text-sky-deep shrink-0 inline mr-1" aria-hidden="true" />
                               {ws.location}
                             </span>
                           </div>
@@ -309,8 +309,8 @@ function WorkshopsInner() {
                         </h3>
 
                         <div className="mt-2 space-y-1">
-                          <div className="flex items-center gap-1.5 text-gray-soft text-[10px] sm:text-[11px]">
-                            <Calendar className="w-3 h-3 text-sky-deep shrink-0" />
+                          <div className="flex items-center gap-1.5 text-gray-soft text-xs">
+                            <Calendar className="w-3.5 h-3.5 text-sky-deep shrink-0" />
                             <span className="truncate">
                               {t("deadlinePrefix")} <strong className="text-blue-ink">{ws.deadline}</strong>
                             </span>
@@ -320,7 +320,7 @@ function WorkshopsInner() {
 
                       <div className="mt-3 pt-2.5 border-t border-sky/10 flex items-center justify-between gap-2">
                         {isFinished(ws) ? (
-                          <span className="rounded-full bg-blue-ink/85 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">
+                          <span className="rounded-full bg-blue-ink/85 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-white">
                             {t("finished")}
                           </span>
                         ) : (
@@ -338,7 +338,7 @@ function WorkshopsInner() {
           </section>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
-            <section className="rounded-lg bg-white border border-sky/15 p-6 sm:p-7 flex flex-col justify-between">
+            <section className="rounded-2xl bg-white border border-sky/15 p-6 sm:p-7 flex flex-col justify-between shadow-xs">
               <div>
                 <div className="flex items-start gap-4 mb-5">
                   <div className="w-12 h-12 rounded-full bg-momo/80 flex items-center justify-center shrink-0 border border-momo/60">
@@ -394,13 +394,13 @@ function WorkshopsInner() {
 
               <button
                 onClick={() => setShowAllMentorsModal(true)}
-                className="w-full py-2.5 sm:py-3 rounded-md border border-sky text-sky-deep hover:bg-[#7AB3B7] hover:text-white text-xs sm:text-sm font-bold transition-colors text-center cursor-pointer"
+                className="w-full py-2.5 sm:py-3 rounded-xl border border-sky text-sky-deep hover:bg-[#7AB3B7] hover:text-white text-xs sm:text-sm font-bold transition-colors text-center cursor-pointer"
               >
                 {t("viewAllMentors")}
               </button>
             </section>
 
-            <section className="rounded-lg bg-white border border-sky/15 p-6 sm:p-7 flex flex-col justify-between">
+            <section className="rounded-2xl bg-white border border-sky/15 p-6 sm:p-7 flex flex-col justify-between shadow-xs">
               <div>
                 <div className="flex items-start gap-4 mb-5">
                   <div className="w-12 h-12 rounded-full bg-momo/80 flex items-center justify-center shrink-0 border border-momo/60">

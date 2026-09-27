@@ -5,7 +5,15 @@ import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { Compass } from "lucide-react";
 import { Link, usePathname, useRouter } from "@/src/i18n";
-import { Button, EmptyState, FilterPill, Pagination, SearchInput } from "@/app/components/ui";
+import {
+  ActiveFilterChips,
+  type ActiveChip,
+  Button,
+  EmptyState,
+  FilterPill,
+  Pagination,
+  SearchInput,
+} from "@/app/components/ui";
 import {
   applyMajorTranslations,
   applyMajorCategoriesTranslations,
@@ -14,12 +22,14 @@ import {
 import enMajors from "@/app/data-translations/en/majors.json";
 import kmMajors from "@/app/data-translations/km/majors.json";
 import Footer from "@/app/components/Footer";
+import MajorCard from "@/app/components/MajorCard";
 
 const ITEMS_PER_PAGE = 8;
 
 function AllMajorsInner() {
   const t = useTranslations("allMajors");
   const tCommon = useTranslations("common");
+  const tNav = useTranslations("nav");
   const locale = useLocale();
   const majorsData = locale === "km" ? kmMajors : enMajors;
 
@@ -82,6 +92,26 @@ function AllMajorsInner() {
     return filteredMajors.slice(start, start + ITEMS_PER_PAGE);
   }, [filteredMajors, safePage]);
 
+  const activeChips = useMemo(() => {
+    const chips: ActiveChip[] = [];
+    if (searchQuery.trim()) {
+      chips.push({
+        id: "search",
+        value: `"${searchQuery.trim()}"`,
+        onRemove: () => onFilterChange({ q: null, category: selectedCategory }),
+      });
+    }
+    if (selectedCategory) {
+      const categoryName = categories.find((c) => c.id === selectedCategory)?.name ?? selectedCategory;
+      chips.push({
+        id: "category",
+        value: categoryName,
+        onRemove: () => onFilterChange({ q: searchQuery, category: null }),
+      });
+    }
+    return chips;
+  }, [searchQuery, selectedCategory, categories]);
+
   return (
     <div className="min-h-screen bg-powder text-blue-ink flex flex-col">
       <div className="w-full flex-1 px-[25px] py-6 sm:px-10 lg:px-[80px] flex flex-col">
@@ -134,13 +164,14 @@ function AllMajorsInner() {
 
         {/* ── Majors Grid ───────────────────────────────────── */}
         <section className="flex-1 pb-16">
-          <div className="flex items-center justify-between mb-5 min-h-6">
-            {selectedCategory && (
-              <Button variant="ghost" size="xs" onClick={() => onFilterChange({ q: searchQuery, category: null })}>
-                {tCommon("resetFilter")}
-              </Button>
-            )}
-          </div>
+          <ActiveFilterChips
+            chips={activeChips}
+            onClearAll={() => onFilterChange({ q: null, category: null })}
+            totalResults={filteredMajors.length}
+            resultsLabel={`${filteredMajors.length} ${tNav("majors")}`}
+            clearAllLabel={tCommon("clearAllFilters")}
+            className="mb-5"
+          />
 
           {filteredMajors.length === 0 ? (
             <EmptyState
@@ -159,54 +190,10 @@ function AllMajorsInner() {
             />
           ) : (
             <>
-              <ul className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+              <ul className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
                 {paginatedMajors.map((major) => (
                   <li key={major.id} className="h-full">
-                    <article className="bg-white rounded-lg border border-sky/20 overflow-hidden hover:border-sky transition-colors duration-150 ease-out flex flex-col justify-between group cursor-pointer h-full">
-                      <div>
-                        {/* Top Image */}
-                        <Link href={`/majors/${major.id}`} className="block w-full h-[165px] overflow-hidden bg-sky/5">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={major.heroImage}
-                            alt={major.name}
-                            width={640}
-                            height={360}
-                            decoding="async"
-                            className="w-full h-full object-cover"
-                            loading="lazy"
-                          />
-                        </Link>
-
-                        {/* Card Content: Title */}
-                        <div className="p-4 pb-3">
-                          <Link href={`/majors/${major.id}`}>
-                            <h3 className="font-display text-base font-bold text-blue-ink group-hover:text-sky-deep transition-colors leading-snug line-clamp-2 min-h-[44px]">
-                              {major.name}
-                            </h3>
-                          </Link>
-                        </div>
-                      </div>
-
-                      {/* Bottom: 2 text lines on left aligned with View more label on right */}
-                      <div className="p-4 pt-3 pb-4 border-t border-sky/10 flex items-center justify-between gap-2">
-                        <div className="space-y-1 min-w-0">
-                          <p className="text-xs text-gray-soft font-medium line-clamp-1">
-                            {major.category} • {major.duration}
-                          </p>
-                          <p className="text-xs font-semibold text-blue-ink line-clamp-1">
-                            {t("marketDemand")} <span className="font-bold text-sky-deep">{major.jobMarketDemand}</span>
-                          </p>
-                        </div>
-
-                        <Link
-                          href={`/majors/${major.id}`}
-                          className="inline-flex items-center justify-center text-[#7AB3B7] group-hover:text-blue-ink text-xs font-bold transition-colors cursor-pointer shrink-0"
-                        >
-                          {tCommon("viewMore")}
-                        </Link>
-                      </div>
-                    </article>
+                    <MajorCard major={major} />
                   </li>
                 ))}
               </ul>
@@ -215,10 +202,7 @@ function AllMajorsInner() {
                 <Pagination
                   currentPage={safePage}
                   totalPages={totalPages}
-                  onPageChange={(page) => {
-                    updateUrl({ page });
-                    window.scrollTo({ top: 350, behavior: "smooth" });
-                  }}
+                  onPageChange={(page) => updateUrl({ page })}
                   labels={{
                     prev: tCommon("prev"),
                     next: tCommon("next"),

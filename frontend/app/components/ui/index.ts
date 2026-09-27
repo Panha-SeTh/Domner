@@ -9,3 +9,4 @@ export { EmptyState } from "./EmptyState";
 export { Pagination } from "./Pagination";
 export { WaveDivider } from "./WaveDivider";
 export { SkipLink } from "./SkipLink";
+export { ActiveFilterChips, type ActiveChip } from "./ActiveFilterChips";

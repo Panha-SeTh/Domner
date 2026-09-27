@@ -3,9 +3,16 @@
 import { Suspense, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { Briefcase } from "lucide-react";
+import { Briefcase, Check, X } from "lucide-react";
 import { Link, usePathname, useRouter } from "@/src/i18n";
-import { Button, EmptyState, Pagination, SearchInput } from "@/app/components/ui";
+import {
+  ActiveFilterChips,
+  type ActiveChip,
+  Button,
+  EmptyState,
+  Pagination,
+  SearchInput,
+} from "@/app/components/ui";
 
 import {
   CAREER_CATEGORIES,
@@ -15,12 +22,14 @@ import {
 import enCareers from "@/app/data-translations/en/careers.json";
 import kmCareers from "@/app/data-translations/km/careers.json";
 import Footer from "@/app/components/Footer";
+import CareerCard from "@/app/components/CareerCard";
 
 const ITEMS_PER_PAGE = 8;
 
 function CareersInner() {
   const t = useTranslations("careers");
   const tCommon = useTranslations("common");
+  const tNav = useTranslations("nav");
   const locale = useLocale();
   const careersData = locale === "km" ? kmCareers : enCareers;
 
@@ -99,6 +108,26 @@ function CareersInner() {
     return filteredCareers.slice(start, start + ITEMS_PER_PAGE);
   }, [filteredCareers, safePage]);
 
+  const activeChips = useMemo(() => {
+    const chips: ActiveChip[] = [];
+    if (searchQuery.trim()) {
+      chips.push({
+        id: "search",
+        value: `"${searchQuery.trim()}"`,
+        onRemove: () => onFilterChange({ q: null, category: selectedCategory }),
+      });
+    }
+    if (selectedCategory) {
+      const categoryName = categories.find((c) => c.id === selectedCategory)?.name ?? selectedCategory;
+      chips.push({
+        id: "category",
+        value: categoryName,
+        onRemove: () => onFilterChange({ q: searchQuery, category: null }),
+      });
+    }
+    return chips;
+  }, [searchQuery, selectedCategory, categories]);
+
   return (
     <div className="min-h-screen bg-powder text-blue-ink flex flex-col">
       <div className="w-full px-[25px] py-6 sm:px-10 lg:px-[80px] flex flex-col flex-1">
@@ -132,17 +161,33 @@ function CareersInner() {
         {/* ── Category Filter ─────────────────────────────── */}
         <section className="mb-10">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="font-display text-base sm:text-lg font-bold text-blue-ink tracking-tight">
-              {t("browseByField")}
-            </h2>
+            <div className="flex items-center gap-2.5">
+              <h2 className="font-display text-base sm:text-lg font-bold text-blue-ink dark:text-white tracking-tight">
+                {t("browseByField")}
+              </h2>
+              {selectedCategory && (
+                <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-sitomo/80 dark:bg-sky-950/60 text-sky-deep dark:text-sky-bright border border-sky/20">
+                  {categories.find((c) => c.id === selectedCategory)?.name ?? selectedCategory}
+                </span>
+              )}
+            </div>
             {selectedCategory && (
-              <Button variant="ghost" size="xs" onClick={() => onFilterChange({ q: searchQuery, category: null })}>
-                {tCommon("resetFilter")}
-              </Button>
+              <button
+                type="button"
+                onClick={() => onFilterChange({ q: searchQuery, category: null })}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-all cursor-pointer active:scale-95"
+              >
+                <span>{tCommon("resetFilter")}</span>
+                <X className="w-3.5 h-3.5 stroke-[2.5]" />
+              </button>
             )}
           </div>
 
-          <div role="group" aria-label={t("browseByField")} className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 lg:gap-4">
+          <div
+            role="group"
+            aria-label={t("browseByField")}
+            className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 sm:gap-4"
+          >
             {categories.map((cat) => {
               const Icon = cat.icon;
               const isSelected = selectedCategory === cat.id;
@@ -158,22 +203,38 @@ function CareersInner() {
                     })
                   }
                   aria-pressed={isSelected}
-                  className={`flex flex-col items-center justify-center p-4 sm:p-5 lg:p-6 rounded-lg border-2 text-center group cursor-pointer min-h-[120px] sm:min-h-[135px] transition-colors duration-150 ease-out ${
+                  className={`group relative flex flex-col items-center justify-center p-4 sm:p-5 rounded-2xl text-center cursor-pointer min-h-[128px] sm:min-h-[140px] transition-all duration-200 ease-out select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky/60 ${
                     isSelected
-                      ? "border-[#7AB3B7] ring-2 ring-[#7AB3B7]/30 bg-[#7AB3B7]/10"
-                      : "border-[#7AB3B7] bg-white hover:border-[#7AB3B7]"
+                      ? "bg-gradient-to-b from-sitomo/60 via-sitomo/30 to-white dark:from-sky-950/60 dark:via-sky-950/30 dark:to-slate-900 border-2 border-sky-deep dark:border-sky-bright shadow-md ring-4 ring-sky-deep/15 dark:ring-sky-bright/20 -translate-y-1"
+                      : "bg-white dark:bg-slate-900 border border-sky/20 dark:border-white/10 hover:border-sky/50 dark:hover:border-sky/40 hover:shadow-md hover:-translate-y-1 active:scale-95"
                   }`}
                 >
+                  {/* Floating Active Checkmark Badge */}
+                  {isSelected && (
+                    <span className="absolute top-2.5 right-2.5 w-5 h-5 rounded-full bg-sky-deep dark:bg-sky-bright text-white dark:text-slate-900 flex items-center justify-center shadow-xs animate-in zoom-in-50 duration-150">
+                      <Check className="w-3 h-3 stroke-[3]" />
+                    </span>
+                  )}
+
+                  {/* Icon Container */}
                   <div
-                    className={`w-12 h-12 sm:w-13 sm:h-13 rounded-full ${cat.bg} flex items-center justify-center mb-2.5`}
+                    className={`w-12 h-12 sm:w-13 sm:h-13 rounded-2xl flex items-center justify-center mb-2.5 transition-all duration-200 ${
+                      isSelected
+                        ? "bg-sky-deep dark:bg-sky-bright text-white dark:text-slate-900 shadow-sm scale-105 ring-2 ring-white dark:ring-slate-900"
+                        : "bg-sitomo/50 dark:bg-slate-800 text-sky-deep dark:text-sky-bright border border-sky/15 dark:border-white/5 group-hover:scale-110 group-hover:bg-sitomo"
+                    }`}
                   >
-                    <Icon
-                      className="w-5 h-5 sm:w-6 sm:h-6 text-sky-deep"
-                      strokeWidth={2.2}
-                      aria-hidden="true"
-                    />
+                    <Icon className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.2]" aria-hidden="true" />
                   </div>
-                  <span className="font-display text-xs sm:text-sm font-bold text-blue-ink leading-tight">
+
+                  {/* Category Title */}
+                  <span
+                    className={`font-display text-xs sm:text-sm leading-snug line-clamp-2 transition-colors ${
+                      isSelected
+                        ? "font-extrabold text-sky-deep dark:text-sky-bright"
+                        : "font-bold text-blue-ink dark:text-slate-200 group-hover:text-sky-deep dark:group-hover:text-sky-bright"
+                    }`}
+                  >
                     {cat.name}
                   </span>
                 </button>
@@ -184,11 +245,20 @@ function CareersInner() {
 
         {/* ── Career Cards Grid ───────────────────────────── */}
         <section className="flex-1 pb-16">
-          <h2 className="font-display text-lg sm:text-xl font-bold text-blue-ink tracking-tight mb-5">
+          <h2 className="font-display text-lg sm:text-xl font-bold text-blue-ink tracking-tight mb-3">
             {selectedCategory
               ? t("categoryCareers", { category: categories.find((c) => c.id === selectedCategory)?.name ?? selectedCategory })
               : t("allCareers")}
           </h2>
+
+          <ActiveFilterChips
+            chips={activeChips}
+            onClearAll={() => onFilterChange({ q: null, category: null })}
+            totalResults={filteredCareers.length}
+            resultsLabel={`${filteredCareers.length} ${tNav("careers")}`}
+            clearAllLabel={tCommon("clearAllFilters")}
+            className="mb-5"
+          />
 
           {filteredCareers.length === 0 ? (
             <EmptyState
@@ -207,54 +277,10 @@ function CareersInner() {
             />
           ) : (
             <>
-              <ul className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+              <ul className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
                 {paginatedCareers.map((career) => (
                   <li key={career.id} className="h-full">
-                    <article className="bg-white rounded-lg border border-sky/20 overflow-hidden hover:border-sky transition-colors duration-150 ease-out flex flex-col justify-between group cursor-pointer h-full">
-                      <div>
-                        {/* Top Image */}
-                        <Link href={`/careers/${career.id}`} className="block w-full h-[165px] overflow-hidden bg-sky/5">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={career.image}
-                            alt={career.title}
-                            width={640}
-                            height={360}
-                            decoding="async"
-                            className="w-full h-full object-cover"
-                            loading="lazy"
-                          />
-                        </Link>
-
-                        {/* Card Content: Title */}
-                        <div className="p-4 pb-3">
-                          <Link href={`/careers/${career.id}`}>
-                            <h3 className="font-display text-base font-bold text-blue-ink group-hover:text-sky-deep transition-colors leading-snug line-clamp-2 min-h-[44px]">
-                              {career.title}
-                            </h3>
-                          </Link>
-                        </div>
-                      </div>
-
-                      {/* Bottom: 2 text lines on left aligned with View more label on right */}
-                      <div className="p-4 pt-3 pb-4 border-t border-sky/10 flex items-center justify-between gap-2">
-                        <div className="space-y-1 min-w-0">
-                          <p className="text-xs text-gray-soft font-medium line-clamp-1">
-                            {career.categoryLabel ?? career.category}
-                          </p>
-                          <p className="text-xs font-semibold text-blue-ink line-clamp-1">
-                            {t("marketDemand")} <span className="font-bold text-sky-deep">{career.jobMarketDemand}</span>
-                          </p>
-                        </div>
-
-                        <Link
-                          href={`/careers/${career.id}`}
-                          className="inline-flex items-center justify-center text-[#7AB3B7] group-hover:text-blue-ink text-xs font-bold transition-colors cursor-pointer shrink-0"
-                        >
-                          {tCommon("viewMore")}
-                        </Link>
-                      </div>
-                    </article>
+                    <CareerCard career={career} />
                   </li>
                 ))}
               </ul>
@@ -263,10 +289,7 @@ function CareersInner() {
                 <Pagination
                   currentPage={safePage}
                   totalPages={totalPages}
-                  onPageChange={(page) => {
-                    updateUrl({ page });
-                    window.scrollTo({ top: 350, behavior: "smooth" });
-                  }}
+                  onPageChange={(page) => updateUrl({ page })}
                   labels={{
                     prev: tCommon("prev"),
                     next: tCommon("next"),

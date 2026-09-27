@@ -25,19 +25,8 @@ import {
 import WorkshopSuccessModal from "./WorkshopSuccessModal";
 import { useAuth } from "@/app/context/AuthContext";
 
-const getCategoryBadgeStyle = (category: string) => {
-  switch (category) {
-    case "Career Exploration":
-      return "bg-sitomo text-sky-deep border-sky/30";
-    case "Choosing the Right Major":
-      return "bg-momo text-blue-ink border-momo";
-    case "Scholarship Preparation":
-      return "bg-powder text-sky-deep border-sky/30";
-    case "Digital & Business Skills":
-      return "bg-sitomo text-sky-deep border-sky/20";
-    default:
-      return "bg-sitomo text-sky-deep border-sky/20";
-  }
+const getCategoryBadgeStyle = (_category: string) => {
+  return "bg-sky/10 dark:bg-sky/15 text-sky-deep dark:text-sky-bright border-sky/20 dark:border-white/10";
 };
 
 export default function FeaturedWorkshops() {
@@ -146,12 +135,12 @@ export default function FeaturedWorkshops() {
                   type="button"
                   onClick={() => setSelectedWorkshop(ws)}
                   aria-haspopup="dialog"
-                  className="w-[260px] sm:w-[280px] md:w-[300px] shrink-0 snap-start group flex flex-col justify-between text-left rounded-lg p-3.5 sm:p-4 bg-white dark:bg-card-dark border border-sky/20 hover:border-[#7AB3B7] transition-colors duration-150 ease-out cursor-pointer h-full"
+                  className="w-[260px] sm:w-[280px] md:w-[300px] shrink-0 snap-start group flex flex-col justify-between text-left rounded-2xl p-3.5 sm:p-4 bg-white dark:bg-card-dark border border-sky/20 dark:border-white/10 hover:border-sky-deep dark:hover:border-sky-bright shadow-xs hover:shadow-md hover:-translate-y-1 transition-all duration-200 ease-out cursor-pointer h-full"
                 >
                   <div>
                     {/* Premium Badge on Left */}
                     <div className="flex items-center gap-2 mb-2.5">
-                      <span className="inline-flex items-center gap-1 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border border-[#7AB3B7]/30 bg-[#7AB3B7]/15 text-[#5B9DA2] dark:text-[#7AB3B7]">
+                      <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full border border-[#7AB3B7]/30 bg-[#7AB3B7]/15 text-[#5B9DA2] dark:text-[#7AB3B7]">
                         <Lock className="w-2.5 h-2.5" />
                         <span>Premium</span>
                       </span>
@@ -172,15 +161,15 @@ export default function FeaturedWorkshops() {
 
                       {/* Top Right Price Tag */}
                       <div className="absolute top-2 right-2">
-                        <span className="bg-[#7AB3B7] text-white text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border border-white/20 shadow-xs">
+                        <span className="bg-[#7AB3B7] text-white text-xs font-extrabold px-2.5 py-0.5 rounded-full border border-white/20 shadow-xs">
                           $2.99/mo
                         </span>
                       </div>
 
                       {/* Bottom Format / Location */}
                       <div className="absolute bottom-2 left-2 right-2">
-                        <span className="text-[10px] text-white/95 font-medium truncate block drop-shadow-xs">
-                          <MapPin className="w-2.5 h-2.5 text-[#7AB3B7] shrink-0 inline mr-1" aria-hidden="true" />
+                        <span className="text-xs text-white/95 font-medium truncate block drop-shadow-xs">
+                          <MapPin className="w-3 h-3 text-[#7AB3B7] shrink-0 inline mr-1" aria-hidden="true" />
                           {format}
                         </span>
                       </div>
@@ -192,16 +181,16 @@ export default function FeaturedWorkshops() {
                     </h3>
 
                     {/* Date & Time */}
-                    <div className="mt-2 flex items-center gap-1.5 text-gray-soft dark:text-gray-400 text-[10px] sm:text-[11px]">
-                      <Calendar className="w-3 h-3 text-[#7AB3B7] shrink-0" />
+                    <div className="mt-2 flex items-center gap-1.5 text-gray-soft dark:text-gray-400 text-xs">
+                      <Calendar className="w-3.5 h-3.5 text-[#7AB3B7] shrink-0" />
                       <span className="truncate">{date}</span>
                     </div>
                   </div>
 
                   {/* Bottom Card Footer */}
                   <div className="mt-3.5 pt-2.5 border-t border-sky/10 flex items-center justify-between gap-2 min-w-0">
-                    <div className="min-w-0 flex-1 flex items-center gap-1.5 text-[10px] sm:text-[11px] text-gray-500 dark:text-gray-400 font-medium">
-                      <Users className="w-3 h-3 text-sky-deep dark:text-[#7AB3B7] shrink-0" />
+                    <div className="min-w-0 flex-1 flex items-center gap-1.5 text-xs text-gray-soft dark:text-gray-400 font-medium">
+                      <Users className="w-3.5 h-3.5 text-sky-deep dark:text-[#7AB3B7] shrink-0" />
                       <span className="truncate">{t("limitedSeats")}</span>
                     </div>
 
@@ -228,7 +217,7 @@ export default function FeaturedWorkshops() {
         >
           <div
             data-lenis-prevent
-            className="bg-white dark:bg-panel-raised rounded-lg max-w-xl w-full p-6 sm:p-8 relative border border-sky/20 dark:border-white/10 max-h-[90vh] overflow-y-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden overscroll-contain"
+            className="bg-white dark:bg-panel-raised rounded-2xl max-w-xl w-full p-6 sm:p-8 relative border border-sky/20 dark:border-white/10 max-h-[90vh] overflow-y-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden overscroll-contain shadow-2xl"
           >
             {/* Close Button */}
             <button
@@ -262,7 +251,7 @@ export default function FeaturedWorkshops() {
             </div>
 
             {/* Poster Image */}
-            <div className="relative rounded-lg overflow-hidden aspect-[16/9] mb-5 bg-slate-900 border border-sky/15 shadow-inner">
+            <div className="relative rounded-2xl overflow-hidden aspect-[16/9] mb-5 bg-slate-900 border border-sky/15 shadow-inner">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={selectedWorkshop.image}
@@ -280,11 +269,11 @@ export default function FeaturedWorkshops() {
             </div>
 
             {/* Logistics Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-lg bg-powder dark:bg-white/5 border border-sky/15 dark:border-white/5 text-xs mb-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-xl bg-powder dark:bg-white/5 border border-sky/15 dark:border-white/5 text-xs mb-5">
               <div className="flex items-start gap-2.5">
                 <Calendar className="w-4 h-4 text-[#7AB3B7] shrink-0 mt-0.5" />
                 <div>
-                  <span className="text-gray-soft dark:text-gray-400 block text-[10px] uppercase font-bold tracking-wider">
+                  <span className="text-gray-soft dark:text-gray-400 block text-[11px] uppercase font-bold tracking-wider">
                     {t("dateTime")}
                   </span>
                   <span className="font-bold text-blue-ink dark:text-white">
@@ -299,7 +288,7 @@ export default function FeaturedWorkshops() {
               <div className="flex items-start gap-2.5">
                 <MapPin className="w-4 h-4 text-[#7AB3B7] shrink-0 mt-0.5" />
                 <div>
-                  <span className="text-gray-soft dark:text-gray-400 block text-[10px] uppercase font-bold tracking-wider">
+                  <span className="text-gray-soft dark:text-gray-400 block text-[11px] uppercase font-bold tracking-wider">
                     {t("formatLocation")}
                   </span>
                   <span className="font-bold text-blue-ink dark:text-white">
@@ -314,7 +303,7 @@ export default function FeaturedWorkshops() {
               <div className="flex items-start gap-2.5">
                 <Users className="w-4 h-4 text-[#7AB3B7] shrink-0 mt-0.5" />
                 <div>
-                  <span className="text-gray-soft dark:text-gray-400 block text-[10px] uppercase font-bold tracking-wider">
+                  <span className="text-gray-soft dark:text-gray-400 block text-[11px] uppercase font-bold tracking-wider">
                     {t("capacity")}
                   </span>
                   <span className="font-bold text-blue-ink dark:text-white">
@@ -326,7 +315,7 @@ export default function FeaturedWorkshops() {
               <div className="flex items-start gap-2.5">
                 <GraduationCap className="w-4 h-4 text-[#7AB3B7] shrink-0 mt-0.5" />
                 <div>
-                  <span className="text-gray-soft dark:text-gray-400 block text-[10px] uppercase font-bold tracking-wider">
+                  <span className="text-gray-soft dark:text-gray-400 block text-[11px] uppercase font-bold tracking-wider">
                     {t("host")}
                   </span>
                   <span className="font-bold text-blue-ink dark:text-white">
@@ -350,7 +339,7 @@ export default function FeaturedWorkshops() {
             </div>
 
             {/* What You'll Learn Checklist */}
-            <div className="p-4 rounded-lg bg-sitomo/30 dark:bg-sitomo/10 border border-sky/20 dark:border-white/10 mb-6">
+            <div className="p-4 rounded-xl bg-sitomo/30 dark:bg-sitomo/10 border border-sky/20 dark:border-white/10 mb-6">
               <h4 className="text-xs font-bold text-sky-deep dark:text-[#7AB3B7] uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 text-[#7AB3B7]" />
                 <span>{t("whatYoullLearn")}</span>
@@ -408,7 +397,7 @@ export default function FeaturedWorkshops() {
         >
           <div
             data-lenis-prevent
-            className="bg-white dark:bg-panel-raised rounded-lg max-w-md w-full p-6 sm:p-8 relative border border-sky/30 dark:border-white/10 text-center overscroll-contain"
+            className="bg-white dark:bg-panel-raised rounded-2xl max-w-md w-full p-6 sm:p-8 relative border border-sky/30 dark:border-white/10 text-center overscroll-contain shadow-2xl"
           >
             {/* Close Button */}
             <button
@@ -471,7 +460,7 @@ export default function FeaturedWorkshops() {
                 </p>
 
                 {/* Price Callout */}
-                <div className="my-5 p-4 rounded-lg bg-powder dark:bg-white/5 border border-sky/20 dark:border-white/10">
+                <div className="my-5 p-4 rounded-xl bg-powder dark:bg-white/5 border border-sky/20 dark:border-white/10">
                   <div className="flex items-baseline justify-center gap-1">
                     <span className="font-display text-4xl sm:text-5xl font-black text-blue-ink dark:text-white">
                       {t("premiumPrice")}

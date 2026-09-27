@@ -46,7 +46,7 @@ export default function PromoSuccessModal({ isOpen, onClose }: PromoSuccessModal
     >
       <div
         data-lenis-prevent
-        className="bg-white dark:bg-[#11171E] rounded-lg max-w-sm sm:max-w-md w-full p-8 relative border border-sky/20 dark:border-white/10 shadow-2xl animate-in zoom-in-95 duration-200 flex flex-col items-center text-center"
+        className="bg-white dark:bg-[#11171E] rounded-2xl max-w-sm sm:max-w-md w-full p-8 relative border border-sky/20 dark:border-white/10 shadow-2xl animate-in zoom-in-95 duration-200 flex flex-col items-center text-center"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="w-20 h-20 bg-emerald-100 dark:bg-emerald-950/50 rounded-full flex items-center justify-center mb-5 text-emerald-600 dark:text-emerald-400 relative">

@@ -285,7 +285,7 @@ export default function ScholarshipQuizPage() {
   if (!isPremium) {
     return (
       <main className="min-h-screen bg-powder font-sans selection:bg-sitomo selection:text-sky-deep flex items-center justify-center p-6">
-        <div className="bg-white max-w-lg w-full rounded-3xl shadow-xl shadow-sky/5 p-10 text-center border border-sky/15 relative overflow-hidden">
+        <div className="bg-white max-w-lg w-full rounded-2xl shadow-xl shadow-sky/5 p-10 text-center border border-sky/15 relative overflow-hidden">
           <div className="absolute top-0 inset-x-0 h-2 bg-gradient-to-r from-sitomo via-sky-deep to-sitomo" />
           <div className="w-20 h-20 bg-sky/10 rounded-full flex items-center justify-center mx-auto mb-6">
             <Trophy className="w-10 h-10 text-sky-deep" />
@@ -504,7 +504,7 @@ export default function ScholarshipQuizPage() {
           <div ref={questionsRef} className="w-full flex flex-col scroll-mt-6">
             {/* Case 1: Both Subject & Level are NOT selected yet */}
             {(!selectedSubject || !selectedLevel) && (
-              <div className="bg-white/80 backdrop-blur-xs rounded-lg p-10 sm:p-14 border border-sky/20 text-center">
+              <div className="bg-white/80 backdrop-blur-xs rounded-2xl p-10 sm:p-14 border border-sky/20 text-center shadow-xs">
                 <div className="w-14 h-14 rounded-full bg-sitomo flex items-center justify-center mx-auto mb-4 border border-sky/25 text-sky-deep">
                   <HelpCircle className="w-7 h-7" />
                 </div>
@@ -526,7 +526,7 @@ export default function ScholarshipQuizPage() {
 
                 {/* Score Banner (Visible upon submission) */}
                 {isSubmitted && (
-                  <div className="bg-white rounded-lg p-6 sm:p-8 border border-sky/20 text-center">
+                  <div className="bg-white rounded-2xl p-6 sm:p-8 border border-sky/20 text-center shadow-xs">
                     <div className="w-14 h-14 rounded-full bg-sitomo flex items-center justify-center mx-auto mb-3.5 border border-sky/20">
                       <Trophy className="w-7 h-7 text-sky-deep" />
                     </div>
@@ -582,7 +582,7 @@ export default function ScholarshipQuizPage() {
 
                 {/* List of Questions */}
                 {activeQuestions.length === 0 ? (
-                  <div className="bg-white rounded-lg p-8 border border-sky/20 text-center">
+                  <div className="bg-white rounded-2xl p-8 border border-sky/20 text-center shadow-xs">
                     <HelpCircle className="w-10 h-10 text-sky-deep mx-auto mb-3" />
                     <h4 className="text-lg font-bold text-blue-ink mb-1">
                       {t("noQuestionsTitle")}
@@ -606,7 +606,7 @@ export default function ScholarshipQuizPage() {
                     return (
                       <div
                         key={q.id}
-                        className="bg-white rounded-lg p-6 sm:p-8 border border-sky/20"
+                        className="bg-white rounded-2xl p-6 sm:p-8 border border-sky/20 shadow-xs"
                       >
                         {/* Question Top Bar: Question Number, Topic, Correctness */}
                         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-sky/15 mb-4">
@@ -713,7 +713,7 @@ export default function ScholarshipQuizPage() {
                         </div>
                         {/* Step-by-Step Explanation (Revealed on submit) */}
                         {isSubmitted && (
-                          <div className="mt-4 p-4 sm:p-5 rounded-lg bg-powder border border-sky/20 text-xs sm:text-sm text-gray-body leading-relaxed">
+                          <div className="mt-4 p-4 sm:p-5 rounded-xl bg-powder border border-sky/20 text-xs sm:text-sm text-gray-body leading-relaxed">
                             <strong className="font-bold text-sky-deep mr-1.5">
                               {t("explanationLabel")}
                             </strong>

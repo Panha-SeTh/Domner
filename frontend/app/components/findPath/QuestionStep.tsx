@@ -106,7 +106,7 @@ export default function QuestionStep({
                   className="peer sr-only"
                 />
                 <span
-                  className="flex items-center gap-3 rounded-lg border border-sky/25 bg-panel px-4 py-3.5 text-base font-semibold text-blue-ink transition-colors duration-150 hover:border-sky peer-checked:border-sky-deep peer-checked:bg-sitomo peer-focus-visible:ring-2 peer-focus-visible:ring-sky-deep peer-focus-visible:ring-offset-2"
+                  className="flex items-center gap-3 rounded-2xl border border-sky/25 bg-panel px-4 py-3.5 text-base font-semibold text-blue-ink transition-colors duration-150 hover:border-sky peer-checked:border-sky-deep peer-checked:bg-sitomo peer-focus-visible:ring-2 peer-focus-visible:ring-sky-deep peer-focus-visible:ring-offset-2"
                 >
                   <span
                     aria-hidden="true"
