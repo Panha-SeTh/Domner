@@ -203,7 +203,7 @@ export default function OurAchievement() {
       clearInterval(i2);
       clearInterval(i3);
       timers.forEach(clearTimeout);
-      canvasEl?.remove();
+      confetti.reset();
     };
   }, [allImages, drawCard]); // stable refs — effect runs once
 
