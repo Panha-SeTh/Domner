@@ -232,7 +232,7 @@ export default function SavedPage() {
           </section>
 
           {!authLoading && !user ? (
-            <div className="bg-white dark:bg-card-dark rounded-lg p-8 sm:p-14 border border-sky/15 dark:border-white/10 text-center flex flex-col items-center justify-center my-6 max-w-xl mx-auto shadow-xs">
+            <div className="bg-white dark:bg-card-dark rounded-2xl p-8 sm:p-14 border border-sky/15 dark:border-white/10 text-center flex flex-col items-center justify-center my-6 max-w-xl mx-auto shadow-xs">
               <div className="w-20 h-20 rounded-full bg-sitomo/50 border border-sky/25 flex items-center justify-center text-sky-deep mb-5">
                 <Bookmark className="w-10 h-10 text-sky-deep stroke-[1.5]" />
               </div>
@@ -317,12 +317,12 @@ export default function SavedPage() {
               {[1, 2, 3].map((n) => (
                 <div
                   key={n}
-                  className="h-64 rounded-lg bg-sitomo/30 border border-sky/15 animate-pulse"
+                  className="h-64 rounded-2xl bg-sitomo/30 border border-sky/15 animate-pulse"
                 />
               ))}
             </div>
           ) : allItems.length === 0 ? (
-            <div className="bg-white rounded-lg p-8 sm:p-14 border border-sky/15 text-center flex flex-col items-center justify-center my-6">
+            <div className="bg-white rounded-2xl p-8 sm:p-14 border border-sky/15 text-center flex flex-col items-center justify-center my-6 shadow-xs">
               <div className="w-20 h-20 rounded-full bg-sitomo/50 border border-sky/25 flex items-center justify-center text-sky-deep mb-5">
                 <Bookmark className="w-10 h-10 text-sky-deep stroke-[1.5]" />
               </div>
@@ -372,7 +372,7 @@ export default function SavedPage() {
               </div>
             </div>
           ) : filteredItems.length === 0 ? (
-            <div className="bg-white rounded-lg p-8 sm:p-12 border border-sky/15 text-center flex flex-col items-center justify-center my-6">
+            <div className="bg-white rounded-2xl p-8 sm:p-12 border border-sky/15 text-center flex flex-col items-center justify-center my-6 shadow-xs">
               <Search className="w-12 h-12 text-sky-deep/50 mb-4" />
               <h3 className="font-display text-xl sm:text-2xl font-bold text-blue-ink mb-2">
                 {t("noResultsFound")}
@@ -401,7 +401,7 @@ export default function SavedPage() {
                 return (
                   <div
                     key={item.id}
-                    className="bg-white rounded-lg border border-sky/15 overflow-hidden flex flex-col justify-between hover:border-sky transition-colors duration-150 ease-out group"
+                    className="bg-white rounded-2xl border border-sky/15 overflow-hidden flex flex-col justify-between hover:border-sky transition-colors duration-150 ease-out group shadow-xs"
                   >
                     <div>
                       {item.image ? (

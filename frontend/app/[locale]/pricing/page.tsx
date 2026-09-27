@@ -212,7 +212,7 @@ export default function PricingPage() {
           aria-label="Pricing tiers"
         >
           {/* ═════════ CARD 1: FREEMIUM ═════════ */}
-          <div className="flex flex-col h-full rounded-lg p-6 sm:p-8 bg-panel border border-sky/25 dark:border-white/10 shadow-sm hover:shadow-md transition-all duration-200">
+          <div className="flex flex-col h-full rounded-2xl p-6 sm:p-8 bg-panel border border-sky/25 dark:border-white/10 shadow-sm hover:shadow-md transition-all duration-200">
             {/* Title */}
             <div className="min-h-[36px]">
               <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-sky-deep dark:text-sky-bright tracking-tight">
@@ -295,7 +295,7 @@ export default function PricingPage() {
           </div>
 
           {/* ═════════ CARD 2: PREMIUM (RECOMMENDED / FEATURED) ═════════ */}
-          <div className="flex flex-col h-full rounded-lg p-6 sm:p-8 bg-panel border-2 border-sky-deep/40 dark:border-sky-bright/40 shadow-md relative overflow-hidden transition-all duration-200 lg:-translate-y-1">
+          <div className="flex flex-col h-full rounded-2xl p-6 sm:p-8 bg-panel border-2 border-sky-deep/40 dark:border-sky-bright/40 shadow-md relative overflow-hidden transition-all duration-200 lg:-translate-y-1">
             {/* Top Recommended Tag */}
             <div className="flex items-center justify-between gap-2 min-h-[36px]">
               <div>
@@ -406,7 +406,7 @@ export default function PricingPage() {
           </div>
 
           {/* ═════════ CARD 3: PARTNERSHIP ═════════ */}
-          <div className="flex flex-col h-full rounded-lg p-6 sm:p-8 bg-panel border border-sky/25 dark:border-white/10 shadow-sm hover:shadow-md transition-all duration-200">
+          <div className="flex flex-col h-full rounded-2xl p-6 sm:p-8 bg-panel border border-sky/25 dark:border-white/10 shadow-sm hover:shadow-md transition-all duration-200">
             {/* Title */}
             <div className="min-h-[36px]">
               <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-sky-deep dark:text-sky-bright tracking-tight">
@@ -457,7 +457,7 @@ export default function PricingPage() {
         </section>
 
         {/* ── Enterprise / Custom Help Banner ── */}
-        <section className="mt-16 sm:mt-20 w-full max-w-6xl rounded-lg bg-panel border border-sky/20 dark:border-white/10 p-6 sm:p-8 md:p-10 flex flex-col md:flex-row items-center justify-between gap-6 shadow-sm">
+        <section className="mt-16 sm:mt-20 w-full max-w-6xl rounded-2xl bg-panel border border-sky/20 dark:border-white/10 p-6 sm:p-8 md:p-10 flex flex-col md:flex-row items-center justify-between gap-6 shadow-sm">
           <div className="space-y-2 text-center md:text-left max-w-xl">
             <div className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-deep dark:text-sky-bright">
               <ShieldCheck className="w-4 h-4" />
@@ -502,7 +502,7 @@ export default function PricingPage() {
               return (
                 <div
                   key={index}
-                  className="rounded-lg bg-panel border border-sky/15 dark:border-white/10 overflow-hidden transition-all duration-150"
+                  className="rounded-2xl bg-panel border border-sky/15 dark:border-white/10 overflow-hidden transition-all duration-150"
                 >
                   <button
                     type="button"
