@@ -32,7 +32,7 @@ export function Card({
   accent = false,
   divide = false,
 }: CardProps) {
-  const cls = `rounded-lg border border-sky/15 bg-panel overflow-hidden ${
+  const cls = `rounded-2xl border border-sky/15 bg-panel overflow-hidden ${
     interactive ? "transition-colors duration-150 ease-out hover:border-sky cursor-pointer" : ""
   } ${divide ? "divide-y divide-sky/15" : ""} ${className}`.trim();
 

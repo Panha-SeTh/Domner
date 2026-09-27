@@ -1,12 +1,14 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useLenis } from "@/app/context/LenisContext";
 
 interface PaginationProps {
   currentPage: number;
   totalPages: number;
   onPageChange: (page: number) => void;
   labels: { prev: string; next: string; page: string; pageOf: string };
+  scrollTarget?: number | string | HTMLElement | null;
   className?: string;
 }
 
@@ -22,7 +24,34 @@ function pagesAround(current: number, total: number): (number | "ellipsis")[] {
   return out;
 }
 
-export function Pagination({ currentPage, totalPages, onPageChange, labels, className = "" }: PaginationProps) {
+export function Pagination({
+  currentPage,
+  totalPages,
+  onPageChange,
+  labels,
+  scrollTarget = 0,
+  className = "",
+}: PaginationProps) {
+  const lenis = useLenis();
+
+  const handlePageSelect = (page: number) => {
+    if (page < 1 || page > totalPages) return;
+    if (page !== currentPage) {
+      onPageChange(page);
+    }
+
+    if (scrollTarget !== null) {
+      if (lenis) {
+        lenis.scrollTo(scrollTarget, { duration: 0.9 });
+      } else if (typeof window !== "undefined") {
+        window.scrollTo({
+          top: typeof scrollTarget === "number" ? scrollTarget : 0,
+          behavior: "smooth",
+        });
+      }
+    }
+  };
+
   const pageBtn = (page: number, active: boolean) =>
     `w-8 h-8 rounded-full text-xs font-bold transition-colors duration-150 ease-out cursor-pointer ${
       active
@@ -44,7 +73,7 @@ export function Pagination({ currentPage, totalPages, onPageChange, labels, clas
       <div className="flex items-center gap-2">
         <button
           type="button"
-          onClick={() => onPageChange(currentPage - 1)}
+          onClick={() => handlePageSelect(currentPage - 1)}
           disabled={currentPage <= 1}
           className="flex items-center gap-1.5 px-4 py-2 rounded-full border border-sky/30 bg-panel text-blue-ink text-xs font-bold hover:bg-sitomo/60 disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-150 ease-out cursor-pointer"
         >
@@ -62,7 +91,7 @@ export function Pagination({ currentPage, totalPages, onPageChange, labels, clas
               <button
                 key={p}
                 type="button"
-                onClick={() => onPageChange(p)}
+                onClick={() => handlePageSelect(p)}
                 aria-current={p === currentPage ? "page" : undefined}
                 aria-label={`${labels.page} ${p}`}
                 className={pageBtn(p, p === currentPage)}
@@ -75,7 +104,7 @@ export function Pagination({ currentPage, totalPages, onPageChange, labels, clas
 
         <button
           type="button"
-          onClick={() => onPageChange(currentPage + 1)}
+          onClick={() => handlePageSelect(currentPage + 1)}
           disabled={currentPage >= totalPages}
           className="flex items-center gap-1.5 px-4 py-2 rounded-full border border-sky/30 bg-panel text-blue-ink text-xs font-bold hover:bg-sitomo/60 disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-150 ease-out cursor-pointer"
         >
