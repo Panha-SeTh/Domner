@@ -86,7 +86,7 @@ export default function LiveCheckPanel({ steps, report, running, error }: LiveCh
 
   return (
     <div
-      className={`rounded-3xl border p-5 sm:p-6 ${band ? band.panel : "bg-white border-sky/15"}`}
+      className={`rounded-2xl border p-5 sm:p-6 shadow-xs ${band ? band.panel : "bg-white border-sky/15"}`}
       aria-live="polite"
       aria-busy={running}
     >

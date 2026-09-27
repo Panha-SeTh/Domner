@@ -21,17 +21,17 @@ export default function InformationCheckDemo({ className = "" }: { className?: s
   const [isScamView, setIsScamView] = useState(false);
 
   return (
-    <div className={`rounded-lg bg-white dark:bg-panel border border-sky/20 dark:border-white/10 p-6 sm:p-7 relative overflow-hidden flex flex-col justify-between ${className}`}>
+    <div className={`rounded-2xl bg-white dark:bg-panel border border-sky/20 dark:border-white/10 p-6 sm:p-7 relative overflow-hidden flex flex-col justify-between shadow-xs hover:shadow-md transition-shadow duration-200 ${className}`}>
       {/* Subtle Switcher */}
       <div className="flex items-center justify-between gap-2 pb-4 mb-5 border-b border-sky/15 dark:border-white/10 shrink-0">
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-sky-deep animate-pulse" aria-hidden="true" />
-          <span className="text-xs font-bold text-gray-faint">
+          <span className="text-xs font-bold text-gray-faint dark:text-slate-400">
             {t("interactiveSample")}
           </span>
         </div>
         <div
-          className="inline-flex p-1 rounded-full bg-powder/80 dark:bg-panel-raised border border-sky/20 dark:border-white/10"
+          className="inline-flex p-1 rounded-full bg-powder/80 dark:bg-panel-raised border border-sky/20 dark:border-white/10 shadow-2xs"
           role="group"
           aria-label={t("interactiveSample")}
         >
@@ -39,23 +39,23 @@ export default function InformationCheckDemo({ className = "" }: { className?: s
             type="button"
             onClick={() => setIsScamView(false)}
             aria-pressed={!isScamView}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all duration-150 cursor-pointer ${
               !isScamView
-                ? "bg-white dark:bg-panel text-blue-ink"
-                : "text-gray-soft hover:text-blue-ink"
+                ? "bg-white dark:bg-panel text-blue-ink dark:text-white shadow-2xs"
+                : "text-gray-soft hover:text-blue-ink dark:text-slate-400 dark:hover:text-white"
             }`}
           >
-            <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
             {t("verified")}
           </button>
           <button
             type="button"
             onClick={() => setIsScamView(true)}
             aria-pressed={isScamView}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all duration-150 cursor-pointer ${
               isScamView
-                ? "bg-rose-500 text-white"
-                : "text-gray-soft hover:text-rose-600"
+                ? "bg-rose-500 text-white shadow-2xs"
+                : "text-gray-soft hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400"
             }`}
           >
             <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
@@ -70,14 +70,14 @@ export default function InformationCheckDemo({ className = "" }: { className?: s
             {/* Header */}
             <div className="flex items-start justify-between gap-3 mb-4">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-sitomo dark:bg-sitomo/40 flex items-center justify-center text-sky-deep font-extrabold text-xs shrink-0 border border-sky/20 dark:border-white/10">
+                <div className="w-10 h-10 rounded-xl bg-sky/10 dark:bg-sky/15 flex items-center justify-center text-sky-deep dark:text-sky-bright font-extrabold text-xs shrink-0 border border-sky/20 dark:border-white/10">
                   RUPP
                 </div>
                 <div>
-                  <p className="font-display text-base font-bold text-blue-ink leading-snug">
+                  <p className="font-display text-base font-bold text-blue-ink dark:text-white leading-snug">
                     {t("ruppGrant")}
                   </p>
-                  <p className="text-xs text-gray-faint font-medium">
+                  <p className="text-xs text-gray-faint dark:text-slate-400 font-medium">
                     {t("ruppProvider")}
                   </p>
                 </div>
@@ -89,7 +89,7 @@ export default function InformationCheckDemo({ className = "" }: { className?: s
             </div>
 
             {/* Clean 4-Grid Specs */}
-            <div className="rounded-lg bg-powder/60 dark:bg-panel-raised/60 border border-sky/15 dark:border-white/10 p-4 mb-4">
+            <div className="rounded-xl bg-powder/60 dark:bg-panel-raised/60 border border-sky/15 dark:border-white/10 p-4 mb-4">
               <div className="flex items-center justify-between gap-2 mb-2.5 pb-2 border-b border-sky/15 dark:border-white/10 text-[11px] font-bold text-sky-deep">
                 <span className="flex items-center gap-1.5 uppercase tracking-wider">
                   <FileCheck2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -124,12 +124,12 @@ export default function InformationCheckDemo({ className = "" }: { className?: s
             </div>
 
             {/* Reassurance text */}
-            <div className="rounded-lg bg-momo/80 dark:bg-sitomo/30 border border-momo dark:border-white/10 p-3.5 mb-5">
-              <p className="text-xs font-bold text-blue-ink flex items-center gap-1.5 mb-0.5">
-                <ShieldCheck className="w-4 h-4 text-sky-deep shrink-0" aria-hidden="true" />
+            <div className="rounded-xl bg-sky/5 dark:bg-white/5 border border-sky/15 dark:border-white/10 p-3.5 mb-5">
+              <p className="text-xs font-bold text-blue-ink dark:text-white flex items-center gap-1.5 mb-0.5">
+                <ShieldCheck className="w-4 h-4 text-sky-deep dark:text-sky-bright shrink-0" aria-hidden="true" />
                 {t("whyTrustListing")}
               </p>
-              <p className="text-xs text-gray-body leading-relaxed">
+              <p className="text-xs text-gray-body dark:text-slate-300 leading-relaxed">
                 {t("whyTrustDesc")}
               </p>
             </div>
@@ -153,7 +153,7 @@ export default function InformationCheckDemo({ className = "" }: { className?: s
             {/* Scam Header */}
             <div className="flex items-start justify-between gap-3 mb-4">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-rose-100 flex items-center justify-center text-rose-600 font-extrabold text-base shrink-0 border border-rose-200">
+                <div className="w-10 h-10 rounded-xl bg-rose-100 flex items-center justify-center text-rose-600 font-extrabold text-base shrink-0 border border-rose-200">
                   <AlertTriangle className="w-4 h-4" aria-hidden="true" />
                 </div>
                 <div>
@@ -172,7 +172,7 @@ export default function InformationCheckDemo({ className = "" }: { className?: s
             </div>
 
             {/* Scam Warnings List */}
-            <div className="rounded-lg bg-rose-50 border border-rose-200 p-4 mb-4">
+            <div className="rounded-xl bg-rose-50 border border-rose-200 p-4 mb-4">
               <div className="flex items-center gap-2 text-rose-800 font-bold text-xs mb-2">
                 <AlertTriangle className="w-3.5 h-3.5 text-rose-600 shrink-0" aria-hidden="true" />
                 <span>{t("dmilScamWarnings")}</span>
@@ -194,11 +194,11 @@ export default function InformationCheckDemo({ className = "" }: { className?: s
             </div>
 
             {/* Protection tip */}
-            <div className="rounded-lg bg-momo/80 border border-momo p-3.5 mb-5">
-              <p className="text-xs font-bold text-blue-ink mb-0.5">
+            <div className="rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 p-3.5 mb-5">
+              <p className="text-xs font-bold text-blue-ink dark:text-white mb-0.5">
                 {t("howDomnerProtects")}
               </p>
-              <p className="text-xs text-gray-body leading-relaxed">
+              <p className="text-xs text-gray-body dark:text-slate-300 leading-relaxed">
                 {t("howDomnerProtectsDesc")}
               </p>
             </div>

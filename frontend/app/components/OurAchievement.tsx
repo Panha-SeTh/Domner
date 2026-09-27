@@ -72,7 +72,7 @@ const AnimatedImageSlot = memo(function AnimatedImageSlot({ src, direction, inVi
         willChange: "transform, opacity",
       }}
     >
-      <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden shadow-lg border border-sky/15 bg-neutral-100">
+      <div className="relative w-full aspect-[4/3] rounded-2xl overflow-hidden shadow-md hover:shadow-lg border border-sky/20 dark:border-white/10 bg-neutral-100 dark:bg-slate-800 transition-all duration-300">
         <Image
           src={layers[0]}
           alt="Achievement award"
@@ -209,7 +209,7 @@ export default function OurAchievement() {
 
   /* ── Render ────────────────────────────────────────────────── */
   return (
-    <section ref={sectionRef} className="py-20 lg:py-24 bg-powder" id="achievement">
+    <section ref={sectionRef} className="py-20 lg:py-24 bg-powder dark:bg-background-dark" id="achievement">
       <div className="max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-8">
 
         <div
@@ -221,12 +221,12 @@ export default function OurAchievement() {
             willChange: "transform, opacity",
           }}
         >
-          <h2 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold text-blue-ink tracking-tight">
+          <h2 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold text-blue-ink dark:text-white tracking-tight">
             {t("title")}
             <br />
-            <span className="text-[#5B9DA2]">{t("highlight")}</span>
+            <span className="text-[#5B9DA2] dark:text-sky-bright">{t("highlight")}</span>
           </h2>
-          <p className="text-gray-body leading-relaxed mt-4 font-medium text-sm sm:text-base">
+          <p className="text-gray-body dark:text-slate-300 leading-relaxed mt-4 font-medium text-sm sm:text-base">
             {t("description")}
           </p>
         </div>

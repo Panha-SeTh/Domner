@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
-import { Button, WaveDivider } from "./ui";
+import { Button } from "./ui";
 
 /* ── 3 Auto-Changing Full-Screen Hero Images (Rotating every 6s) ── */
 const HERO_IMAGES = [
@@ -158,8 +158,8 @@ export default function HeroSlider() {
         </div>
       </div>
 
-      {/* ── Smooth Bottom Wave Transition into the white section below ── */}
-      <WaveDivider tone="panel" direction="bottom" className="bg-powder" />
+      {/* ── Minimalist Bottom Border Transition ── */}
+      <div className="w-full border-b border-sky/15 dark:border-white/5 relative z-20" />
     </section>
   );
 }
