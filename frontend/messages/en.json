@@ -1065,47 +1065,47 @@
       "seyha": {
         "name": "Mr. Kruy Seyha",
         "role": "Mentor",
-        "description": "Let's the team make play!"
+        "description": "Guiding the project vision and empowering the team with technical and strategic direction."
       },
       "darren": {
         "name": "Uddom Darren",
         "role": "Team Leader",
-        "description": "National national anthem & good morning good afternoon and good night"
+        "description": "Orchestrating the team's efforts, ensuring seamless collaboration, and driving the project to success."
       },
       "keo": {
         "name": "Ms. Chea Thournsokunkeo",
         "role": "Business Analyst",
-        "description": "Wake up early to every morning and thank you to Judge"
+        "description": "Analyzing complex requirements and data to ensure the product perfectly solves real-world problems."
       },
       "thida": {
         "name": "Ms. Mony Kosalthida",
         "role": "Marketing Strategies",
-        "description": "Learn to meet the TVB star"
+        "description": "Crafting compelling narratives and strategies to connect our product with the students who need it most."
       },
       "nith": {
         "name": "Ms. Phea Sreynith",
         "role": "UI/UX & Frontend Developer",
-        "description": "Turn idea to the product from good morning to good night"
+        "description": "Designing intuitive user interfaces and writing the clean frontend code that brings the product to life."
       },
       "seth": {
         "name": "Mr. Sophat Panhaseth",
         "role": "UI/UX & Frontend Developer",
-        "description": "I like to sleep"
+        "description": "Transforming creative ideas into responsive, accessible, and beautiful frontend web experiences."
       },
       "panha": {
-        "name": "Mr. Ry Sopanha",
-        "role": "Cybersecurity & Imposter",
-        "description": "She tests every features of her friends and gave feedback to them"
+        "name": "Ms. Ry Sopanha",
+        "role": "Cybersecurity & Quality Assurance",
+        "description": "Rigorously testing every feature and securing the platform to guarantee a safe, bug-free experience."
       },
       "lang": {
-        "name": "Ms. Eung Lang",
+        "name": "Mr. Eung Lang",
         "role": "Backend Developer",
-        "description": "Greeting everyone and good afternoon judge"
+        "description": "Architecting robust databases and building the secure, high-performance APIs that power our platform."
       },
       "rith": {
         "name": "Mr. Born Chansothearith",
         "role": "Backend Developer",
-        "description": "Preparation 100%, confident 0%"
+        "description": "Optimizing server infrastructure and writing efficient backend logic to keep the product fast and reliable."
       }
     }
   }
