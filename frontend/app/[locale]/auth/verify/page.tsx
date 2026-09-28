@@ -138,7 +138,7 @@ function VerifyEmailForm() {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-sky/15 bg-white p-8 shadow-xs">
+        <div className="rounded-lg border border-sky/15 bg-white p-8">
           {verified ? (
             <div
               className="rounded-md bg-emerald-50 border border-emerald-200 px-5 py-6 text-center"

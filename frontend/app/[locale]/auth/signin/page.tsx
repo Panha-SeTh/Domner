@@ -83,7 +83,7 @@ export default function SignInPage() {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-sky/15 bg-white p-8 shadow-xs">
+        <div className="rounded-lg border border-sky/15 bg-white p-8">
           {error && (
             <div className="mb-6 rounded-md bg-red-50 border border-red-200 px-5 py-3.5 text-sm font-semibold text-red-700">
               {error}

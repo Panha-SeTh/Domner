@@ -332,7 +332,7 @@ function Quiz({ userId, names }: { userId: number; names: FindPathNames }) {
       else setIndex(index + 1);
     };
     body = (
-      <div className="mx-auto max-w-2xl rounded-2xl border border-sky/15 bg-panel p-5 sm:p-8 shadow-xs">
+      <div className="mx-auto max-w-2xl rounded-lg border border-sky/15 bg-panel p-5 sm:p-8">
         <QuestionStep
           question={question}
           index={index}
@@ -397,7 +397,7 @@ function Quiz({ userId, names }: { userId: number; names: FindPathNames }) {
             {t("quiz.updated")}
           </p>
         )}
-        <section className="rounded-2xl border border-sky/15 bg-panel px-5 py-10 text-center sm:px-10 sm:py-14 shadow-xs">
+        <section className="rounded-lg border border-sky/15 bg-panel px-5 py-10 text-center sm:px-10 sm:py-14">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-sky/30 bg-sitomo px-3.5 py-1 text-xs font-bold text-sky-deep">
             <Compass className="h-3.5 w-3.5" aria-hidden="true" />
             {t("intro.badge")}
@@ -425,7 +425,7 @@ function Quiz({ userId, names }: { userId: number; names: FindPathNames }) {
           </ul>
 
           {resumable ? (
-            <div className="mx-auto mt-8 max-w-md rounded-xl border border-sky/25 bg-sitomo p-5">
+            <div className="mx-auto mt-8 max-w-md rounded-lg border border-sky/25 bg-sitomo p-5">
               <p className="font-display text-lg font-extrabold text-blue-ink">{t("intro.resumeTitle")}</p>
               <p className="mt-1 text-sm font-medium text-gray-body">
                 {t("intro.resumeDesc", { answered: count(resumable.answers), total: quiz.questions.length })}
@@ -476,7 +476,7 @@ function Quiz({ userId, names }: { userId: number; names: FindPathNames }) {
           </h2>
           <ol className="grid gap-4 sm:grid-cols-3">
             {(["step1", "step2", "step3"] as const).map((step, i) => (
-              <li key={step} className="rounded-2xl border border-sky/15 bg-panel p-5 shadow-xs">
+              <li key={step} className="rounded-lg border border-sky/15 bg-panel p-5">
                 <span
                   aria-hidden="true"
                   className="mb-3 flex h-8 w-8 items-center justify-center rounded-full bg-sitomo font-display text-sm font-extrabold text-sky-deep"

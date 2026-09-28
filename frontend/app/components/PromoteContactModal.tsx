@@ -109,7 +109,7 @@ export default function PromoteContactModal({
     >
       <div
         data-lenis-prevent
-        className="bg-white dark:bg-panel-raised rounded-2xl max-w-lg w-full p-6 sm:p-7 relative border border-sky/20 dark:border-white/10 shadow-xl max-h-[90vh] overflow-y-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden overscroll-contain"
+        className="bg-white dark:bg-panel-raised rounded-lg max-w-lg w-full p-6 sm:p-7 relative border border-sky/20 dark:border-white/10 shadow-xl max-h-[90vh] overflow-y-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden overscroll-contain"
       >
         {/* Close Button */}
         <button

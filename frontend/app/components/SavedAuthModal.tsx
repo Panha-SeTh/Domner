@@ -34,7 +34,7 @@ export default function SavedAuthModal() {
     >
       <div
         data-lenis-prevent
-        className="bg-white dark:bg-card-dark rounded-2xl p-6 sm:p-8 max-w-md w-full border border-sky/15 dark:border-white/10 text-center relative animate-in zoom-in-95 duration-200 shadow-xl"
+        className="bg-white dark:bg-card-dark rounded-lg p-6 sm:p-8 max-w-md w-full border border-sky/15 dark:border-white/10 text-center relative animate-in zoom-in-95 duration-200 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <button

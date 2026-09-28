@@ -125,7 +125,7 @@ export default async function CareerDetailPage({ params }: PageProps) {
             </div>
 
             {/* What You Do Banner */}
-            <div className="p-5 bg-white rounded-2xl border border-sky/20 mb-6 max-w-4xl shadow-xs">
+            <div className="p-5 bg-white rounded-lg border border-sky/20 mb-6 max-w-4xl">
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 rounded-xl bg-sitomo flex items-center justify-center text-sky-deep shrink-0">
                   <Briefcase className="w-5 h-5" />
@@ -170,7 +170,7 @@ export default async function CareerDetailPage({ params }: PageProps) {
 
           {/* 2. Key Specifications Grid */}
           <section className="w-full">
-            <div className="bg-white rounded-2xl border border-sky/15 p-2 sm:p-3 shadow-xs">
+            <div className="bg-white rounded-lg border border-sky/15 p-2 sm:p-3">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-y-2 md:gap-x-2 lg:gap-x-0 lg:divide-x divide-sky/15">
                 {/* Key Skills */}
                 <div className="p-4 sm:p-5 flex flex-col justify-between">
@@ -253,7 +253,7 @@ export default async function CareerDetailPage({ params }: PageProps) {
           </section>
 
           {/* 3. Majors That Lead Here */}
-          <section className="bg-white rounded-2xl p-6 sm:p-8 lg:p-10 border border-sky/15 w-full shadow-xs">
+          <section className="bg-white rounded-lg p-6 sm:p-8 lg:p-10 border border-sky/15 w-full">
             <h2 className="font-display text-xl sm:text-2xl font-bold text-blue-ink mb-2">
               {t("majorsThatLeadHere")}
             </h2>
@@ -269,7 +269,7 @@ export default async function CareerDetailPage({ params }: PageProps) {
                     <Link
                       key={major.id}
                       href={`/majors/${major.id}`}
-                      className="flex items-center gap-4 p-5 rounded-2xl hover:bg-sitomo/20 transition-colors duration-150 ease-out group"
+                      className="flex items-center gap-4 p-5 rounded-md hover:bg-sitomo/20 transition-colors duration-150 ease-out group"
                     >
                       <div className="w-12 h-12 rounded-full bg-sitomo flex items-center justify-center shrink-0 border border-sky/15">
                         <MajorIcon
@@ -308,7 +308,7 @@ export default async function CareerDetailPage({ params }: PageProps) {
           </section>
 
           {/* 4. Skills Developed */}
-          <section className="bg-white rounded-2xl p-6 sm:p-8 lg:p-10 border border-sky/15 w-full shadow-xs">
+          <section className="bg-white rounded-lg p-6 sm:p-8 lg:p-10 border border-sky/15 w-full">
             <h2 className="font-display text-xl sm:text-2xl font-bold text-blue-ink mb-2">
               {t("keySkillsDeveloped")}
             </h2>
@@ -330,7 +330,7 @@ export default async function CareerDetailPage({ params }: PageProps) {
 
           {/* 5. Where this comes from. No "verified" badge: career profiles
               haven't been checked against an official source. */}
-          <div className="rounded-2xl bg-momo p-6 sm:p-8 border border-momo w-full shadow-xs">
+          <div className="rounded-lg bg-momo p-6 sm:p-8 border border-momo w-full">
             <div className="flex items-center gap-2 mb-3">
               <Info className="w-5 h-5 text-sky-deep" />
               <span className="text-xs sm:text-sm font-bold text-blue-ink uppercase tracking-wider">

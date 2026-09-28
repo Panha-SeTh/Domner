@@ -113,7 +113,7 @@ export default function ContactModal({
     >
       <div
         data-lenis-prevent
-        className="bg-white dark:bg-[#11171E] rounded-2xl max-w-lg sm:max-w-xl w-full p-6 sm:p-7 relative border border-sky/20 dark:border-white/10 max-h-[90vh] overflow-y-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden shadow-2xl animate-in zoom-in-95 duration-200"
+        className="bg-white dark:bg-[#11171E] rounded-lg max-w-lg sm:max-w-xl w-full p-6 sm:p-7 relative border border-sky/20 dark:border-white/10 max-h-[90vh] overflow-y-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden shadow-2xl animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close Button */}

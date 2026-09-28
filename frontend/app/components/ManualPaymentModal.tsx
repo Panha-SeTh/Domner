@@ -98,7 +98,7 @@ export default function ManualPaymentModal({ isOpen, onClose, amount, promoCode,
     >
       <div
         data-lenis-prevent
-        className="bg-white dark:bg-[#11171E] rounded-2xl max-w-sm sm:max-w-md w-full p-6 sm:p-8 relative border border-sky/20 dark:border-white/10 shadow-2xl animate-in zoom-in-95 duration-200 flex flex-col items-center max-h-[90vh] overflow-y-auto no-scrollbar"
+        className="bg-white dark:bg-[#11171E] rounded-lg max-w-sm sm:max-w-md w-full p-6 sm:p-8 relative border border-sky/20 dark:border-white/10 shadow-2xl animate-in zoom-in-95 duration-200 flex flex-col items-center max-h-[90vh] overflow-y-auto no-scrollbar"
         onClick={(e) => e.stopPropagation()}
       >
         <button

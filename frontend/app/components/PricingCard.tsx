@@ -74,7 +74,7 @@ export default function PricingCard({ plan, onSelectAction }: PricingCardProps) 
 
   return (
     <div
-      className={`flex flex-col h-full rounded-2xl p-6 sm:p-7 relative transition-all duration-200 ${
+      className={`flex flex-col h-full rounded-lg p-6 sm:p-7 relative transition-all duration-200 ${
         isRecommended
           ? "bg-[#0E1719] dark:bg-[#091012] border-2 border-[#7AB3B7]/70 text-white shadow-xl shadow-sky/10"
           : "bg-panel border border-sky/20 dark:border-white/10 shadow-sm hover:shadow-md hover:border-sky/40"

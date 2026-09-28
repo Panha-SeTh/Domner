@@ -17,7 +17,7 @@ export default function MembersGate() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <section className="rounded-2xl border border-sky/15 bg-panel px-5 py-10 text-center sm:px-10 sm:py-14 shadow-xs">
+      <section className="rounded-lg border border-sky/15 bg-panel px-5 py-10 text-center sm:px-10 sm:py-14">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-sky/30 bg-sitomo px-3.5 py-1 text-xs font-bold text-sky-deep">
           <Compass className="h-3.5 w-3.5" aria-hidden="true" />
           {t("intro.badge")}
@@ -57,7 +57,7 @@ export default function MembersGate() {
         </h2>
         <ol className="grid gap-4 sm:grid-cols-3">
           {(["step1", "step2", "step3"] as const).map((step, i) => (
-            <li key={step} className="rounded-2xl border border-sky/15 bg-panel p-5 shadow-xs">
+            <li key={step} className="rounded-lg border border-sky/15 bg-panel p-5">
               <span
                 aria-hidden="true"
                 className="mb-3 flex h-8 w-8 items-center justify-center rounded-full bg-sitomo font-display text-sm font-extrabold text-sky-deep"

@@ -124,7 +124,7 @@ export default function NewAccountQuizPrompt() {
         aria-labelledby="find-path-prompt-title"
         aria-describedby="find-path-prompt-body"
         onClick={(event) => event.stopPropagation()}
-        className="relative w-full max-w-md rounded-2xl border border-sky/15 bg-panel p-6 text-center shadow-xl animate-in zoom-in-95 duration-200 sm:p-8"
+        className="relative w-full max-w-md rounded-lg border border-sky/15 bg-panel p-6 text-center shadow-xl animate-in zoom-in-95 duration-200 sm:p-8"
       >
         <button
           type="button"

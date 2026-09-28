@@ -209,7 +209,7 @@ export default function ScholarshipDetail({
               </div>
 
               <div className="lg:col-span-5 relative w-full flex justify-center">
-                <div className="relative aspect-[4/3] sm:aspect-[4/3] lg:aspect-[5/4] w-full max-w-lg lg:max-w-none rounded-2xl overflow-hidden border-2 border-sky/25 bg-sitomo/40 shadow-xs">
+                <div className="relative aspect-[4/3] sm:aspect-[4/3] lg:aspect-[5/4] w-full max-w-lg lg:max-w-none rounded-lg overflow-hidden border-2 border-sky/25 bg-sitomo/40">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={scholarship.image}
@@ -245,7 +245,7 @@ export default function ScholarshipDetail({
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 xl:gap-14 items-start">
               <div className="lg:col-span-6 relative w-full max-w-2xl lg:max-w-none mx-auto lg:mx-0">
-                <div className="bg-white rounded-2xl px-6 py-5 sm:px-8 sm:py-6 border border-sky space-y-4 shadow-xs">
+                <div className="bg-white rounded-lg px-6 py-5 sm:px-8 sm:py-6 border border-sky space-y-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <h3 className="font-display text-lg sm:text-xl font-bold text-blue-ink leading-snug">
@@ -262,10 +262,10 @@ export default function ScholarshipDetail({
                         <ShieldCheck className="w-3.5 h-3.5" />
                       </div>
                       <div className="leading-tight">
-                        <p className="text-xs font-bold text-emerald-800">
+                        <p className="text-[11px] font-bold text-emerald-800">
                           {t("verifiedPartner")}
                         </p>
-                        <p className="text-[11px] text-emerald-700 font-medium">
+                        <p className="text-[9px] text-emerald-700/80 font-medium">
                           {t("intakeOfficial", { year: "2026" })}
                         </p>
                       </div>
@@ -337,7 +337,7 @@ export default function ScholarshipDetail({
               </div>
 
               <div className="lg:col-span-6 relative w-full">
-                <div className="rounded-2xl px-6 py-5 sm:px-8 sm:py-6 space-y-4">
+                <div className="rounded-lg px-6 py-5 sm:px-8 sm:py-6 space-y-4">
                   <div>
                     <h3 className="font-display text-lg sm:text-xl font-bold text-blue-ink leading-snug">
                       {t("applicationSteps")}
@@ -486,7 +486,7 @@ export default function ScholarshipDetail({
           </section>
 
           {/* 6. Verification Breakdown */}
-          <section className="rounded-2xl bg-white border border-sky p-6 sm:p-8 flex flex-col md:flex-row items-start justify-between gap-6 shadow-xs">
+          <section className="rounded-lg bg-white border border-sky p-6 sm:p-8 flex flex-col md:flex-row items-start justify-between gap-6">
             <div className="max-w-2xl">
               <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-sky-deep mb-2">
                 {scholarship.infoCheck.isRisky ? (
@@ -588,7 +588,7 @@ export default function ScholarshipDetail({
                   <Link
                     key={item.id}
                     href={`/scholarships/${item.id}`}
-                    className="group relative aspect-[4/3] min-h-[190px] rounded-2xl overflow-hidden cursor-pointer border border-sky/15 hover:border-sky transition-colors duration-150 ease-out block bg-sitomo/40 shadow-xs"
+                    className="group relative aspect-[4/3] min-h-[190px] rounded-lg overflow-hidden cursor-pointer border border-sky/15 hover:border-sky transition-colors duration-150 ease-out block bg-sitomo/40"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
@@ -618,7 +618,7 @@ export default function ScholarshipDetail({
                       <h3 className="font-display text-sm sm:text-base font-extrabold text-white tracking-tight leading-snug drop-shadow-sm mb-1.5 group-hover:text-sky-bright transition-colors line-clamp-2">
                         {isKm ? translateScholarshipTitle(item.title, item.provider, locale) : item.title}
                       </h3>
-                      <div className="flex items-center gap-1.5 text-xs text-white/85 font-medium drop-shadow-xs">
+                      <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-white/75 font-medium drop-shadow-xs">
                         <Calendar className="w-3.5 h-3.5 text-sky-bright shrink-0" />
                         <span>{tCommon("deadline")}: {item.deadline}</span>
                       </div>

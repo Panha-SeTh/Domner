@@ -40,7 +40,7 @@ function AutoCheckPanel({ check }: { check: ApiLinkCheck }) {
   const risk = RISK[check.level];
 
   return (
-    <div className={`rounded-2xl border p-5 sm:p-6 ${risk.cls}`} aria-live="polite">
+    <div className={`rounded-lg border p-5 sm:p-6 ${risk.cls}`} aria-live="polite">
       <div className="flex items-center gap-2 mb-3">
         {check.level === "low" ? (
           <ShieldCheck className="w-5 h-5 shrink-0" aria-hidden="true" />
@@ -283,7 +283,7 @@ export default function VerifyPage() {
             </p>
           </section>
 
-          <section className="bg-white rounded-2xl p-6 sm:p-8 border border-sky/15 shadow-xs">
+          <section className="bg-white rounded-lg p-6 sm:p-8 border border-sky/15">
             {authLoading || !user ? (
               <div className="flex items-center justify-center gap-3 py-8 text-gray-soft">
                 <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
@@ -483,7 +483,7 @@ export default function VerifyPage() {
                     return (
                       <article
                         key={request.id}
-                        className="bg-white rounded-2xl p-5 sm:p-6 border border-sky/15 shadow-xs"
+                        className="bg-white rounded-lg p-5 sm:p-6 border border-sky/15"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-3 mb-2">
                           <h3 className="font-display text-base sm:text-lg font-bold leading-snug min-w-0">
@@ -525,7 +525,7 @@ export default function VerifyPage() {
                         )}
 
                         {verdict && (
-                          <div className={`rounded-xl border px-4 py-3 mb-3 ${verdict.cls}`}>
+                          <div className={`rounded-lg border px-4 py-3 mb-3 ${verdict.cls}`}>
                             <div className="flex items-center gap-2 mb-1">
                               {request.verdict === "legitimate" ? (
                                 <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -569,7 +569,7 @@ export default function VerifyPage() {
             </section>
           )}
 
-          <section className="bg-white rounded-2xl p-6 sm:p-8 border border-sky/15 shadow-xs">
+          <section className="bg-white rounded-lg p-6 sm:p-8 border border-sky/15">
             <h2 className="font-display text-xl sm:text-2xl font-bold text-blue-ink mb-1">
               {t("howToSpotFake")}
             </h2>
@@ -603,7 +603,7 @@ export default function VerifyPage() {
             </ul>
 
             <div className="mt-8 pt-6 border-t border-sky/15">
-              <div className="bg-sitomo/40 border border-sky/20 rounded-xl p-4 sm:p-5">
+              <div className="bg-sitomo/40 border border-sky/20 rounded-lg p-4 sm:p-5">
                 <span className="inline-block text-[11px] font-extrabold uppercase tracking-wider text-[#5B9DA2] mb-1">
                   {t("bestHabit")}
                 </span>
@@ -623,7 +623,7 @@ export default function VerifyPage() {
           onClick={() => setShowAuthModal(false)}
         >
           <div
-            className="bg-white rounded-2xl p-6 sm:p-8 max-w-md w-full border border-sky/15 text-center relative animate-in zoom-in-95 duration-200 shadow-xl"
+            className="bg-white rounded-lg p-6 sm:p-8 max-w-md w-full border border-sky/15 text-center relative animate-in zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
             <button

@@ -24,11 +24,11 @@
   --peach: #F8F3E3;
   --sunshine: #F8F3E3;
 
-  /* Typography & Icons — WCAG AA Compliant on both White (>=5.4:1) and Powder (>=4.6:1) */
-  --blue-ink: #202D2D;       /* Dark Charcoal Text (Headings & title — 12.8:1 on white, 10.9:1 on powder) */
-  --gray-body: #3C4D4D;      /* Body copy (7.8:1 on white, 6.7:1 on powder) */
-  --gray-soft: #4F6161;      /* Muted text (5.9:1 on white, 5.1:1 on powder) */
-  --gray-faint: #5C6E6E;     /* Hints and placeholders (5.4:1 on white, 4.6:1 on powder — passes 4.5:1 AA) */
+  /* Typography & Icons */
+  --blue-ink: #2D3A3A;       /* Dark Charcoal Text (Headings & title) */
+  --gray-body: #475858;      /* Body copy */
+  --gray-soft: #5A6B6B;      /* Muted text — 4.8:1 on powder, 5.6:1 on white */
+  --gray-faint: #6F8080;     /* Hints and placeholders — 4.1:1 on white, 3.6:1 on powder */
 
   /* Surfaces */
   --panel: #FFFFFF;          /* Card / raised surfaces */
@@ -58,11 +58,11 @@
   --peach: #1A1713;
   --sunshine: #1A1713;
 
-  /* Typography & Icons — WCAG AA Compliant on Obsidian Panel (>=5.0:1) */
-  --blue-ink: #F8FAFC;       /* Crisp off-white (Slate 50 — 16.5:1 on dark panel) */
-  --gray-body: #CBD5E1;      /* Clean readable body copy (Slate 300 — 12.1:1 on dark panel) */
-  --gray-soft: #94A3B8;      /* Muted text (Slate 400 — 7.0:1 on dark panel) */
-  --gray-faint: #78889B;     /* Subtle placeholders/hints (5.0:1 on dark panel — passes 4.5:1 AA) */
+  /* Typography & Icons */
+  --blue-ink: #F1F5F9;       /* Crisp off-white (Slate 100) */
+  --gray-body: #94A3B8;      /* Clean readable body copy (Slate 400) */
+  --gray-soft: #64748B;      /* Muted text (Slate 500) */
+  --gray-faint: #475569;     /* Subtle placeholders/hints (Slate 600) */
 
   /* Surfaces */
   --panel: #11171E;          /* Clean dark graphite for cards & sections */
@@ -240,28 +240,13 @@ button {
   border: none !important;
 }
 
-/* ── Khmer Font Styling & Script Ligature Rules (Kantumruy Pro) ───────────────
-   Khmer script features stacked consonants (ជើង), dependent vowels (ស្រៈ),
-   and complex ligature clusters that break when letter-spacing or uppercase are applied.
-   We enforce native font prioritization, normal tracking, natural casing,
-   and generous line-height whenever the document or element is in Khmer. */
+/* ── Khmer Font Styling (Kantumruy Pro) ────────────────── */
 html[lang="km"],
 html[lang="km"] body,
 html[lang="km"] button,
 html[lang="km"] input,
 html[lang="km"] select,
 html[lang="km"] textarea,
-html[lang="km"] p,
-html[lang="km"] span,
-html[lang="km"] a,
-html[lang="km"] li,
-:lang(km),
-.font-khmer {
-  font-family: var(--font-kantumruy-pro), var(--font-nunito), system-ui, sans-serif !important;
-  letter-spacing: normal !important;
-  line-height: 1.65;
-}
-
 html[lang="km"] .font-display,
 html[lang="km"] h1,
 html[lang="km"] h2,
@@ -269,23 +254,7 @@ html[lang="km"] h3,
 html[lang="km"] h4,
 html[lang="km"] h5,
 html[lang="km"] h6 {
-  font-family: var(--font-kantumruy-pro), system-ui, sans-serif !important;
-  letter-spacing: normal !important;
-  line-height: 1.45;
-}
-
-/* Strip tracking-wider / tracking-tight on Khmer to protect subscript and vowel ligatures */
-html[lang="km"] [class*="tracking-"],
-:lang(km) [class*="tracking-"],
-.font-khmer [class*="tracking-"] {
-  letter-spacing: normal !important;
-}
-
-/* Neutralize uppercase transformation on Khmer to preserve natural loanword styling */
-html[lang="km"] [class*="uppercase"],
-:lang(km) [class*="uppercase"],
-.font-khmer [class*="uppercase"] {
-  text-transform: none !important;
+  font-family: var(--font-kantumruy-pro), var(--font-nunito), system-ui, sans-serif !important;
 }
 
 ::selection {
