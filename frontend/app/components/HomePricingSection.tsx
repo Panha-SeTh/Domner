@@ -205,7 +205,7 @@ export default function HomePricingSection() {
             <div className="mt-8 pt-2">
               <Link
                 href="/auth/signup"
-                className="w-full py-3 px-5 rounded-full text-sm font-bold border border-sky/30 dark:border-white/15 bg-white hover:bg-sitomo text-blue-ink dark:bg-white/5 dark:hover:bg-white/10 dark:text-white transition-all duration-150 text-center flex items-center justify-center gap-1.5 shadow-xs cursor-pointer active:scale-98"
+                className="w-full py-3 px-5 rounded-lg text-sm font-bold border border-sky/30 dark:border-white/15 bg-white hover:bg-sitomo text-blue-ink dark:bg-white/5 dark:hover:bg-white/10 dark:text-white transition-all duration-150 text-center flex items-center justify-center gap-1.5 shadow-xs cursor-pointer active:scale-98"
               >
                 <span>{t("getStartedFree")}</span>
               </Link>
@@ -310,7 +310,7 @@ export default function HomePricingSection() {
                   pathname: "/pricing",
                   query: { duration },
                 }}
-                className="w-full py-3 px-5 rounded-full text-sm font-extrabold bg-sky-deep hover:bg-sky-dark text-white shadow-sm hover:shadow-md transition-all duration-150 text-center flex items-center justify-center gap-1.5 active:scale-98 cursor-pointer"
+                className="w-full py-3 px-5 rounded-lg text-sm font-extrabold bg-sky-deep hover:bg-sky-dark text-white shadow-sm hover:shadow-md transition-all duration-150 text-center flex items-center justify-center gap-1.5 active:scale-98 cursor-pointer"
               >
                 <span>
                   {t("upgradeToPremium")} {activeOption.price}
@@ -358,7 +358,7 @@ export default function HomePricingSection() {
               <button
                 type="button"
                 onClick={() => setContactOpen(true)}
-                className="w-full py-3 px-5 rounded-full text-sm font-bold border border-sky/30 dark:border-white/15 bg-white hover:bg-sitomo text-blue-ink dark:bg-white/5 dark:hover:bg-white/10 dark:text-white transition-all duration-150 text-center flex items-center justify-center gap-1.5 shadow-xs cursor-pointer active:scale-98"
+                className="w-full py-3 px-5 rounded-lg text-sm font-bold border border-sky/30 dark:border-white/15 bg-white hover:bg-sitomo text-blue-ink dark:bg-white/5 dark:hover:bg-white/10 dark:text-white transition-all duration-150 text-center flex items-center justify-center gap-1.5 shadow-xs cursor-pointer active:scale-98"
               >
                 <span>{t("partnerWithUs")}</span>
               </button>
