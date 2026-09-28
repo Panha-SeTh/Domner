@@ -18,14 +18,14 @@ interface TeamMember {
 
 const TEAM: TeamMember[] = [
   { key: "seyha",    image: "/images/team/seyha.jpg",     initials: "SS", accentFrom: "#3F7377", accentTo: "#7AB3B7" },
-  { key: "darren",  image: "/images/team/darren.PNG",  initials: "RK", accentFrom: "#5B9DA2", accentTo: "#A8D5D8" },
+  { key: "darren",  image: "/images/team/darren.jpg",  initials: "RK", accentFrom: "#5B9DA2", accentTo: "#A8D5D8" },
   { key: "keo",   image: "/images/team/keo.JPEG",   initials: "ML", accentFrom: "#326063", accentTo: "#5B9DA2" },
   { key: "thida",     image: "/images/team/thida.JPG",     initials: "DC", accentFrom: "#3F7377", accentTo: "#8DC4C8" },
   { key: "nith",  image: "/images/team/nith.jpg",  initials: "SM", accentFrom: "#7AB3B7", accentTo: "#C8E8EA" },
   { key: "panha",    image: "/images/team/panha.png",    initials: "VH", accentFrom: "#5B9DA2", accentTo: "#7AB3B7" },
   { key: "seth",  image: "/images/team/seth.jpg",  initials: "CT", accentFrom: "#3F7377", accentTo: "#A8D5D8" },
-  { key: "lang",    image: "/images/team/lang.PNG",    initials: "BP", accentFrom: "#326063", accentTo: "#7AB3B7" },
-  { key: "rith", image: "/images/team/rith.PNG", initials: "MH", accentFrom: "#5B9DA2", accentTo: "#C8E8EA" },
+  { key: "lang",    image: "/images/team/lang.png",    initials: "BP", accentFrom: "#326063", accentTo: "#7AB3B7" },
+  { key: "rith", image: "/images/team/rith.jpg", initials: "MH", accentFrom: "#5B9DA2", accentTo: "#C8E8EA" },
 ];
 
 /* ── Card ──────────────────────────────────────────────── */
