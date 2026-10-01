@@ -24,7 +24,7 @@ const TEAM: TeamMember[] = [
   { key: "nith", image: "/images/team/nith.jpg", initials: "SM", accentFrom: "#7AB3B7", accentTo: "#C8E8EA" },
   { key: "panha", image: "/images/team/panha.png", initials: "VH", accentFrom: "#5B9DA2", accentTo: "#7AB3B7" },
   { key: "seth", image: "/images/team/seth.jpg", initials: "CT", accentFrom: "#3F7377", accentTo: "#A8D5D8" },
-  { key: "lang", image: "/images/team/lang.png", initials: "BP", accentFrom: "#326063", accentTo: "#7AB3B7" },
+  { key: "lang", image: "/images/team/langg.jpg", initials: "BP", accentFrom: "#326063", accentTo: "#7AB3B7" },
   { key: "rith", image: "/images/team/rith.jpg", initials: "MH", accentFrom: "#5B9DA2", accentTo: "#C8E8EA" },
 ];
 
@@ -76,9 +76,9 @@ function TeamCard({
             <Image
               src={member.image!}
               alt={t(`members.${member.key}.name`)}
-              fill
-              sizes="(max-width: 640px) 128px, 96px"
-              className="object-cover object-top"
+              width={128}
+              height={128}
+              className="w-full h-full object-cover object-top"
               onError={() => setImgError(true)}
             />
           )}
