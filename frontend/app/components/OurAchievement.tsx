@@ -7,7 +7,7 @@ import confetti from "canvas-confetti";
 
 /* ── Module-level constants — never recreated ──────────────── */
 
-const STORAGE_URL = "https://k3gi8.upcloudobjects.com/domner-media/awards";
+const STORAGE_URL = "/images/awards";
 const IMAGE_COUNT = 49;
 const CONFETTI_COLORS = ["#5B9DA2", "#A8D5D8", "#F9E04B", "#ffffff", "#b8e0e3", "#FFD700", "#FF6B6B", "#C0E8EA"];
 const CONFETTI_WAVES: { opts: confetti.Options; delay: number }[] = [
@@ -104,7 +104,7 @@ export default function OurAchievement() {
   const t = useTranslations("ourAchievement");
 
   const allImages = useMemo(
-    () => Array.from({ length: IMAGE_COUNT }, (_, i) => `${STORAGE_URL}/award-${i + 1}.webp`),
+    () => Array.from({ length: IMAGE_COUNT }, (_, i) => `${STORAGE_URL}/award-${i + 1}.jpg`),
     []
   );
 
