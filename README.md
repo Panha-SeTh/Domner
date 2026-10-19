@@ -1,6 +1,12 @@
-# MyPath Project Setup & Developer Guide
+# MyPath (Domner) — Full-Stack Monorepo
 
-Welcome to the **MyPath** project! This repository consists of a **Node.js Express** backend API, a **Next.js 16** frontend application, and **Docker Compose** configuration for rapid development environment setup.
+Welcome to **MyPath**! This repository is a full-stack platform designed to help students discover scholarships, university majors, careers, and mentorship opportunities.
+
+The project is structured as a monorepo consisting of:
+- **Backend**: Node.js + Express 5 REST API (TypeScript) running on Vercel Serverless Functions / Docker / Node.js runtime.
+- **Frontend**: Next.js 16 (React 19, Tailwind CSS 4, Next-Intl bilingual support) running on Vercel Edge & Serverless network.
+- **Database**: PostgreSQL (Neon Serverless with connection pooling / local Docker).
+- **Cloud Media**: Cloudinary (for campaign banners, mentor avatars, verification screenshots, and CDN-accelerated award images).
 
 ---
 
@@ -9,266 +15,214 @@ Welcome to the **MyPath** project! This repository consists of a **Node.js Expre
 ```text
 MyPath/
 ├── backend/                  # Node.js + Express REST API (TypeScript)
-│   ├── Dockerfile.dev        # Docker development file for backend
-│   ├── .env.example          # Template for local (non-Docker) backend env
+│   ├── api/                  # Vercel Serverless entrypoint (index.ts)
 │   ├── src/
-│   │   ├── server.ts         # Express application entry point
-│   │   ├── config/           # Database (pg Pool) & Passport configuration
-│   │   ├── models/           # Data access layer (Career, Major, University, …)
-│   │   ├── routes/           # API routes (auth, careers, majors, scholarships, …)
-│   │   ├── middleware/       # Auth & admin guards
-│   │   └── seeds/            # Database schema + seed script
-│   │       └── data/         # Source .xlsx workbooks the seed reads
-│   ├── middleware/           # Cross-cutting security middleware (rate limiting)
-│   ├── utils/                # Scholarship URL risk checking
-│   └── package.json          # Node.js backend dependencies & scripts
+│   │   ├── app.ts            # Express app configuration (CORS, session, security)
+│   │   ├── server.ts         # Local/Docker server entrypoint
+│   │   ├── config/           # Database (pg Pool), Passport OAuth, Cloudinary
+│   │   ├── models/           # Data models (Scholarship, Career, Major, User, ...)
+│   │   ├── routes/           # REST API endpoints (auth, verification, payments, ...)
+│   │   ├── services/         # Telegram chatbot, background tasks, email
+│   │   └── utils/            # Storage abstraction (Cloudinary/S3/local), image processing
+│   ├── scripts/
+│   │   └── uploadAwardsToCloudinary.ts  # Migrates & compresses award images to Cloudinary
+│   ├── vercel.json           # Vercel serverless rewrites & cron configuration
+│   └── package.json          # Backend dependencies & npm scripts
 ├── frontend/                 # Next.js 16 App Router UI
-│   ├── Dockerfile.dev        # Docker development file for frontend
-│   ├── app/                  # Next.js application routes & components
-│   └── package.json          # Frontend dependencies & scripts
-├── .env.example              # Template for Docker Compose env
-├── docker-compose.dev.yml    # Docker Compose setup (db + backend + frontend)
-└── README.md                 # Project documentation
+│   ├── app/                  # App Router pages, layouts, and components
+│   │   ├── [locale]/         # Internationalized routes (English / Khmer)
+│   │   └── components/       # Reusable UI components (OurAchievement, etc.)
+│   ├── messages/             # Bilingual translations (en.json, km.json)
+│   ├── public/               # Static assets & fallback local images
+│   ├── next.config.ts        # Next.js configuration (remote image patterns & redirects)
+│   └── package.json          # Frontend dependencies & npm scripts
+├── docker-compose.dev.yml    # Local multi-container development environment
+├── .env.example              # Root environment template
+└── README.md                 # Project guide & documentation
 ```
 
 ---
 
-## 🚀 Quick Start with Docker (Recommended)
+## 🚀 Deployment Guide: Hosting on Vercel
 
-Running the project with Docker Compose is the easiest way to launch the database, backend, and frontend together with environment isolation. Three services come up: **db** (PostgreSQL 16), **backend**, and **frontend**.
+The monorepo is deployed to **Vercel** as two synchronized projects connected to the same GitHub repository.
 
-### Prerequisites for Docker
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) installed and running on your machine.
-
-### Docker Commands
-
-#### 1. Create your environment file
-From the root folder, copy the template. Compose picks up `.env` automatically:
-
-```bash
-cp .env.example .env
 ```
-> Every variable already has a working development default, so an unedited `.env` boots fine. Fill in `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` only if you need Google sign-in.
-
-#### 2. Start All Services (Database, Backend & Frontend)
-```bash
-docker compose -f docker-compose.dev.yml up --build
-```
-> *Note for older Docker CLI versions: use `docker-compose -f docker-compose.dev.yml up --build`*
-
-The backend waits for the database healthcheck to pass before it starts, so the first boot takes a few extra seconds.
-
-#### 3. Create the tables and load sample data
-The database starts empty. With the containers running, seed it once from another terminal:
-
-```bash
-docker compose -f docker-compose.dev.yml exec backend npm run seed
-```
-> This creates every table and loads data. Re-running it is **insert-only** by default — it fills gaps and leaves anything edited in the admin dashboard alone. Pass `--sync` to make the sheets overwrite and delete again.
-
-Scholarship, exchange and internship records are read from the Excel workbooks in
-[`backend/src/seeds/data/`](backend/src/seeds/data/) — edit a spreadsheet and re-seed to
-change the data, no code change needed. To see what a workbook would produce without
-touching the database:
-
-```bash
-docker compose -f docker-compose.dev.yml exec backend npm run seed:preview
+                     ┌──────────────────────────────────────────────┐
+                     │          Vercel Project 1: Frontend          │
+                     │          (e.g., domner-zeta.vercel.app)       │
+                     └──────────────────────┬───────────────────────┘
+                                            │ API Requests (CORS)
+                                            ▼
+┌─────────────────────────┐  Database  ┌──────────────────────────────┐  Storage  ┌─────────────────────────┐
+│       Neon Tech         │◄───────────┤  Vercel Project 2: Backend   ├──────────►│       Cloudinary        │
+│  (Serverless Postgres)  │            │ (e.g., domnerbackend.verce…) │           │   (Images, CDN, Uploads)│
+└─────────────────────────┘            └──────────────────────────────┘           └─────────────────────────┘
 ```
 
-If that directory has no readable workbook, the seed stops before deleting anything.
-See the [data README](backend/src/seeds/data/README.md) for the column mapping.
+### 1. Deploy the Backend (`mypath-backend`)
+1. Go to your [Vercel Dashboard](https://vercel.com/dashboard) → **Add New...** → **Project**.
+2. Select your `MyPath` Git repository.
+3. Configure the project:
+   - **Project Name**: `domnerbackend` (or your preferred name)
+   - **Root Directory**: Click **Edit** and choose `backend`
+   - **Framework Preset**: **Other**
+4. Under **Environment Variables**, add:
 
-#### 4. Run Containers in the Background (Detached Mode)
-```bash
-docker compose -f docker-compose.dev.yml up -d
-```
+| Variable | Value / Description | Type in Vercel |
+| :--- | :--- | :--- |
+| `DATABASE_URL` | Neon pooled connection string with `?sslmode=require` | Secret |
+| `NODE_ENV` | `production` | Config |
+| `SESSION_SECRET` | A secure random 32+ character string | Secret |
+| `FRONTEND_URL` | `https://your-frontend.vercel.app` (your frontend domain) | Config |
+| `CLOUDINARY_CLOUD_NAME` | Your Cloudinary Cloud Name (e.g., `ypsu9dpn`) | Config |
+| `CLOUDINARY_API_KEY` | Your Cloudinary API Key | Secret |
+| `CLOUDINARY_API_SECRET` | Your Cloudinary API Secret | Secret |
+| `CRON_SECRET` | Random secret token for the nightly screenshot retention purge | Secret |
+| `GOOGLE_CLIENT_ID` | Google OAuth Client ID | Config |
+| `GOOGLE_CLIENT_SECRET`| Google OAuth Client Secret | Secret |
+| `GOOGLE_CALLBACK_URL` | `https://<your-backend>.vercel.app/auth/google/callback` | Config |
+| `EMAIL_USER` / `EMAIL_PASS` | Gmail or SMTP credentials for account verification emails | Secret |
+| `TELEGRAM_BOT_TOKEN` | *(Optional)* Telegram bot token for instant reviewer alerts | Secret |
+| `TELEGRAM_CHAT_ID` | *(Optional)* Review group chat ID | Config |
 
-#### 5. View Container Logs
-```bash
-# View logs from all services
-docker compose -f docker-compose.dev.yml logs -f
-
-# View logs for backend only
-docker compose -f docker-compose.dev.yml logs -f backend
-
-# View logs for frontend only
-docker compose -f docker-compose.dev.yml logs -f frontend
-
-# View logs for the database only
-docker compose -f docker-compose.dev.yml logs -f db
-```
-
-#### 6. Open a psql shell against the running database
-```bash
-docker compose -f docker-compose.dev.yml exec db psql -U mypath -d mypath
-```
-
-#### 7. Stop All Running Containers
-```bash
-docker compose -f docker-compose.dev.yml down
-```
-> Your data survives `down` — it lives in the `pgdata` named volume. To wipe the database completely, use `docker compose -f docker-compose.dev.yml down -v` and seed again.
-
-#### Service URLs in Docker Mode
-- **Frontend App**: [http://localhost:3000](http://localhost:3000)
-- **Backend API**: [http://localhost:5000](http://localhost:5000)
-- **PostgreSQL**: `localhost:5432` (user `mypath`, database `mypath`)
+5. Click **Deploy**. Test the live health endpoint: `https://<your-backend>.vercel.app/health` → `{"status":"ok"}`.
 
 ---
 
-## API documentation
+### 2. Deploy the Frontend (`mypath-frontend`)
+1. In the Vercel Dashboard, click **Add New...** → **Project** again.
+2. Select the **same** Git repository (`MyPath`).
+3. Configure:
+   - **Project Name**: `domner` (or your preferred name)
+   - **Root Directory**: Click **Edit** and choose `frontend`
+   - **Framework Preset**: **Next.js** *(auto-detected)*
+4. Under **Environment Variables**, add:
 
-- [`backend/docs/API.md`](backend/docs/API.md) — endpoint reference, auth model, DMIL fields, and the current known-issues list.
-- [`backend/openapi.yaml`](backend/openapi.yaml) — OpenAPI 3.1 contract. Import it into Postman, Insomnia or Swagger UI.
+| Variable | Value / Description | Type in Vercel |
+| :--- | :--- | :--- |
+| `NEXT_PUBLIC_API_URL` | `https://<your-backend>.vercel.app` | Config |
+| `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | `ypsu9dpn` (serves award photos directly from Cloudinary CDN) | Config |
 
-## Backend tests
-
-```bash
-docker compose -f docker-compose.dev.yml exec backend npm test
-```
-
-API tests run against their own `mypath_test` database and refuse to run against any database whose name does not end in `_test`, so development data is never touched.
-
-They assert *correct* behaviour, so the known issues listed in the API docs currently show up as failures. That is deliberate — each failure is a bug with a reproduction, and fixing one turns its test green.
-
-> After pulling changes that add a backend dependency, rebuild the image — `node_modules` lives in a Docker volume, not the bind mount:
-> ```bash
-> docker compose -f docker-compose.dev.yml build backend
-> docker compose -f docker-compose.dev.yml up -d --force-recreate --renew-anon-volumes backend
-> ```
+5. Click **Deploy**.
 
 ---
 
-## 🛠️ Running Services Locally (Without Docker)
-
-If you prefer to run services natively on your host machine for development or debugging, follow the steps below.
-
-### Prerequisites for Local Setup
-- **Node.js**: v20.x or higher
-- **npm**: v10.x or higher
-- **PostgreSQL Database**: Running locally or accessible via network
+### 3. Connect Frontend & Backend (Final Sync)
+1. Go back to your **Backend Project** on Vercel → **Settings** → **Environment Variables**.
+2. Update `FRONTEND_URL` with your exact frontend URL (e.g., `https://domner-zeta.vercel.app`).
+3. Go to **Deployments** → click the three dots (`...`) on the latest deployment → **Redeploy**.
 
 ---
 
-### 🟢 1. Running the Backend
+## ☁️ Cloudinary Media Setup & Awards Upload
 
-#### Step 1: Navigate to the backend directory
+The application uses **Cloudinary** for:
+- Verification request screenshots (EXIF-stripped, secure delivery)
+- Campaign media & mentor profile photos
+- Achievement award images (served via fast global CDN with automatic format optimization)
+
+### Uploading 49 Award Images to Cloudinary
+Whenever you want to upload or sync your local award images (`frontend/public/images/awards/`) to Cloudinary:
+
 ```bash
 cd backend
+npm run upload:awards
 ```
 
-#### Step 2: Install dependencies
-```bash
-npm install
-```
+This script:
+1. Reads all award images in `frontend/public/images/awards/`.
+2. Auto-rotates and compresses each image into optimized WebP using `sharp`.
+3. Streams them to your Cloudinary account under `mypath/awards/` with public IDs `award-1` to `award-49`.
+4. Your live frontend automatically loads them via CDN with auto-format and auto-quality (`f_auto,q_auto`).
 
-#### Step 3: Configure Environment Variables
-Copy the template into `backend/.env` and point `DATABASE_URL` at your PostgreSQL instance:
+---
 
+## 🌐 Custom Domain Setup
+
+To point your custom domain (e.g. `yourdomain.com`) to Vercel:
+
+### 1. Assign Domains in Vercel
+- **Frontend Project Settings → Domains**: Add `yourdomain.com` and `www.yourdomain.com`.
+- **Backend Project Settings → Domains**: Add `api.yourdomain.com`.
+
+### 2. Configure DNS Records in Your Registrar
+Add these DNS records at your domain provider (Cloudflare, Namecheap, GoDaddy, etc.):
+
+| Type | Name / Host | Target / Value | Purpose |
+| :--- | :--- | :--- | :--- |
+| **A** | `@` | `76.76.21.21` | Points root domain to Frontend |
+| **CNAME** | `www` | `cname.vercel-dns.com` | Points www to Frontend |
+| **CNAME** | `api` | `cname.vercel-dns.com` | Points api subdomain to Backend |
+
+### 3. Update Vercel Environment Variables
+- In Frontend: Set `NEXT_PUBLIC_API_URL=https://api.yourdomain.com`.
+- In Backend: Set `FRONTEND_URL=https://yourdomain.com`, `GOOGLE_CALLBACK_URL=https://api.yourdomain.com/auth/google/callback`, and add `COOKIE_DOMAIN=.yourdomain.com`.
+- Redeploy both projects.
+
+---
+
+## 🔑 Google OAuth Credentials Setup
+
+1. Open [Google Cloud Console Credentials](https://console.cloud.google.com/apis/credentials).
+2. Edit your OAuth 2.0 Web Client.
+3. **Authorized JavaScript origins**:
+   - `http://localhost:3000` (for local development)
+   - `https://domner-zeta.vercel.app` (or your custom domain `https://yourdomain.com`)
+4. **Authorized redirect URIs**:
+   - `http://localhost:5000/auth/google/callback` (for local dev)
+   - `https://domnerbackend.vercel.app/auth/google/callback` (or `https://api.yourdomain.com/auth/google/callback`)
+5. Click **Save**.
+
+---
+
+## 💻 Local Development Setup
+
+### Option A: Running with Docker Compose (Full Stack)
 ```bash
+# 1. Copy root environment
 cp .env.example .env
+
+# 2. Start all containers (Postgres, Backend, Frontend)
+docker compose -f docker-compose.dev.yml up --build
+
+# 3. Seed database (in a separate terminal)
+docker compose -f docker-compose.dev.yml exec backend npm run seed
 ```
 
-```env
-PORT=5000
-NODE_ENV=development
-DATABASE_URL=postgres://your_user:your_password@localhost:5432/mypath
-SESSION_SECRET=mypath-dev-secret
-FRONTEND_URL=http://localhost:3000
-```
-
-#### Step 4: Create Tables & Seed the Database
-The seed script creates every table before inserting data, so run it at least once against a fresh database. It reads the opportunity records from the Excel workbooks in `backend/src/seeds/data/`:
-
+### Option B: Running Locally (Native Node.js)
 ```bash
-npm run seed:preview   # optional — dry run, prints what would be inserted
-npm run seed
-```
-
-#### Step 5: Start the Backend Server
-
-- **Development Mode (with auto-reload via nodemon):**
-  ```bash
-  npm run dev
-  ```
-
-- **Production Mode:**
-  ```bash
-  npm start
-  ```
-
-The backend server will start on **[http://localhost:5000](http://localhost:5000)**.
-
----
-
-### 🔵 2. Running the Frontend
-
-#### Step 1: Navigate to the frontend directory
-```bash
-cd frontend
-```
-
-#### Step 2: Install dependencies
-```bash
+# Backend
+cd backend
 npm install
+cp .env.example .env     # Fill DATABASE_URL & Cloudinary credentials
+npm run dev
+
+# Frontend (in another terminal)
+cd frontend
+npm install
+npm run dev
 ```
 
-#### Step 3: Configure Environment Variables
-Create a `.env.local` file inside the `frontend/` directory:
-
-```env
-NEXT_PUBLIC_API_URL=http://localhost:5000
-```
-
-#### Step 4: Start the Frontend Development Server
-
-- **Development Mode (with Next.js Fast Refresh):**
-  ```bash
-  npm run dev
-  ```
-
-- **Build for Production:**
-  ```bash
-  npm run build
-  ```
-
-- **Run Production Build:**
-  ```bash
-  npm start
-  ```
-
-- **Run Linter:**
-  ```bash
-  npm run lint
-  ```
-
-The frontend application will start on **[http://localhost:3000](http://localhost:3000)**.
+- **Frontend**: [http://localhost:3000](http://localhost:3000)
+- **Backend**: [http://localhost:5000](http://localhost:5000)
 
 ---
 
-## 📊 Summary of Ports & Environment Variables
+## 🧪 Testing & Code Quality
 
-| Service | Local URL | Container Name | Default Port | Main Env Variables |
-| :--- | :--- | :--- | :--- | :--- |
-| **Frontend** | `http://localhost:3000` | `mypath_frontend_dev` | `3000` | `NEXT_PUBLIC_API_URL`, `BACKEND_INTERNAL_URL` |
-| **Backend** | `http://localhost:5000` | `mypath_backend_dev` | `5000` | `PORT`, `DATABASE_URL`, `NODE_ENV`, `SESSION_SECRET`, `FRONTEND_URL` |
-| **Database** | `localhost:5432` | `mypath_db_dev` | `5432` | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_PORT` |
+```bash
+# Backend unit tests
+cd backend
+npx tsx --test src/tests/storage.test.ts
+npm test
 
-Optional variables: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL` (Google sign-in) and `SAFE_BROWSING_API_KEY` (scholarship link risk checks). All are safe to leave blank in development.
+# Typecheck both projects
+cd backend && npx tsc --noEmit
+cd ../frontend && npx tsc --noEmit
+```
 
 ---
 
-## 💡 Troubleshooting & Common Issues
-
-- **Port Conflict (`EADDRINUSE`):**
-  Ensure ports `3000`, `5000`, and `5432` are not being used by another application on your system before starting. If you already run PostgreSQL locally, set `POSTGRES_PORT` in `.env` to something free like `5433` — this only changes the host port, so the backend container is unaffected.
-- **Database Connection Failure:**
-  Under Docker, the backend waits for the database healthcheck, so this usually means the seed has not been run yet. Run `docker compose -f docker-compose.dev.yml exec backend npm run seed`. Running natively, verify your PostgreSQL service is active and `DATABASE_URL` in `backend/.env` is correct.
-- **`relation "careers" does not exist`:**
-  The tables have not been created. The seed script creates the schema — run it as shown in step 3.
-- **`@esbuild/linux-x64 could not be found`:**
-  The container is holding a stale `node_modules` volume. Recreate it with:
-  `docker compose -f docker-compose.dev.yml up -d --renew-anon-volumes backend`
-- **Node Modules in Docker:**
-  If you install new npm packages, rebuild the containers and refresh the module volume:
-  `docker compose -f docker-compose.dev.yml up --build --renew-anon-volumes`
+## 📄 License
+ISC
