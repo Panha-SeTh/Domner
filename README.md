@@ -102,7 +102,7 @@ The monorepo is deployed to **Vercel** as two synchronized projects connected to
 | Variable | Value / Description | Type in Vercel |
 | :--- | :--- | :--- |
 | `NEXT_PUBLIC_API_URL` | `https://<your-backend>.vercel.app` | Config |
-| `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | `ypsu9dpn` (serves award photos directly from Cloudinary CDN) | Config |
+| `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | `ypsu...` (serves award photos directly from Cloudinary CDN) | Config |
 
 5. Click **Deploy**.
 
