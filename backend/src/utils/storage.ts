@@ -21,9 +21,10 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { AwsClient } from 'aws4fetch';
+import { v2 as cloudinary } from 'cloudinary';
 
 export interface Storage {
-  readonly driver: 's3' | 'local' | 'memory';
+  readonly driver: 'cloudinary' | 's3' | 'local' | 'memory';
   put(key: string, body: Buffer, contentType: string): Promise<void>;
   /** Null when the object does not exist. */
   get(key: string): Promise<Buffer | null>;
@@ -124,6 +125,68 @@ const memoryStorage = (): Storage => {
   };
 };
 
+const isCloudinaryConfigured = () =>
+  Boolean(
+    process.env.CLOUDINARY_URL ||
+      (process.env.CLOUDINARY_CLOUD_NAME &&
+        process.env.CLOUDINARY_API_KEY &&
+        process.env.CLOUDINARY_API_SECRET)
+  );
+
+const initCloudinary = () => {
+  if (process.env.CLOUDINARY_URL) {
+    cloudinary.config();
+  } else {
+    cloudinary.config({
+      cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+      api_key: process.env.CLOUDINARY_API_KEY,
+      api_secret: process.env.CLOUDINARY_API_SECRET,
+      secure: true,
+    });
+  }
+};
+
+const cloudinaryStorage = (): Storage => {
+  initCloudinary();
+
+  return {
+    driver: 'cloudinary',
+    put: async (key, body) => {
+      assertKey(key);
+      const publicId = key.replace(/\.[^/.]+$/, '');
+      await new Promise<void>((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+          {
+            public_id: publicId,
+            resource_type: 'auto',
+            overwrite: true,
+            invalidate: true,
+          },
+          err => {
+            if (err) reject(err);
+            else resolve();
+          }
+        );
+        stream.end(body);
+      });
+    },
+    get: async key => {
+      assertKey(key);
+      const publicId = key.replace(/\.[^/.]+$/, '');
+      const url = cloudinary.url(publicId, { secure: true, resource_type: 'image' });
+      const res = await fetch(url, { signal: AbortSignal.timeout(15_000) });
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error(`Cloudinary GET ${res.status}`);
+      return Buffer.from(await res.arrayBuffer());
+    },
+    delete: async key => {
+      assertKey(key);
+      const publicId = key.replace(/\.[^/.]+$/, '');
+      await cloudinary.uploader.destroy(publicId, { invalidate: true });
+    }
+  };
+};
+
 const isS3Configured = () =>
   Boolean(
     process.env.S3_ENDPOINT &&
@@ -140,9 +203,10 @@ export const getStorage = (): Storage | null => {
 
   // Test first, so a developer's real bucket credentials never receive test uploads.
   if (process.env.NODE_ENV === 'test') instance = memoryStorage();
+  else if (isCloudinaryConfigured()) instance = cloudinaryStorage();
   else if (isS3Configured()) instance = s3Storage();
   else if (process.env.VERCEL) {
-    console.warn('File uploads are disabled: set S3_* variables to enable them on Vercel.');
+    console.warn('File uploads are disabled: set CLOUDINARY_* or S3_* variables to enable them on Vercel.');
     instance = null;
   } else instance = diskStorage();
 

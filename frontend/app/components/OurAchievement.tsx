@@ -7,7 +7,10 @@ import confetti from "canvas-confetti";
 
 /* ── Module-level constants — never recreated ──────────────── */
 
-const STORAGE_URL = "/images/awards";
+const CLOUDINARY_CLOUD_NAME = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
+const STORAGE_URL = CLOUDINARY_CLOUD_NAME
+  ? `https://res.cloudinary.com/${CLOUDINARY_CLOUD_NAME}/image/upload/f_auto,q_auto/v1/mypath/awards`
+  : "/images/awards";
 const IMAGE_COUNT = 49;
 const CONFETTI_COLORS = ["#5B9DA2", "#A8D5D8", "#F9E04B", "#ffffff", "#b8e0e3", "#FFD700", "#FF6B6B", "#C0E8EA"];
 const CONFETTI_WAVES: { opts: confetti.Options; delay: number }[] = [

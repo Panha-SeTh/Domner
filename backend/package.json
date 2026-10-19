@@ -10,7 +10,8 @@
     "seed:preview": "tsx src/seeds/preview.ts",
     "test": "tsx --test --test-concurrency=1 src/tests/*.test.ts",
     "test:watch": "tsx --test --test-concurrency=1 --watch src/tests/*.test.ts",
-    "purge:attachments": "tsx src/scripts/purgeAttachments.ts"
+    "purge:attachments": "tsx src/scripts/purgeAttachments.ts",
+    "upload:awards": "tsx scripts/uploadAwardsToCloudinary.ts"
   },
   "keywords": [],
   "author": "",
@@ -23,6 +24,7 @@
     "aws4fetch": "^1.0.20",
     "bcryptjs": "^3.0.3",
     "cheerio": "^1.2.0",
+    "cloudinary": "^2.11.0",
     "connect-pg-simple": "^10.0.0",
     "connect-redis": "^10.0.0",
     "cors": "^2.8.6",
@@ -68,5 +70,8 @@
     "esbuild@0.18.20": true,
     "esbuild@0.25.12": true,
     "esbuild@0.28.2": true
+  },
+  "optionalDependencies": {
+    "@esbuild/win32-x64": "^0.28.2"
   }
 }

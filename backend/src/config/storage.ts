@@ -1,6 +1,28 @@
 import { S3Client, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
+import { v2 as cloudinary } from 'cloudinary';
 import path from 'path';
 import fs from 'fs';
+
+const isCloudinaryConfigured = () =>
+  Boolean(
+    process.env.CLOUDINARY_URL ||
+      (process.env.CLOUDINARY_CLOUD_NAME &&
+        process.env.CLOUDINARY_API_KEY &&
+        process.env.CLOUDINARY_API_SECRET)
+  );
+
+if (isCloudinaryConfigured()) {
+  if (process.env.CLOUDINARY_URL) {
+    cloudinary.config();
+  } else {
+    cloudinary.config({
+      cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+      api_key: process.env.CLOUDINARY_API_KEY,
+      api_secret: process.env.CLOUDINARY_API_SECRET,
+      secure: true,
+    });
+  }
+}
 
 const isS3Configured = Boolean(
   process.env.S3_ACCESS_KEY_ID &&
@@ -23,12 +45,12 @@ export const s3Client = isS3Configured
 export interface UploadResult {
   url: string;
   filename: string;
-  storage: 's3' | 'local';
+  storage: 'cloudinary' | 's3' | 'local';
 }
 
 /**
- * Uploads a buffer directly to S3-compatible Cloud Storage (Cloudflare R2 / UpCloud Object Storage)
- * or falls back seamlessly to local server disk storage if S3 credentials are not set.
+ * Uploads a buffer to Cloudinary, S3-compatible Cloud Storage (UpCloud/R2),
+ * or falls back to local server disk storage if cloud credentials are not set.
  */
 export async function uploadMediaFile(
   buffer: Buffer,
@@ -36,6 +58,34 @@ export async function uploadMediaFile(
   mimetype: string,
   reqBaseUrl: string
 ): Promise<UploadResult> {
+  // 1. Cloudinary (Preferred)
+  if (isCloudinaryConfigured()) {
+    const publicId = filename.replace(/\.[^/.]+$/, '');
+    const result = await new Promise<{ secure_url: string; public_id: string }>((resolve, reject) => {
+      const stream = cloudinary.uploader.upload_stream(
+        {
+          folder: 'mypath/campaigns',
+          public_id: publicId,
+          resource_type: 'auto',
+          overwrite: true,
+          invalidate: true,
+        },
+        (err, res) => {
+          if (err || !res) reject(err || new Error('Cloudinary upload failed'));
+          else resolve(res);
+        }
+      );
+      stream.end(buffer);
+    });
+
+    return {
+      url: result.secure_url,
+      filename,
+      storage: 'cloudinary',
+    };
+  }
+
+  // 2. S3 fallback
   if (s3Client && process.env.S3_BUCKET_NAME) {
     const key = `campaigns/${filename}`;
     const command = new PutObjectCommand({
@@ -66,7 +116,7 @@ export async function uploadMediaFile(
     };
   }
 
-  // Fallback to local server disk if S3 is not configured
+  // 3. Fallback to local server disk if no cloud storage is configured
   const uploadsDir = path.join(__dirname, '../../uploads/campaigns');
   if (!fs.existsSync(uploadsDir)) {
     fs.mkdirSync(uploadsDir, { recursive: true });
@@ -84,13 +134,27 @@ export async function uploadMediaFile(
 }
 
 /**
- * Deletes an uploaded media file from S3 or local server disk when a campaign is deleted.
+ * Deletes an uploaded media file from Cloudinary, S3, or local server disk when a campaign is deleted.
  * Safely ignores external media links like YouTube, TikTok, or Google Drive.
  */
 export async function deleteMediaFile(mediaUrl: string): Promise<void> {
   if (!mediaUrl) return;
 
-  // 1. Delete from S3 if it matches our S3 bucket campaigns key
+  // 1. Delete from Cloudinary if it is a Cloudinary resource
+  if (isCloudinaryConfigured() && mediaUrl.includes('res.cloudinary.com')) {
+    const match = mediaUrl.match(/\/upload\/(?:v\d+\/)?(.+?)(?:\.[a-zA-Z0-9]+)?$/);
+    if (match) {
+      const publicId = match[1];
+      try {
+        await cloudinary.uploader.destroy(publicId, { invalidate: true });
+      } catch (err) {
+        console.warn(`Could not delete Cloudinary asset ${publicId}:`, err);
+      }
+    }
+    return;
+  }
+
+  // 2. Delete from S3 if it matches our S3 bucket campaigns key
   if (s3Client && process.env.S3_BUCKET_NAME) {
     const match = mediaUrl.match(/campaigns\/([^/?#]+)/);
     if (match) {
@@ -106,9 +170,10 @@ export async function deleteMediaFile(mediaUrl: string): Promise<void> {
         console.warn(`Could not delete S3 object ${key}:`, err);
       }
     }
+    return;
   }
 
-  // 2. Delete from local server disk if it's a local /uploads/campaigns/ file
+  // 3. Delete from local server disk if it's a local /uploads/campaigns/ file
   const localMatch = mediaUrl.match(/\/uploads\/campaigns\/([^/?#]+)/);
   if (localMatch) {
     const filePath = path.join(__dirname, '../../uploads/campaigns', localMatch[1]);
