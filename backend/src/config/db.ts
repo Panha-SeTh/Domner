@@ -15,7 +15,9 @@ const useSSL =
   Boolean(
     process.env.DATABASE_URL &&
       (process.env.DATABASE_URL.includes('neon.tech') ||
-        process.env.DATABASE_URL.includes('sslmode=require'))
+        process.env.DATABASE_URL.includes('upclouddatabases.com') ||
+        process.env.DATABASE_URL.includes('sslmode=require') ||
+        process.env.DATABASE_URL.includes('sslmode=no-verify'))
   );
 
 const pool = new Pool({
