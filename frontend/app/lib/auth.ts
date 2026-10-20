@@ -34,6 +34,8 @@ interface AuthResponse {
   requiresVerification?: boolean;
   /** Machine-readable reason, e.g. 'PASSWORD_NOT_SET' on a 409 from /auth/login. */
   code?: string;
+  /** When the code was sent, so the page can say which email is the current one. */
+  sentAt?: string;
 }
 
 /** Auth failure carrying the HTTP status and response body, so callers can branch. */
@@ -141,7 +143,6 @@ export async function resendVerificationCode(
     body: JSON.stringify({ email }),
   });
 }
-
 /**
  * Starts the set/reset password flow.
  *

@@ -77,19 +77,11 @@ router.post('/register', authLimiter, async (req: Request, res: Response) => {
     return res.status(500).json({ error: 'Could not create account. Please try again.' });
   }
 
-  // ── Step 3: Generate + save a 6-digit verification code & Magic Link UUID ─
+  // ── Step 3: Generate the 6-digit verification code & Magic Link UUID ──────
   const code = crypto.randomInt(100000, 999999).toString();
   const uuidToken = crypto.randomUUID();
-  
-  try {
-    await EmailVerification.create(user.id, code, uuidToken);
-  } catch (err) {
-    console.error('Register – save code error:', err);
-    await pool.query('DELETE FROM users WHERE id = $1', [user.id]).catch(console.error);
-    return res.status(500).json({ error: 'Could not save verification code. Please try again.' });
-  }
 
-  // ── Step 4: Send verification email ────────────────────────────────────
+  // ── Step 4: Send the verification email ──────────────────────────────────
   try {
     // The link must be reachable from the recipient's browser, so it is built
     // from API_URL (the public address of this API) rather than from the host
@@ -105,6 +97,16 @@ router.post('/register', authLimiter, async (req: Request, res: Response) => {
     return res.status(500).json({
       error: 'We could not send the verification email. Please try again in a moment.',
     });
+  }
+
+  // ── Step 5: Store the code — after the email is out ─────────────────────
+  try {
+    await EmailVerification.create(user.id, code, uuidToken);
+  } catch (err) {
+    console.error('Register – save code error:', err);
+    await pool.query('DELETE FROM email_verifications WHERE user_id = $1', [user.id]).catch(console.error);
+    await pool.query('DELETE FROM users WHERE id = $1', [user.id]).catch(console.error);
+    return res.status(500).json({ error: 'Could not save verification code. Please try again.' });
   }
 
   // Set pendingUserId so this specific browser can poll for verification status
@@ -266,14 +268,29 @@ router.post('/resend-verification', authLimiter, async (req: Request, res: Respo
 
     const code = Math.floor(100000 + Math.random() * 900000).toString();
     const uuidToken = crypto.randomUUID();
+    const magicLinkUrl = apiLink(req, `/auth/magic-verify/${uuidToken}`);
+
+    const locale = req.cookies?.NEXT_LOCALE || 'en';
+
+    // The email goes out BEFORE the new code replaces the old one.
+    //
+    // Storing first would mean that a failed send (a provider outage, a
+    // rejected domain) leaves the person with no working code at all: the
+    // previous one is already deleted and the new one never arrives. Sending
+    // first keeps the old code usable whenever the new email does not go out.
+    //
+    // `resend` makes this a visibly different message: two identical emails
+    // (same subject, same body, only the code differing) are what Gmail folds
+    // into one thread and scores highest as spam — the second one then looks
+    // like it never arrived.
+    await sendVerificationEmail(user.email, code, magicLinkUrl, locale, true);
+
     await EmailVerification.create(user.id, code, uuidToken);
 
-    const magicLinkUrl = apiLink(req, `/auth/magic-verify/${uuidToken}`);
-    
-    const locale = req.cookies?.NEXT_LOCALE || 'en';
-    await sendVerificationEmail(user.email, code, magicLinkUrl, locale);
-
-    res.status(200).json({ message: 'Verification code resent successfully.' });
+    res.status(200).json({
+      message: 'Verification code resent successfully.',
+      sentAt: new Date().toISOString(),
+    });
   } catch (err) {
     console.error('Resend verification error:', err);
     res.status(500).json({
@@ -374,11 +391,16 @@ router.post('/forgot-password', authLimiter, async (req: Request, res: Response)
     if (user) {
       const code = crypto.randomInt(100000, 1000000).toString();
       const uuidToken = crypto.randomUUID();
-      await PasswordReset.create(user.id, code, uuidToken);
 
       const resetUrl = `${FRONTEND_URL}/auth/reset-password?token=${uuidToken}&email=${encodeURIComponent(user.email)}`;
       const localeCookie = req.cookies?.NEXT_LOCALE;
+
+      // The email goes out before the new code replaces the old one, so a
+      // failed send leaves the previous code working instead of locking the
+      // person out of their own account.
       await sendPasswordResetEmail(user.email, code, resetUrl, localeCookie || locale);
+
+      await PasswordReset.create(user.id, code, uuidToken);
 
       console.log(`📧 Password reset code issued for ${user.email}`);
     } else {
@@ -717,9 +739,11 @@ router.get(
           // Generate 6-digit OTP code and send via email
           const code = crypto.randomInt(100000, 999999).toString();
           const uuidToken = crypto.randomUUID();
-          await EmailVerification.create(user.id, code, uuidToken);
           const magicLinkUrl = apiLink(req, `/auth/magic-verify/${uuidToken}`);
+          // Email first, code second — a failed send must not leave the
+          // account with a code that was never delivered.
           await sendVerificationEmail(user.email, code, magicLinkUrl);
+          await EmailVerification.create(user.id, code, uuidToken);
         } catch (emailErr) {
           console.error('Failed to send verification email for Google user:', emailErr);
         }

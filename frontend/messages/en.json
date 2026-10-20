@@ -658,7 +658,7 @@
       "resendLink": "Didn't get the code?",
       "resendLinkAction": "Resend code",
       "resending": "Sending...",
-      "resendSuccess": "A new code is on its way. Please check your inbox.",
+      "resendSuccess": "A new code is on its way (sent at {time}). Use the newest email.",
       "resendFailed": "We could not send a new code. Please try again in a moment.",
       "tooManyAttempts": "Too many attempts. Please wait a minute and try again."
     },

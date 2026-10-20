@@ -33,6 +33,7 @@ function VerifyEmailForm() {
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
   const [resendSuccess, setResendSuccess] = useState(false);
+  const [sentAt, setSentAt] = useState<Date | null>(null);
   const hasAutoSubmitted = useRef(false);
 
   useEffect(() => {
@@ -94,7 +95,9 @@ function VerifyEmailForm() {
     setResending(true);
     setError("");
     try {
-      await resendVerificationCode(email);
+      const res = await resendVerificationCode(email);
+      // When it went out, so the newest email is recognisable at a glance.
+      setSentAt(res.sentAt ? new Date(res.sentAt) : null);
       setResendSuccess(true);
       setTimeout(() => setResendSuccess(false), 8000);
     } catch (err) {
@@ -198,7 +201,14 @@ function VerifyEmailForm() {
               <div className="mt-6 text-center text-sm text-gray-body font-medium">
                 {resendSuccess ? (
                   <span className="text-emerald-600 font-semibold">
-                    {t("resendSuccess")}
+                    {t("resendSuccess", {
+                      time: sentAt
+                        ? sentAt.toLocaleTimeString([], {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })
+                        : "",
+                    })}
                   </span>
                 ) : (
                   <>

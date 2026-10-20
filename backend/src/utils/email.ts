@@ -22,7 +22,7 @@ const sendViaBrevo = async (
   to: string,
   subject: string,
   html: string,
-): Promise<void> => {
+): Promise<string> => {
   const apiKey = process.env.BREVO_API_KEY;
   if (!apiKey) throw new Error('BREVO_API_KEY not set');
 
@@ -44,10 +44,16 @@ const sendViaBrevo = async (
     signal: AbortSignal.timeout(10_000), // 10 s hard timeout
   });
 
+  const body = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const body = await res.text().catch(() => '');
-    throw new Error(`Brevo HTTP ${res.status}: ${body}`);
+    // The body carries the reason (unverified sender, blocked, bad key), so it
+    // is worth logging in full rather than only the status code.
+    throw new Error(`Brevo HTTP ${res.status}: ${JSON.stringify(body)}`);
   }
+
+  // The message id is how a single email is traced in Brevo's own logs, which
+  // is where its delivery status (delivered / spam / bounced / blocked) is.
+  return (body as { messageId?: string }).messageId || '';
 };
 
 // ── Provider: MailerSend ─────────────────────────────────────────────────────
@@ -124,6 +130,7 @@ export const sendVerificationEmail = async (
   code: string,
   uuidTokenOrUrl?: string,
   locale: string = 'en',
+  resend: boolean = false,
 ): Promise<void> => {
   const frontendBase = FRONTEND_URL;
   const verifyLink = uuidTokenOrUrl?.startsWith('http')
@@ -139,16 +146,36 @@ export const sendVerificationEmail = async (
     return;
   }
 
-  // ── Build bilingual HTML (identical to old template) ─────────────────────
+  // ── Build bilingual HTML ─────────────────────────────────────────────────
   const isKm = locale === 'km';
-  const subject = isKm ? 'ផ្ទៀងផ្ទាត់អាសយដ្ឋានអ៊ីមែលរបស់អ្នក' : 'Verify Your Email Address';
+
+  // A resend is a *different* message, not a copy of the first one.
+  //
+  // Two identical emails (same subject, same body, only the code differs) are
+  // what Gmail folds into one thread and what its spam classifier scores
+  // highest — the second one then disappears into the thread or into the spam
+  // folder, and the person cannot tell which email holds the current code.
+  // A different subject line, a different opening line and the time it was
+  // sent keep every message distinguishable.
+  const sentAtUtc = new Date().toISOString().slice(11, 16);
+
+  const subject = resend
+    ? (isKm ? 'លេខកូដផ្ទៀងផ្ទាត់ថ្មី សម្រាប់ Domner' : 'Your new Domner verification code')
+    : (isKm ? 'ផ្ទៀងផ្ទាត់អាសយដ្ឋានអ៊ីមែលរបស់អ្នក' : 'Verify Your Email Address');
   const welcome = isKm ? 'សូមស្វាគមន៍មកកាន់ Domner!' : 'Welcome to Domner!';
-  const verifyInst = isKm
-    ? 'ចុចប៊ូតុងខាងក្រោមដើម្បីផ្ទៀងផ្ទាត់អ៊ីមែលរបស់អ្នកភ្លាមៗ ហើយចូលប្រើគណនី៖'
-    : 'Click the button below to instantly verify your email and log in:';
+  const heading = resend
+    ? (isKm ? 'លេខកូដថ្មី' : 'Here is your new code')
+    : welcome;
+  const verifyInst = resend
+    ? (isKm
+      ? 'អ្នកបានស្នើសុឆ្នាឆ្នេះដើម្បីផ្ញើលេខកូដថ្មី។ សូមប្រើលេខកូដខាងក្រោម៖'
+      : 'You asked for a new code. Use the one below — it replaces the previous one:')
+    : (isKm
+      ? 'ចុចប៊ូតុងខាងក្រោមដើម្បីផ្ទៀងផ្ទាត់អ៊ីមែលរបស់អ្នកភ្លាមៗ ហើយចូលប្រើគណនី៖'
+      : 'Click the button below to instantly verify your email and log in:');
   const verifyBtn = isKm ? 'ផ្ទៀងផ្ទាត់អ៊ីមែលដោយស្វ័យប្រវត្តិ' : 'Verify Email Automatically';
   const manualInst = isKm
-    ? 'ឬបញ្ចូលលេខកូដ ៦ ខ្ទង់នេះនៅលើគេហទំព័រដោយផ្ទាល់៖'
+    ? 'ឬបញ្ចូលលេខកូដ ៦ ខ្ទង់នេះនចៅលើគេហទំព័រដោយដៃ៖'
     : 'Or manually enter this 6-digit code on the website:';
   const expireInst = isKm
     ? 'លេខកូដ និងតំណនេះនឹងផុតកំណត់ក្នុងរយៈពេល ១៥ នាទី។'
@@ -159,14 +186,21 @@ export const sendVerificationEmail = async (
   // Asking for a new code replaces the previous one, so the person must know
   // that an older email no longer works — otherwise they enter the code from
   // the first email and are told it is invalid.
-  const replaceInst = isKm
-    ? 'លេខកូដនេះជាការជំនួសលេខកូដដែលយើងបានផ្ញើមុនម្តង។'
-    : 'This code replaces any code we sent before — use the newest one.';
+  const replaceInst = resend
+    ? (isKm
+      ? 'លេខកូដនេះជាការជំនួសលេខកូដដែលយើងបានផ្ញើមុនម្តង។'
+      : 'This code replaces any code we sent before — use the newest one.')
+    : '';
+  // The time, so two emails in the same thread can be told apart.
+  const sentInst = isKm
+    ? `លេខកូដនេះត្រូវបានផ្ញើមៀង ${sentAtUtc} UTC។`
+    : `This code was sent at ${sentAtUtc} UTC.`;
+
 
 
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; text-align: center;">
-      <h2>${welcome}</h2>
+      <h2>${heading}</h2>
 
       <p>${verifyInst}</p>
       <div style="margin: 30px 0;">
@@ -180,8 +214,9 @@ export const sendVerificationEmail = async (
         ${code}
       </h1>
 
-      <p style="font-size: 12px; color: #999; margin-top: 30px;">${expireInst}</p>
-      <p style="font-size: 12px; color: #999; margin-top: 5px;">${replaceInst}</p>
+      <p style="font-size: 12px; color: #999; margin-top: 30px;">${sentInst}</p>
+      <p style="font-size: 12px; color: #999; margin-top: 5px;">${expireInst}</p>
+      ${replaceInst ? `<p style="font-size: 12px; color: #999; margin-top: 5px;">${replaceInst}</p>` : ''}
       <p style="font-size: 12px; color: #999; margin-top: 5px;">${cancelInst}</p>
     </div>
   `;
@@ -215,6 +250,7 @@ export const sendPasswordResetEmail = async (
   }
 
   const isKm = locale === 'km';
+  const sentAtUtc = new Date().toISOString().slice(11, 16);
   const subject = isKm ? 'កំណត់ពាក្យសម្ងាត់ Domner របស់អ្នកឡើងវិញ' : 'Set your Domner password';
   const intro = isKm
     ? 'យើងបានទទួលសំណើសមួយដើម្បីកំណត់ពាក្យសម្ងាត់សម្រាប់គណនី Domner របស់អ្នក។ ចុចប៊ូតុងខាងក្រោម ឬបញ្ចូលលេខកូដនៅលើគេហទំព័រ៖'
@@ -232,6 +268,9 @@ export const sendPasswordResetEmail = async (
   const replaceInst = isKm
     ? 'លេខកូដនេះជាការជំនួសលេខកូដដែលយើងបានផ្ញើមុនម្តង។'
     : 'This code replaces any code we sent before — use the newest one.';
+  const sentInst = isKm
+    ? `លេខកូដនេះត្រូវបានផ្ញើមៀង ${sentAtUtc} UTC។`
+    : `This code was sent at ${sentAtUtc} UTC.`;
 
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; text-align: center;">
@@ -249,7 +288,8 @@ export const sendPasswordResetEmail = async (
         ${code}
       </h1>
 
-      <p style="font-size: 12px; color: #999; margin-top: 30px;">${expireInst}</p>
+      <p style="font-size: 12px; color: #999; margin-top: 30px;">${sentInst}</p>
+      <p style="font-size: 12px; color: #999; margin-top: 5px;">${expireInst}</p>
       <p style="font-size: 12px; color: #999; margin-top: 5px;">${replaceInst}</p>
       <p style="font-size: 12px; color: #999; margin-top: 5px;">${ignoreInst}</p>
     </div>
@@ -264,8 +304,11 @@ const deliver = async (to: string, subject: string, html: string, label: string)
 
   if (process.env.BREVO_API_KEY) {
     try {
-      await sendViaBrevo(to, subject, html);
-      console.log(`✅ [Brevo] ${label} sent to ${to}`);
+      const messageId = await sendViaBrevo(to, subject, html);
+      console.log(
+        `✅ [Brevo] ${label} sent to ${to}` +
+        (messageId ? ` (messageId ${messageId})` : '')
+      );
       return;
     } catch (err) {
       const reason = (err as Error).message;
