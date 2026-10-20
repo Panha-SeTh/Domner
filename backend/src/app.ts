@@ -28,7 +28,7 @@ const linkCheckRoutes = require('./routes/linkChecks');
 import { initializeChatbot } from './services/chatbot';
 import settingsRoutes from './routes/settings';
 
-const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:3000';
+const FRONTEND_URL = (process.env.FRONTEND_URL || 'http://localhost:3000').replace(/\/+$/, '');
 const isProduction = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
 
 const PgSession = connectPgSimple(session);
@@ -64,7 +64,7 @@ const corsOptions = {
     // Allow requests with no origin (mobile apps, Postman, curl)
     if (!origin) return callback(null, true);
 
-    if (allowedOrigins.includes(origin)) {
+    if (allowedOrigins.includes(origin) || (isProduction && origin.endsWith('.vercel.app'))) {
       return callback(null, true);
     }
 
@@ -103,9 +103,13 @@ if (process.env.REDIS_URL) {
   });
 }
 
-const cookieDomain =
-  process.env.COOKIE_DOMAIN ||
-  (FRONTEND_URL.includes('domner.app') ? '.domner.app' : undefined);
+// If running on *.vercel.app, cookie domain MUST be undefined so it binds to the host.
+// A .vercel.app domain is not permitted to set a cookie with Domain=.domner.app.
+const isVercelHost = Boolean(process.env.VERCEL) || FRONTEND_URL.includes('vercel.app');
+
+const cookieDomain = isVercelHost
+  ? undefined
+  : (process.env.COOKIE_DOMAIN || (FRONTEND_URL.includes('domner.app') ? '.domner.app' : undefined));
 
 app.use(session({
   store: sessionStore,

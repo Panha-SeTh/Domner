@@ -15,9 +15,11 @@ import { isAuthenticated, isGuest, getAuthUserId } from '../middleware/auth';
 const router = require('express').Router();
 const { authLimiter } = require('../../middleware/security');
 
-const FRONTEND_URL = process.env.FRONTEND_URL && process.env.FRONTEND_URL.includes('localhost') && process.env.NODE_ENV === 'production'
-  ? 'https://domner.app'
-  : (process.env.FRONTEND_URL || 'http://localhost:3000');
+const FRONTEND_URL = (
+  process.env.FRONTEND_URL && process.env.FRONTEND_URL.includes('localhost') && process.env.NODE_ENV === 'production'
+    ? 'https://domner.app'
+    : (process.env.FRONTEND_URL || 'http://localhost:3000')
+).replace(/\/+$/, '');
 
 const ALLOWED_AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const ALLOWED_GENDERS = ['male', 'female', 'other', 'prefer_not_to_say'];
