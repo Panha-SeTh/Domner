@@ -6,6 +6,8 @@
 // Set BREVO_API_KEY and/or MAILERSEND_API_KEY in .env to enable live sending.
 // If neither key is set the code falls back to console.log (DEV mode).
 
+import { FRONTEND_URL } from '../config/urls';
+
 const FROM_ADDRESS = process.env.EMAIL_FROM ?? 'Domner Team <noreply@domner.app>';
 
 // Extract plain "Name <addr>" → { name, email } for provider payloads
@@ -81,13 +83,49 @@ const sendViaMailerSend = async (
 };
 
 // ── Public API — same signature as before ────────────────────────────────────
+
+const isProduction = () => process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
+
+/**
+ * Called when no email provider is configured.
+ *
+ * In development and in the test suite the code is printed to the console, so
+ * the whole flow can be exercised without a mail provider. In production this
+ * is an error: the caller has already told the user an email is on its way,
+ * and saying so while nothing was sent leaves them waiting for a message
+ * that never arrives — with no way to tell that it never did.
+ */
+const noProviderConfigured = (
+  label: string,
+  to: string,
+  code: string,
+  link: string
+): void => {
+  if (isProduction()) {
+    throw new Error(
+      `No email provider is configured, so the ${label} for ${to} could not be sent. ` +
+      'Set BREVO_API_KEY or MAILERSEND_API_KEY on the backend.'
+    );
+  }
+
+  console.warn(
+    `⚠️  Neither BREVO_API_KEY nor MAILERSEND_API_KEY is set. ` +
+    `Running in DEV mode — ${label} codes will be logged to the console.`
+  );
+  console.log('\n========================================');
+  console.log(`📧 [DEV] ${label} for: ${to}`);
+  console.log(`🔑 Code: ${code}`);
+  console.log(`🔗 Link: ${link}`);
+  console.log('========================================\n');
+};
+
 export const sendVerificationEmail = async (
   to: string,
   code: string,
   uuidTokenOrUrl?: string,
   locale: string = 'en',
 ): Promise<void> => {
-  const frontendBase = process.env.FRONTEND_URL || 'https://domner.app';
+  const frontendBase = FRONTEND_URL;
   const verifyLink = uuidTokenOrUrl?.startsWith('http')
     ? uuidTokenOrUrl
     : `${frontendBase}/auth/verify?email=${encodeURIComponent(to)}&code=${uuidTokenOrUrl}`;
@@ -97,15 +135,7 @@ export const sendVerificationEmail = async (
   const hasMailerSend = !!process.env.MAILERSEND_API_KEY;
 
   if (!hasBrevo && !hasMailerSend) {
-    console.warn(
-      '⚠️  Neither BREVO_API_KEY nor MAILERSEND_API_KEY is set. ' +
-      'Running in DEV mode — verification codes will be logged to the console.',
-    );
-    console.log('\n========================================');
-    console.log(`📧 [DEV] Verification email for: ${to}`);
-    console.log(`🔑 Code: ${code}`);
-    console.log(`🔗 Magic Link: ${verifyLink}`);
-    console.log('========================================\n');
+    noProviderConfigured('Verification email', to, code, verifyLink);
     return;
   }
 
@@ -151,15 +181,84 @@ export const sendVerificationEmail = async (
   await deliver(to, subject, html, `Verification email (locale: ${locale})`);
 };
 
+/**
+ * The "set or reset your password" email.
+ *
+ * Used by both flows that need one: a user who forgot the password of an
+ * email account, and a user who signed up with Google and wants to add a
+ * password so the sign-in form works for them too.
+ *
+ * Bilingual, like every other email we send, because accounts do not record a
+ * language. The link points at the frontend, which then posts the new password
+ * to the API together with the code.
+ */
+export const sendPasswordResetEmail = async (
+  to: string,
+  code: string,
+  resetUrl: string,
+  locale: string = 'en',
+): Promise<void> => {
+  const hasBrevo = !!process.env.BREVO_API_KEY;
+  const hasMailerSend = !!process.env.MAILERSEND_API_KEY;
+
+  if (!hasBrevo && !hasMailerSend) {
+    noProviderConfigured('Password reset email', to, code, resetUrl);
+    return;
+  }
+
+  const isKm = locale === 'km';
+  const subject = isKm ? 'កំណត់ពាក្យសម្ងាត់ Domner របស់អ្នកឡើងវិញ' : 'Set your Domner password';
+  const intro = isKm
+    ? 'យើងបានទទួលសំណើសមួយដើម្បីកំណត់ពាក្យសម្ងាត់សម្រាប់គណនី Domner របស់អ្នក។ ចុចប៊ូតុងខាងក្រោម ឬបញ្ចូលលេខកូដនៅលើគេហទំព័រ៖'
+    : 'We received a request to set a password for your Domner account. Click the button below, or enter the 6-digit code on the website:';
+  const button = isKm ? 'កំណត់ពាក្យសម្ងាត់' : 'Set a new password';
+  const manualInst = isKm
+    ? 'ឬបញ្ចូលលេខកូដ ៦ ខ្ទង់នេះនចៅលើគេហទំព័រដោយដៃ៖'
+    : 'Or manually enter this 6-digit code on the website:';
+  const expireInst = isKm
+    ? 'លេខកូដ និងតំណនេះនឹងផុតកំណត់ក្នុងរយៈពេល ១៥ នាទី។'
+    : 'This code and link will expire in 15 minutes.';
+  const ignoreInst = isKm
+    ? 'ប្រសិនបើអ្នកមិនបានស្នើសុឆ្នាឆ្នេះទេ សូមមិនអើពើន្ត្រឹមទេ ពាក្យសម្ងាត់របស់អ្នកនឹងនៅដដែរ។'
+    : 'If you did not request this, please ignore this email — your password stays unchanged.';
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; text-align: center;">
+      <h2>${isKm ? 'កំណត់ពាក្យសម្ងាត់ Domner' : 'Set your Domner password'}</h2>
+
+      <p>${intro}</p>
+      <div style="margin: 30px 0;">
+        <a href="${resetUrl}" style="display:inline-block; padding:14px 28px; background-color:#4F46E5; color:#ffffff; text-decoration:none; border-radius:8px; font-weight:bold; font-size:16px;">
+          ${button}
+        </a>
+      </div>
+
+      <p style="color: #666; margin-top: 20px;">${manualInst}</p>
+      <h1 style="font-size: 36px; letter-spacing: 5px; color: #4F46E5; background: #F3F4F6; padding: 10px; border-radius: 8px;">
+        ${code}
+      </h1>
+
+      <p style="font-size: 12px; color: #999; margin-top: 30px;">${expireInst}</p>
+      <p style="font-size: 12px; color: #999; margin-top: 5px;">${ignoreInst}</p>
+    </div>
+  `;
+
+  await deliver(to, subject, html, `Password reset email (locale: ${locale})`);
+};
+
 // ── Shared delivery: Brevo first, then MailerSend ────────────────────────────
 const deliver = async (to: string, subject: string, html: string, label: string): Promise<void> => {
+  const failures: string[] = [];
+
   if (process.env.BREVO_API_KEY) {
     try {
       await sendViaBrevo(to, subject, html);
       console.log(`✅ [Brevo] ${label} sent to ${to}`);
       return;
     } catch (err) {
-      console.warn(`⚠️  Brevo failed — falling back to MailerSend (if configured). Reason: ${(err as Error).message}`);
+      const reason = (err as Error).message;
+      failures.push(`Brevo: ${reason}`);
+      console.warn(`⚠️  Brevo failed — falling back to MailerSend (if configured). Reason: ${reason}`);
     }
   }
 
@@ -169,12 +268,21 @@ const deliver = async (to: string, subject: string, html: string, label: string)
       console.log(`✅ [MailerSend] ${label} sent to ${to}`);
       return;
     } catch (err) {
-      console.warn(`⚠️  MailerSend failed. Reason: ${(err as Error).message}`);
+      const reason = (err as Error).message;
+      failures.push(`MailerSend: ${reason}`);
+      console.warn(`⚠️  MailerSend failed. Reason: ${reason}`);
     }
   }
 
-  // Both providers were configured but both failed (only Brevo was set and threw)
-  console.error('❌ All email providers failed (limits reached or keys invalid). Check your API keys and domain verification.');
+  // Every provider was tried and none of them worked. Say so, instead of
+  // returning as if the mail had gone out: the caller then rolls back and
+  // tells the user the message could not be sent, which is the truth.
+  throw new Error(
+    `Could not send the ${label} to ${to}. ` +
+    (failures.length
+      ? failures.join('; ')
+      : 'No email provider is configured (set BREVO_API_KEY or MAILERSEND_API_KEY).')
+  );
 };
 
 const escapeHtml = (value: string): string =>
@@ -207,10 +315,7 @@ export interface VerdictEmailInput {
  */
 export const buildVerdictEmail = (input: VerdictEmailInput): { subject: string; html: string } => {
   const verdict = VERDICT_EMAIL[input.verdict];
-  const frontendUrl = process.env.FRONTEND_URL && process.env.FRONTEND_URL.includes('localhost') && process.env.NODE_ENV === 'production' 
-    ? 'https://domner.app' 
-    : (process.env.FRONTEND_URL || 'https://domner.app');
-  const inboxLink = `${frontendUrl}/verify`;
+  const inboxLink = `${FRONTEND_URL}/verify`;
   const response = input.response?.trim()
     ? `<p style="margin: 12px 0 0; color: #1F2937; text-align: left; white-space: pre-line;">${escapeHtml(input.response.trim())}</p>`
     : '';
@@ -266,9 +371,7 @@ export const sendPremiumWelcomeEmail = async (to: string, name: string): Promise
   if (process.env.NODE_ENV === 'test') return;
   const subject = `Welcome to Domner Premium! · សូមស្វាគមន៍មកកាន់ Domner Premium!`;
   
-  const frontendUrl = process.env.FRONTEND_URL && process.env.FRONTEND_URL.includes('localhost') && process.env.NODE_ENV === 'production' 
-    ? 'https://domner.app' 
-    : (process.env.FRONTEND_URL || 'https://domner.app');
+  const frontendUrl = FRONTEND_URL;
 
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; text-align: center;">

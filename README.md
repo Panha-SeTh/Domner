@@ -74,17 +74,25 @@ The monorepo is deployed to **Vercel** as two synchronized projects connected to
 | `DATABASE_URL` | Neon pooled connection string with `?sslmode=require` | Secret |
 | `NODE_ENV` | `production` | Config |
 | `SESSION_SECRET` | A secure random 32+ character string | Secret |
-| `FRONTEND_URL` | `https://your-frontend.vercel.app` (your frontend domain) | Config |
+| `FRONTEND_URL` | `https://www.yourdomain.com` (the site people actually visit) | Config |
+| `ALLOWED_ORIGINS` | `https://www.yourdomain.com,https://yourdomain.com` (extra browser origins allowed to call the API) | Config |
+| `API_URL` | `https://api.yourdomain.com` (the public address of this API) | Config |
+| `COOKIE_DOMAIN` | `.yourdomain.com` (only once the API runs on `api.yourdomain.com`) | Config |
 | `CLOUDINARY_CLOUD_NAME` | Your Cloudinary Cloud Name (e.g., `ypsu9dpn`) | Config |
 | `CLOUDINARY_API_KEY` | Your Cloudinary API Key | Secret |
 | `CLOUDINARY_API_SECRET` | Your Cloudinary API Secret | Secret |
 | `CRON_SECRET` | Random secret token for the nightly screenshot retention purge | Secret |
 | `GOOGLE_CLIENT_ID` | Google OAuth Client ID | Config |
 | `GOOGLE_CLIENT_SECRET`| Google OAuth Client Secret | Secret |
-| `GOOGLE_CALLBACK_URL` | `https://<your-backend>.vercel.app/auth/google/callback` | Config |
+| `GOOGLE_CALLBACK_URL` | `https://api.yourdomain.com/auth/google/callback` | Config |
 | `EMAIL_USER` / `EMAIL_PASS` | Gmail or SMTP credentials for account verification emails | Secret |
 | `TELEGRAM_BOT_TOKEN` | *(Optional)* Telegram bot token for instant reviewer alerts | Secret |
 | `TELEGRAM_CHAT_ID` | *(Optional)* Review group chat ID | Config |
+
+> `FRONTEND_URL` must be the address people type, not a preview deployment: the
+> CORS allowlist is built from it, and Google sign-in redirects back to it. A
+> preview domain there is why sign-in can land on the wrong site. The backend
+> logs a warning at startup when it can see that it is misconfigured.
 
 5. Click **Deploy**. Test the live health endpoint: `https://<your-backend>.vercel.app/health` → `{"status":"ok"}`.
 
@@ -110,8 +118,23 @@ The monorepo is deployed to **Vercel** as two synchronized projects connected to
 
 ### 3. Connect Frontend & Backend (Final Sync)
 1. Go back to your **Backend Project** on Vercel → **Settings** → **Environment Variables**.
-2. Update `FRONTEND_URL` with your exact frontend URL (e.g., `https://domner-zeta.vercel.app`).
+2. Update `FRONTEND_URL` with your exact frontend URL (e.g., `https://www.domner.app`), and
+   `ALLOWED_ORIGINS` with every origin the site is served from (comma-separated).
 3. Go to **Deployments** → click the three dots (`...`) on the latest deployment → **Redeploy**.
+
+Check the allowlist from outside the browser — this is the difference between
+"sign-in works" and "sign-in says it cannot reach the server":
+
+```bash
+curl -i -X OPTIONS https://api.yourdomain.com/auth/login \
+  -H "Origin: https://www.yourdomain.com" \
+  -H "Access-Control-Request-Method: POST" \
+  -H "Access-Control-Request-Headers: content-type"
+```
+
+A missing `Access-Control-Allow-Origin` header means the browser will throw the
+response away, and the sign-in form will report a network error even though the
+API is running perfectly.
 
 ---
 
@@ -146,6 +169,13 @@ To point your custom domain (e.g. `yourdomain.com`) to Vercel:
 - **Frontend Project Settings → Domains**: Add `yourdomain.com` and `www.yourdomain.com`.
 - **Backend Project Settings → Domains**: Add `api.yourdomain.com`.
 
+The API needs its own subdomain on the same domain as the site. That makes the
+two **same-site**, which is what lets the session cookie be a normal
+first-party cookie (`Domain=.yourdomain.com`, `SameSite=Lax`). With the API on
+a different site — a `*.vercel.app` address, say — the cookie becomes a
+third-party cookie that Chrome is allowed to drop, and people get signed out
+again right after signing in.
+
 ### 2. Configure DNS Records in Your Registrar
 Add these DNS records at your domain provider (Cloudflare, Namecheap, GoDaddy, etc.):
 
@@ -157,8 +187,34 @@ Add these DNS records at your domain provider (Cloudflare, Namecheap, GoDaddy, e
 
 ### 3. Update Vercel Environment Variables
 - In Frontend: Set `NEXT_PUBLIC_API_URL=https://api.yourdomain.com`.
-- In Backend: Set `FRONTEND_URL=https://yourdomain.com`, `GOOGLE_CALLBACK_URL=https://api.yourdomain.com/auth/google/callback`, and add `COOKIE_DOMAIN=.yourdomain.com`.
+- In Backend: Set `FRONTEND_URL=https://www.yourdomain.com`,
+  `ALLOWED_ORIGINS=https://www.yourdomain.com,https://yourdomain.com`,
+  `API_URL=https://api.yourdomain.com`,
+  `COOKIE_DOMAIN=.yourdomain.com`, and
+  `GOOGLE_CALLBACK_URL=https://api.yourdomain.com/auth/google/callback`.
 - Redeploy both projects.
+
+### 4. Register the new redirect URI with Google
+In [Google Cloud Console](https://console.google.com/apis/credentials) → your
+OAuth client → **Authorized redirect URIs**, add
+`https://api.yourdomain.com/auth/google/callback`. Keep the old `*.vercel.app`
+entry until you have confirmed the new one works.
+
+### 5. Verify
+```bash
+# The API answers on its new address
+curl -s https://api.yourdomain.com/health
+
+# The site is allowed to call it
+curl -i -X OPTIONS https://api.yourdomain.com/auth/login \
+  -H "Origin: https://www.yourdomain.com" \
+  -H "Access-Control-Request-Method: POST" \
+  -H "Access-Control-Request-Headers: content-type"
+```
+The second command must answer with `Access-Control-Allow-Origin:
+https://www.yourdomain.com` and `Access-Control-Allow-Credentials: true`.
+Without that header the browser throws the response away and the sign-in form
+reports "cannot reach the server", even though the API is healthy.
 
 ---
 
@@ -168,10 +224,10 @@ Add these DNS records at your domain provider (Cloudflare, Namecheap, GoDaddy, e
 2. Edit your OAuth 2.0 Web Client.
 3. **Authorized JavaScript origins**:
    - `http://localhost:3000` (for local development)
-   - `https://domner-zeta.vercel.app` (or your custom domain `https://yourdomain.com`)
+   - `https://www.yourdomain.com` and `https://yourdomain.com` (the site)
 4. **Authorized redirect URIs**:
    - `http://localhost:5000/auth/google/callback` (for local dev)
-   - `https://domnerbackend.vercel.app/auth/google/callback` (or `https://api.yourdomain.com/auth/google/callback`)
+   - `https://api.yourdomain.com/auth/google/callback` (the API's own address)
 5. Click **Save**.
 
 ---

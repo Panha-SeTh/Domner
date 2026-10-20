@@ -151,7 +151,12 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
       headers: { "Content-Type": "application/json", ...init.headers },
     });
   } catch {
-    throw new FindPathError(0, "Unable to reach the server.");
+    // Name the API host: a bare "Unable to reach the server" hides whether the
+    // API is down or the browser blocked the response over CORS.
+    throw new FindPathError(
+      0,
+      `Cannot reach the API at ${API_BASE}. Check that it is running and that this site is in its CORS allowlist.`
+    );
   }
 
   if (res.status === 204) return undefined as T;

@@ -96,9 +96,15 @@ function VerifyEmailForm() {
     try {
       await resendVerificationCode(email);
       setResendSuccess(true);
-      setTimeout(() => setResendSuccess(false), 5000);
+      setTimeout(() => setResendSuccess(false), 8000);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to resend code");
+      if (err instanceof AuthError && err.status === 0) {
+        setError(t("networkError"));
+      } else if (err instanceof AuthError && err.status === 429) {
+        setError(t("tooManyAttempts"));
+      } else {
+        setError(err instanceof Error ? err.message : t("resendFailed"));
+      }
     } finally {
       setResending(false);
     }
@@ -192,7 +198,7 @@ function VerifyEmailForm() {
               <div className="mt-6 text-center text-sm text-gray-body font-medium">
                 {resendSuccess ? (
                   <span className="text-emerald-600 font-semibold">
-                    Verification code resent! Please check your inbox.
+                    {t("resendSuccess")}
                   </span>
                 ) : (
                   <>
@@ -203,7 +209,7 @@ function VerifyEmailForm() {
                       disabled={resending}
                       className="font-bold text-sky-deep hover:text-blue-ink transition-colors disabled:opacity-50 cursor-pointer"
                     >
-                      {resending ? "Sending..." : t("resendLinkAction")}
+                      {resending ? t("resending") : t("resendLinkAction")}
                     </button>
                   </>
                 )}

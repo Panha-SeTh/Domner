@@ -338,6 +338,11 @@ const TABLES: string[] = [
 const ADD_COLUMNS: Array<[string, string]> = [
   ['verification_requests', 'auto_report JSONB'],
   ['users', 'is_verified BOOLEAN NOT NULL DEFAULT FALSE'],
+  // Free premium on sign-up. Added to the migration list late: a `users` table
+  // created before this column existed kept failing every INSERT with
+  // 'column "premium_until" of relation "users" does not exist', because
+  // CREATE TABLE IF NOT EXISTS leaves an existing table untouched.
+  ['users', 'premium_until TIMESTAMP'],
   ['users', 'avatar_data BYTEA'],
   ['users', 'avatar_mime TEXT'],
   ['users', 'avatar_updated_at TIMESTAMPTZ'],

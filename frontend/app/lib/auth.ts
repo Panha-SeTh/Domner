@@ -32,6 +32,8 @@ interface AuthResponse {
   user?: User;
   error?: string;
   requiresVerification?: boolean;
+  /** Machine-readable reason, e.g. 'PASSWORD_NOT_SET' on a 409 from /auth/login. */
+  code?: string;
 }
 
 /** Auth failure carrying the HTTP status and response body, so callers can branch. */
@@ -53,6 +55,21 @@ export class AuthApiError extends AuthError {
   }
 }
 
+/**
+ * The request never reached the API.
+ *
+ * Almost always one of two things: the API URL in NEXT_PUBLIC_API_URL points
+ * somewhere the browser cannot reach, or the browser blocked the response
+ * because the API's CORS allowlist does not include this site. The old
+ * message ("Unable to reach the server") hid which one it was, so the API
+ * host is named here.
+ */
+const unreachable = (): AuthError =>
+  new AuthError(
+    0,
+    `Cannot reach the API at ${API_BASE}. Check that it is running and that this site is in its CORS allowlist.`
+  );
+
 async function apiFetch<T>(
   path: string,
   options: RequestInit = {}
@@ -68,7 +85,7 @@ async function apiFetch<T>(
       ...options,
     });
   } catch {
-    throw new AuthError(0, "Unable to reach the server. Please try again.");
+    throw unreachable();
   }
 
   const data = await res.json().catch(() => ({}));
@@ -125,6 +142,45 @@ export async function resendVerificationCode(
   });
 }
 
+/**
+ * Starts the set/reset password flow.
+ *
+ * The API answers 200 whether or not the address has an account, so the
+ * caller must not tell the user whether the email exists.
+ */
+export async function forgotPassword(
+  email: string,
+  locale: string = "en"
+): Promise<AuthResponse> {
+  return apiFetch<AuthResponse>("/auth/forgot-password", {
+    method: "POST",
+    body: JSON.stringify({ email, locale }),
+  });
+}
+
+/** Sets a new password with the emailed code, and signs the user in. */
+export async function resetPassword(
+  email: string,
+  code: string,
+  password: string
+): Promise<AuthResponse> {
+  return apiFetch<AuthResponse>("/auth/reset-password", {
+    method: "POST",
+    body: JSON.stringify({ email, code, password }),
+  });
+}
+
+/** Sets a new password from a magic link, and signs the user in. */
+export async function resetPasswordWithToken(
+  token: string,
+  password: string
+): Promise<AuthResponse> {
+  return apiFetch<AuthResponse>("/auth/reset-password", {
+    method: "POST",
+    body: JSON.stringify({ token, password }),
+  });
+}
+
 export async function getCurrentUser(): Promise<{ user: User }> {
   return apiFetch<{ user: User }>("/auth/me");
 }
@@ -156,15 +212,20 @@ export async function uploadAvatar(file: File): Promise<AuthResponse> {
   const formData = new FormData();
   formData.append("avatar", file);
 
-  const res = await fetch(`${API_BASE}/auth/me/avatar`, {
-    method: "PATCH",
-    credentials: "include",
-    body: formData,
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}/auth/me/avatar`, {
+      method: "PATCH",
+      credentials: "include",
+      body: formData,
+    });
+  } catch {
+    throw unreachable();
+  }
 
   const data = await res.json();
   if (!res.ok) {
-    throw new Error(data.error || "Something went wrong");
+    throw new AuthError(res.status, data.error || "Something went wrong", data);
   }
   return data as AuthResponse;
 }

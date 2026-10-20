@@ -329,8 +329,31 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * A request that never reached the API.
+ *
+ * Either the API host in NEXT_PUBLIC_API_URL is unreachable, or the browser
+ * discarded the response because the API's CORS allowlist does not include this
+ * site. A bare `fetch` failure hides both behind "Failed to fetch", so the API
+ * host is named instead.
+ */
+const unreachable = (): ApiError =>
+  new ApiError(
+    0,
+    `Cannot reach the API at ${API_BASE}. Check that it is running and that this site is in its CORS allowlist.`
+  );
+
+/** fetch, with a network failure turned into an ApiError instead of a TypeError. */
+async function request(path: string, init: RequestInit = {}): Promise<Response> {
+  try {
+    return await fetch(`${API_BASE}${path}`, { credentials: "include", ...init });
+  } catch {
+    throw unreachable();
+  }
+}
+
 async function get<T>(path: string): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, { credentials: "include" });
+  const res = await request(path);
 
   if (!res.ok) {
     // The backend always answers JSON, including for errors.
@@ -368,7 +391,7 @@ export const fetchScholarshipHistory = (id: number) => get<ApiAuditEntry[]>(`/sc
 
 /** Download a CSV export as a blob, so the caller can trigger a download. */
 export const exportCsv = async (path: string): Promise<Blob> => {
-  const res = await fetch(`${API_BASE}${path}`, { credentials: "include" });
+  const res = await request(path);
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new ApiError(res.status, body.error || `Request failed (${res.status})`);
@@ -445,7 +468,7 @@ export const fetchUniversityHistory = (id: number) =>
 export const fetchSavedItems = () => get<ApiSavedItem[]>("/saved");
 
 async function send(method: "POST" | "DELETE", path: string): Promise<void> {
-  const res = await fetch(`${API_BASE}${path}`, { method, credentials: "include" });
+  const res = await request(path, { method });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new ApiError(res.status, body.error || `Request failed (${res.status})`);
@@ -463,9 +486,8 @@ export const unsaveItem = (type: SavedItemType, id: number | string) =>
 /* ------------------------------------------------------------------ */
 
 async function sendJson<T>(method: string, path: string, body: unknown): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await request(path, {
     method,
-    credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
@@ -497,9 +519,8 @@ export const submitVerificationRequest = async ({ images, ...fields }: SubmitVer
   images.forEach((image, i) => form.append("images", image, `screenshot-${i + 1}.jpg`));
 
   // No Content-Type header: the browser sets the multipart boundary itself.
-  const res = await fetch(`${API_BASE}/verification-requests`, {
+  const res = await request("/verification-requests", {
     method: "POST",
-    credentials: "include",
     body: form,
   });
   const data = await res.json().catch(() => ({}));
@@ -513,9 +534,8 @@ export const submitVerificationRequest = async ({ images, ...fields }: SubmitVer
  * not reliably send it.
  */
 export const fetchVerificationAttachment = async (requestId: number, attachmentId: number) => {
-  const res = await fetch(
-    `${API_BASE}/verification-requests/${requestId}/attachments/${attachmentId}`,
-    { credentials: "include" }
+  const res = await request(
+    `/verification-requests/${requestId}/attachments/${attachmentId}`
   );
   if (!res.ok) throw new ApiError(res.status, `Could not load image (${res.status})`);
   return res.blob();
@@ -674,10 +694,9 @@ export async function uploadCampaignMedia(file: File): Promise<UploadMediaRespon
   const formData = new FormData();
   formData.append("file", file);
 
-  const res = await fetch(`${API_BASE}/campaigns/upload`, {
+  const res = await request("/campaigns/upload", {
     method: "POST",
     body: formData,
-    credentials: "include",
   });
 
   if (!res.ok) {
@@ -765,9 +784,8 @@ export const submitManualPayment = async (input: SubmitManualPaymentInput) => {
   if (input.receiptImage) formData.append("receiptImage", input.receiptImage);
   if (input.promoCode) formData.append("promoCode", input.promoCode);
 
-  const res = await fetch(`${API_BASE}/payments/manual`, {
+  const res = await request("/payments/manual", {
     method: "POST",
-    credentials: "include",
     body: formData,
   });
 
@@ -885,9 +903,8 @@ export const uploadMentorAvatar = async (file: File) => {
   const formData = new FormData();
   formData.append("file", file);
 
-  const res = await fetch(`${API_BASE}/mentors/upload`, {
+  const res = await request("/mentors/upload", {
     method: "POST",
-    credentials: "include",
     body: formData,
   });
 

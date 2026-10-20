@@ -29,6 +29,8 @@ export default function SignInPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  // Shown when the account exists but has no password yet (a Google account).
+  const [canSetPassword, setCanSetPassword] = useState(false);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -43,10 +45,16 @@ export default function SignInPage() {
         router.push(`/auth/verify?email=${encodeURIComponent(email)}`);
         return;
       }
-      if (err instanceof AuthError && err.status === 401) {
+      if (err instanceof AuthError && err.status === 409 && err.data.code === "PASSWORD_NOT_SET") {
+        // The account was created with Google, so it has no password to check.
+        setError(t("accountUsesGoogle"));
+        setCanSetPassword(true);
+      } else if (err instanceof AuthError && err.status === 401) {
         setError(t("invalidCredentials"));
       } else if (err instanceof AuthError && err.status === 429) {
         setError(t("tooManyAttempts"));
+      } else if (err instanceof AuthError && err.status === 0) {
+        setError(t("serverUnreachable"));
       } else {
         setError(err instanceof Error ? err.message : t("loginFailed"));
       }
@@ -143,7 +151,24 @@ export default function SignInPage() {
                   )}
                 </button>
               </div>
+              <div className="mt-2 text-right">
+                <Link
+                  href={`/auth/forgot-password${email ? `?email=${encodeURIComponent(email)}` : ""}`}
+                  className="text-xs font-bold text-sky-deep hover:text-blue-ink transition-colors"
+                >
+                  {t("forgotPassword")}
+                </Link>
+              </div>
             </div>
+
+            {canSetPassword && (
+              <Link
+                href={`/auth/forgot-password?email=${encodeURIComponent(email)}`}
+                className="block w-full rounded-md border border-sky/20 bg-sky/5 px-5 py-3 text-sm font-bold text-sky-deep hover:bg-sky/10 transition-colors"
+              >
+                {t("setPassword")}
+              </Link>
+            )}
 
             <button
               type="submit"

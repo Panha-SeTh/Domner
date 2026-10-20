@@ -52,9 +52,29 @@ interface UpdateProfileInput {
 const SAFE_COLUMNS = `id, name, email, role, auth_provider, google_id, avatar_url, avatar_updated_at,
   is_verified, bio, location, website, date_of_birth, gender, premium_until, created_at`;
 
+/**
+ * Emails are stored lower-cased and trimmed.
+ *
+ * Postgres compares text case-sensitively, so without this "Sam@x.com" and
+ * "sam@x.com" would be two accounts — and the one the user typed in the sign-in
+ * form would not match the one stored.
+ */
+export const normalizeEmail = (email: string): string =>
+  String(email || '').trim().toLowerCase();
+
 const User = {
+  /**
+   * Looks a user up by email, ignoring case.
+   *
+   * `users.email` is UNIQUE but Postgres compares text case-sensitively, so
+   * "Sam@x.com" and "sam@x.com" are two different rows unless every write
+   * path lower-cases first. Comparing with lower() on both sides makes sign-in
+   * work for whichever casing the account was created with.
+   */
   findByEmail: async (email: string): Promise<User | undefined> => {
-    const res = await pool.query('SELECT * FROM users WHERE email = $1', [email]);
+    const res = await pool.query('SELECT * FROM users WHERE lower(email) = lower($1)', [
+      String(email || '').trim(),
+    ]);
     return res.rows[0] as User | undefined;
   },
 
@@ -88,7 +108,7 @@ const User = {
     const res = await pool.query(
       `INSERT INTO users (name, email, password, role, premium_until) VALUES ($1, $2, $3, $4, CASE WHEN $5::boolean THEN NOW() + INTERVAL '1 month' ELSE NULL END)
        RETURNING ${SAFE_COLUMNS}`,
-      [name, email, hashedPassword, role, isPremiumEnabled]
+      [name, normalizeEmail(email), hashedPassword, role, isPremiumEnabled]
     );
     return res.rows[0] as SafeUser;
   },
@@ -99,7 +119,7 @@ const User = {
       `INSERT INTO users (name, email, google_id, avatar_url, auth_provider, is_verified, premium_until)
        VALUES ($1, $2, $3, $4, 'google', TRUE, CASE WHEN $5::boolean THEN NOW() + INTERVAL '1 month' ELSE NULL END)
        RETURNING ${SAFE_COLUMNS}`,
-      [name, email, googleId, avatarUrl || null, isPremiumEnabled]
+      [name, normalizeEmail(email), googleId, avatarUrl || null, isPremiumEnabled]
     );
     return res.rows[0] as SafeUser;
   },
@@ -144,6 +164,28 @@ const User = {
 
   updatePassword: async (id: number, hashedPassword: string): Promise<void> => {
     await pool.query('UPDATE users SET password = $1 WHERE id = $2', [hashedPassword, id]);
+  },
+
+  /**
+   * Sets a password on an account and lets it sign in with email + password.
+   *
+   * Accounts created through Google have no password hash at all, so they can
+   * never use the sign-in form. Setting one here flips `auth_provider` from
+   * 'google' to 'both': the Google button keeps working, and the password
+   * form starts working too.
+   */
+  setPassword: async (id: number, plainPassword: string): Promise<SafeUser | undefined> => {
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(plainPassword, salt);
+    const res = await pool.query(
+      `UPDATE users
+          SET password = $1,
+              auth_provider = CASE WHEN auth_provider = 'google' THEN 'both' ELSE auth_provider END
+        WHERE id = $2
+      RETURNING ${SAFE_COLUMNS}`,
+      [hashedPassword, id]
+    );
+    return res.rows[0] as SafeUser | undefined;
   },
 
   updateAvatar: async (id: number, data: Buffer, mime: string): Promise<SafeUser | undefined> => {

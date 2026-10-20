@@ -11,6 +11,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import passport from './config/passport';
 import pool from './config/db';
+import { FRONTEND_URL, checkDeploymentUrls } from './config/urls';
 
 const { generalLimiter, inquiryLimiter } = require('../middleware/security');
 const authRoutes = require('./routes/auth');
@@ -28,8 +29,10 @@ const linkCheckRoutes = require('./routes/linkChecks');
 import { initializeChatbot } from './services/chatbot';
 import settingsRoutes from './routes/settings';
 
-const FRONTEND_URL = (process.env.FRONTEND_URL || 'http://localhost:3000').replace(/\/+$/, '');
 const isProduction = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
+
+// Says what the deployment is configured to do, before the first request.
+checkDeploymentUrls();
 
 const PgSession = connectPgSimple(session);
 
@@ -51,12 +54,27 @@ app.use(
 // Strict CORS allowlist. Without this, any site could make authenticated requests
 // to our backend using the user's session cookie (CSRF account-takeover vector).
 // Never add wildcards or permissive fallbacks here — add specific origins only.
+//
+// An origin that is not on this list is refused, and the browser then blocks the
+// whole response — the client sees a network failure, not an error message. That
+// is exactly how "email + password" sign-in broke on the production domain while
+// "Continue with Google" kept working: Google is a top-level navigation, which
+// CORS does not govern, but the sign-in POST is a fetch.
+//
+// ALLOWED_ORIGINS (comma-separated) exists so extra origins can be added without
+// a code change, e.g. when the custom domain differs from FRONTEND_URL.
+const extraOrigins = (process.env.ALLOWED_ORIGINS || '')
+  .split(',')
+  .map((value) => value.trim())
+  .filter(Boolean);
+
 const allowedOrigins = Array.from(new Set([
   'http://localhost:3000',
   FRONTEND_URL,
   FRONTEND_URL.includes('://www.')
     ? FRONTEND_URL.replace('://www.', '://')
     : FRONTEND_URL.replace('://', '://www.'),
+  ...extraOrigins,
 ].filter(Boolean)));
 
 const corsOptions = {
@@ -67,6 +85,14 @@ const corsOptions = {
     if (allowedOrigins.includes(origin) || (isProduction && origin.endsWith('.vercel.app'))) {
       return callback(null, true);
     }
+
+    // Log it: a missing origin in the allowlist is invisible otherwise, because
+    // the browser reports it as a generic network failure.
+    console.warn(
+      `⚠️  [CORS] Blocked origin "${origin}". Allowed: ${allowedOrigins.join(', ')}` +
+      `${isProduction ? ' (+ any *.vercel.app in production)' : ''}. ` +
+      'Add it to FRONTEND_URL or ALLOWED_ORIGINS.'
+    );
 
     return callback(null, false);
   },
@@ -103,13 +129,31 @@ if (process.env.REDIS_URL) {
   });
 }
 
-// If running on *.vercel.app, cookie domain MUST be undefined so it binds to the host.
-// A .vercel.app domain is not permitted to set a cookie with Domain=.domner.app.
-const isVercelHost = Boolean(process.env.VERCEL) || FRONTEND_URL.includes('vercel.app');
+// Where the session cookie is allowed to live.
+//
+//   1. API on *.vercel.app (old setup): the cookie must stay host-only — a
+//      .vercel.app host is not permitted to set Domain=.domner.app. The frontend
+//      is then cross-site, so the cookie needs SameSite=None; Secure, which
+//      means the browser may treat it as a third-party cookie and drop it.
+//   2. API on api.domner.app (current setup): the API is same-site with the
+//      frontend, so the cookie is Domain=.domner.app + SameSite=Lax — a normal
+//      first-party cookie that browsers keep.
+//
+// COOKIE_DOMAIN states the intent explicitly. Otherwise it is derived from the
+// API's own public URL (API_URL), which is only meaningful when the API is not
+// on a *.vercel.app host.
+const apiUrl = (process.env.API_URL || '').replace(/\/+$/, '');
+const apiIsCustomDomain = Boolean(apiUrl) && !apiUrl.includes('vercel.app');
 
-const cookieDomain = isVercelHost
-  ? undefined
-  : (process.env.COOKIE_DOMAIN || (FRONTEND_URL.includes('domner.app') ? '.domner.app' : undefined));
+const cookieDomain = process.env.COOKIE_DOMAIN
+  || (apiIsCustomDomain && FRONTEND_URL.includes('domner.app') ? '.domner.app' : undefined);
+
+const sameSite = isProduction ? (cookieDomain ? 'lax' : 'none') : 'lax';
+
+console.log(
+  `🔒 [Session] cookie domain=${cookieDomain ?? '(host-only)'} sameSite=${sameSite} ` +
+  `secure=${isProduction} frontend=${FRONTEND_URL} api=${apiUrl || '(from request host)'}`
+);
 
 app.use(session({
   store: sessionStore,
@@ -118,7 +162,7 @@ app.use(session({
   saveUninitialized: false,
   cookie: {
     domain: cookieDomain,
-    sameSite: isProduction ? (cookieDomain ? 'lax' : 'none') : 'lax',
+    sameSite,
     httpOnly: true,
     secure: isProduction,
     maxAge: 24 * 60 * 60 * 1000,

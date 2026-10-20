@@ -613,7 +613,11 @@
       "signUpForFree": "Sign up for free",
       "invalidCredentials": "Invalid email or password",
       "tooManyAttempts": "Too many attempts. Please wait a minute and try again.",
-      "loginFailed": "Login failed"
+      "loginFailed": "Login failed",
+      "forgotPassword": "Forgot password?",
+      "setPassword": "Set a password for this account",
+      "accountUsesGoogle": "This account signs in with Google. Use the Google button below, or set a password to sign in with your email.",
+      "serverUnreachable": "We cannot reach the server right now. Please check your connection and try again."
     },
     "signup": {
       "createYourAccount": "Create your account",
@@ -652,7 +656,54 @@
       "error": "That code didn't work. Check it and try again.",
       "networkError": "Couldn't reach the server. Check your connection and try again.",
       "resendLink": "Didn't get the code?",
-      "resendLinkAction": "Sign up again"
+      "resendLinkAction": "Resend code",
+      "resending": "Sending...",
+      "resendSuccess": "A new code is on its way. Please check your inbox.",
+      "resendFailed": "We could not send a new code. Please try again in a moment.",
+      "tooManyAttempts": "Too many attempts. Please wait a minute and try again."
+    },
+    "forgotPassword": {
+      "title": "Reset your password",
+      "subtitle": "Enter your email and we will send you a code to set a new password.",
+      "emailAddress": "Email address",
+      "emailPlaceholder": "you@example.com",
+      "sendCode": "Send code",
+      "sending": "Sending...",
+      "sentTitle": "Check your email",
+      "sentDesc": "If {email} has a Domner account, a code is on its way. It expires in 15 minutes.",
+      "continue": "Enter the code",
+      "resend": "Use a different email",
+      "remembered": "Remembered your password?",
+      "backToSignIn": "Sign in",
+      "error": "We could not send the code. Please try again.",
+      "serverUnreachable": "We cannot reach the server right now. Please check your connection and try again.",
+      "tooManyAttempts": "Too many attempts. Please wait a minute and try again."
+    },
+    "resetPassword": {
+      "title": "Set a new password",
+      "subtitle": "Choose a password of at least 8 characters.",
+      "emailAddress": "Email address",
+      "emailPlaceholder": "you@example.com",
+      "codeLabel": "Reset code",
+      "codePlaceholder": "6-digit code",
+      "newPassword": "New password",
+      "passwordPlaceholder": "At least 8 characters",
+      "confirmPassword": "Confirm new password",
+      "confirmPlaceholder": "Repeat the new password",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password",
+      "save": "Save password",
+      "saving": "Saving...",
+      "successTitle": "Password updated!",
+      "successDesc": "You are signed in. Redirecting you to Domner...",
+      "backTo": "Remembered it after all?",
+      "signIn": "Sign in",
+      "error": "We could not update the password. Please try again.",
+      "serverUnreachable": "We cannot reach the server right now. Please check your connection and try again.",
+      "tooManyAttempts": "Too many attempts. Please wait a minute and try again.",
+      "passwordsDoNotMatch": "The two passwords do not match.",
+      "passwordTooShort": "The password must be at least 8 characters.",
+      "emailAndCodeRequired": "Enter the email address and the code we sent you."
     }
   },
   "hero": {

@@ -7,19 +7,15 @@ import sharp from 'sharp';
 import bcrypt from 'bcryptjs';
 import User from '../models/User';
 import EmailVerification from '../models/EmailVerification';
-import { sendVerificationEmail, sendPremiumWelcomeEmail } from '../utils/email';
+import PasswordReset from '../models/PasswordReset';
+import { sendVerificationEmail, sendPremiumWelcomeEmail, sendPasswordResetEmail } from '../utils/email';
 import { notifyNewUser } from '../utils/telegram';
 import { background } from '../utils/background';
 import { isAuthenticated, isGuest, getAuthUserId } from '../middleware/auth';
+import { FRONTEND_URL, apiLink } from '../config/urls';
 
 const router = require('express').Router();
 const { authLimiter } = require('../../middleware/security');
-
-const FRONTEND_URL = (
-  process.env.FRONTEND_URL && process.env.FRONTEND_URL.includes('localhost') && process.env.NODE_ENV === 'production'
-    ? 'https://domner.app'
-    : (process.env.FRONTEND_URL || 'http://localhost:3000')
-).replace(/\/+$/, '');
 
 const ALLOWED_AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const ALLOWED_GENDERS = ['male', 'female', 'other', 'prefer_not_to_say'];
@@ -95,19 +91,20 @@ router.post('/register', authLimiter, async (req: Request, res: Response) => {
 
   // ── Step 4: Send verification email ────────────────────────────────────
   try {
-    const rawHost = req.get('host') || '';
-    const resolvedHost = process.env.NODE_ENV === 'production' && rawHost.includes('localhost') 
-      ? 'api.domner.app' 
-      : rawHost;
-    const baseUrl = process.env.API_URL || `${req.protocol}://${resolvedHost}`;
-    const magicLinkUrl = `${baseUrl}/auth/magic-verify/${uuidToken}`;
+    // The link must be reachable from the recipient's browser, so it is built
+    // from API_URL (the public address of this API) rather than from the host
+    // the request happened to arrive on.
+    const magicLinkUrl = apiLink(req, `/auth/magic-verify/${uuidToken}`);
     await sendVerificationEmail(user.email, code, magicLinkUrl, locale);
   } catch (err) {
     console.error('Register – send email error:', err);
-    // Roll back so the user can retry with the same email
+    // Roll back so the user can retry with the same email. The account is not
+    // left behind half-created, waiting for a code that was never sent.
     await pool.query('DELETE FROM email_verifications WHERE user_id = $1', [user.id]).catch(console.error);
     await pool.query('DELETE FROM users WHERE id = $1', [user.id]).catch(console.error);
-    return res.status(500).json({ error: 'Verification email failed to send. Please try again.' });
+    return res.status(500).json({
+      error: 'We could not send the verification email. Please try again in a moment.',
+    });
   }
 
   // Set pendingUserId so this specific browser can poll for verification status
@@ -266,13 +263,8 @@ router.post('/resend-verification', authLimiter, async (req: Request, res: Respo
     const code = Math.floor(100000 + Math.random() * 900000).toString();
     const uuidToken = crypto.randomUUID();
     await EmailVerification.create(user.id, code, uuidToken);
-    
-    const rawHost = req.get('host') || '';
-    const resolvedHost = process.env.NODE_ENV === 'production' && rawHost.includes('localhost') 
-      ? 'api.domner.app' 
-      : rawHost;
-    const baseUrl = process.env.API_URL || `${req.protocol}://${resolvedHost}`;
-    const magicLinkUrl = `${baseUrl}/auth/magic-verify/${uuidToken}`;
+
+    const magicLinkUrl = apiLink(req, `/auth/magic-verify/${uuidToken}`);
     
     const locale = req.cookies?.NEXT_LOCALE || 'en';
     await sendVerificationEmail(user.email, code, magicLinkUrl, locale);
@@ -280,7 +272,9 @@ router.post('/resend-verification', authLimiter, async (req: Request, res: Respo
     res.status(200).json({ message: 'Verification code resent successfully.' });
   } catch (err) {
     console.error('Resend verification error:', err);
-    res.status(500).json({ error: 'Server error while resending verification code.' });
+    res.status(500).json({
+      error: 'We could not send a new code. Please try again in a moment.',
+    });
   }
 });
 
@@ -300,7 +294,23 @@ router.post('/login', authLimiter, async (req: Request, res: Response) => {
 
     const user = await User.findByEmail(email);
 
-    if (!user || !user.password || !(await User.comparePassword(password, user.password))) {
+    if (!user) {
+      return res.status(401).json({ error: 'Invalid email or password' });
+    }
+
+    // An account created with Google has no password hash at all, so the
+    // password form can never succeed for it. Say so explicitly instead of
+    // claiming the credentials were wrong — the fix is different (set a
+    // password, or use the Google button).
+    if (!user.password) {
+      return res.status(409).json({
+        error: 'This account signs in with Google. Set a password to use email and password sign-in.',
+        code: 'PASSWORD_NOT_SET',
+        email: user.email,
+      });
+    }
+
+    if (!(await User.comparePassword(password, user.password))) {
       return res.status(401).json({ error: 'Invalid email or password' });
     }
 
@@ -334,6 +344,112 @@ router.post('/login', authLimiter, async (req: Request, res: Response) => {
     });
   } catch (err) {
     res.status(500).json({ error: 'Login error.' });
+  }
+});
+
+/**
+ * POST /forgot-password
+ *
+ * Starts the "set or reset your password" flow. It serves both cases:
+ * a user who forgot the password of an email account, and a user who signed
+ * up with Google and wants a password so the sign-in form works for them.
+ *
+ * The answer is always 200, whether or not the email exists, so the endpoint
+ * cannot be used to find out which addresses have accounts.
+ */
+router.post('/forgot-password', authLimiter, async (req: Request, res: Response) => {
+  try {
+    const { email, locale = 'en' } = req.body;
+
+    if (!email) {
+      return res.status(400).json({ error: 'Email is required.' });
+    }
+
+    const user = await User.findByEmail(email);
+
+    if (user) {
+      const code = crypto.randomInt(100000, 1000000).toString();
+      const uuidToken = crypto.randomUUID();
+      await PasswordReset.create(user.id, code, uuidToken);
+
+      const resetUrl = `${FRONTEND_URL}/auth/reset-password?token=${uuidToken}&email=${encodeURIComponent(user.email)}`;
+      const localeCookie = req.cookies?.NEXT_LOCALE;
+      await sendPasswordResetEmail(user.email, code, resetUrl, localeCookie || locale);
+
+      console.log(`📧 Password reset code issued for ${user.email}`);
+    } else {
+      // Same answer as for a known address — the endpoint must not leak which
+      // emails have an account.
+      console.log(`📧 Password reset requested for an unknown address; answered as if sent.`);
+    }
+
+    res.status(200).json({
+      message: 'If that email has a Domner account, a reset code is on its way.',
+    });
+  } catch (err) {
+    console.error('Forgot password error:', err);
+    res.status(500).json({ error: 'Could not start the password reset. Please try again.' });
+  }
+});
+
+/**
+ * POST /reset-password
+ *
+ * Verifies the code and sets the new password. On success the user is signed
+ * in, the same as a normal sign-in — no second round trip to the login form.
+ */
+router.post('/reset-password', authLimiter, async (req: Request, res: Response) => {
+  try {
+    const { email, code, token, password } = req.body;
+
+    if (!password || String(password).length < 8) {
+      return res.status(400).json({ error: 'Password must be at least 8 characters.' });
+    }
+
+    let userId: number | null = null;
+
+    if (token) {
+      userId = await PasswordReset.findUserIdByToken(String(token));
+    } else {
+      if (!email || !code) {
+        return res.status(400).json({ error: 'Email and code are required.' });
+      }
+      const user = await User.findByEmail(email);
+      if (user && (await PasswordReset.findValidCode(user.id, String(code).trim()))) {
+        userId = user.id;
+      }
+    }
+
+    if (!userId) {
+      return res.status(400).json({ error: 'This reset code is invalid or has expired.' });
+    }
+
+    const user = await User.findAuthById(userId);
+    if (!user) {
+      return res.status(404).json({ error: 'User not found.' });
+    }
+
+    const updated = await User.setPassword(user.id, String(password));
+    await PasswordReset.deleteByUserId(user.id);
+
+    const session = req.session as any;
+    if (session.passport) {
+      delete session.passport;
+    }
+    session.userId = user.id;
+    session.userName = user.name;
+    session.userRole = user.role;
+
+    req.session.save((saveErr) => {
+      if (saveErr) {
+        console.error('Session save error on password reset:', saveErr);
+        return res.status(500).json({ error: 'Server error saving session.' });
+      }
+      res.status(200).json({ message: 'Password updated. You are signed in.', user: updated });
+    });
+  } catch (err) {
+    console.error('Reset password error:', err);
+    res.status(500).json({ error: 'Could not update the password. Please try again.' });
   }
 });
 
@@ -598,12 +714,7 @@ router.get(
           const code = crypto.randomInt(100000, 999999).toString();
           const uuidToken = crypto.randomUUID();
           await EmailVerification.create(user.id, code, uuidToken);
-          const rawHost = req.get('host') || '';
-          const resolvedHost = process.env.NODE_ENV === 'production' && rawHost.includes('localhost') 
-            ? 'api.domner.app' 
-            : rawHost;
-          const baseUrl = process.env.API_URL || `${req.protocol}://${resolvedHost}`;
-          const magicLinkUrl = `${baseUrl}/auth/magic-verify/${uuidToken}`;
+          const magicLinkUrl = apiLink(req, `/auth/magic-verify/${uuidToken}`);
           await sendVerificationEmail(user.email, code, magicLinkUrl);
         } catch (emailErr) {
           console.error('Failed to send verification email for Google user:', emailErr);
