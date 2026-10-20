@@ -154,8 +154,15 @@ export const sendVerificationEmail = async (
     ? 'លេខកូដ និងតំណនេះនឹងផុតកំណត់ក្នុងរយៈពេល ១៥ នាទី។'
     : 'This code and link will expire in 15 minutes.';
   const cancelInst = isKm
-    ? 'ប្រសិនបើអ្នកមិនបានស្នើសុំនេះទេ សូមព្រងើយកន្តើយនឹងអ៊ីមែលនេះ។'
+    ? 'ប្រសិនបើអ្នកមិនបានស្នើសុឆ្នាឆ្នេះទេ សូមព្រងើយកន្តើយនឹងអ៊ីមែលនេះ។'
     : 'If you did not request this, please ignore this email.';
+  // Asking for a new code replaces the previous one, so the person must know
+  // that an older email no longer works — otherwise they enter the code from
+  // the first email and are told it is invalid.
+  const replaceInst = isKm
+    ? 'លេខកូដនេះជាការជំនួសលេខកូដដែលយើងបានផ្ញើមុនម្តង។'
+    : 'This code replaces any code we sent before — use the newest one.';
+
 
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; text-align: center;">
@@ -174,6 +181,7 @@ export const sendVerificationEmail = async (
       </h1>
 
       <p style="font-size: 12px; color: #999; margin-top: 30px;">${expireInst}</p>
+      <p style="font-size: 12px; color: #999; margin-top: 5px;">${replaceInst}</p>
       <p style="font-size: 12px; color: #999; margin-top: 5px;">${cancelInst}</p>
     </div>
   `;
@@ -221,6 +229,9 @@ export const sendPasswordResetEmail = async (
   const ignoreInst = isKm
     ? 'ប្រសិនបើអ្នកមិនបានស្នើសុឆ្នាឆ្នេះទេ សូមមិនអើពើន្ត្រឹមទេ ពាក្យសម្ងាត់របស់អ្នកនឹងនៅដដែរ។'
     : 'If you did not request this, please ignore this email — your password stays unchanged.';
+  const replaceInst = isKm
+    ? 'លេខកូដនេះជាការជំនួសលេខកូដដែលយើងបានផ្ញើមុនម្តង។'
+    : 'This code replaces any code we sent before — use the newest one.';
 
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; text-align: center;">
@@ -239,6 +250,7 @@ export const sendPasswordResetEmail = async (
       </h1>
 
       <p style="font-size: 12px; color: #999; margin-top: 30px;">${expireInst}</p>
+      <p style="font-size: 12px; color: #999; margin-top: 5px;">${replaceInst}</p>
       <p style="font-size: 12px; color: #999; margin-top: 5px;">${ignoreInst}</p>
     </div>
   `;

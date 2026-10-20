@@ -173,7 +173,11 @@ router.post('/verify-email', authLimiter, async (req: Request, res: Response) =>
     // Check if code matches and is not expired
     const isValid = await EmailVerification.findValidCode(user.id, code);
     if (!isValid) {
-      return res.status(400).json({ error: 'Invalid or expired verification code.' });
+      return res.status(400).json({
+        error:
+          'That code is not valid. If you asked for a new code, use the newest one — ' +
+          'asking for a new code replaces the previous one.',
+      });
     }
 
     // Mark user as verified in the database
