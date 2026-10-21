@@ -24,7 +24,7 @@ const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: useSSL ? { rejectUnauthorized: false } : false,
   max: process.env.DB_POOL_MAX ? Number(process.env.DB_POOL_MAX) : 5,
-  idleTimeoutMillis: 10000,
+  idleTimeoutMillis: 15000,
   connectionTimeoutMillis: 5000,
 });
 

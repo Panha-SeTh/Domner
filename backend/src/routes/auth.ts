@@ -698,7 +698,7 @@ router.get('/avatar/:id', async (req: Request, res: Response) => {
 
     const etag = `"${new Date(avatar.avatar_updated_at).getTime()}"`;
     res.set('Cache-Control', 'public, max-age=86400, must-revalidate');
-    res.set('ETag', etag);
+    res.set('ETag', etag);loginUser
 
     if (req.headers['if-none-match'] === etag) {
       return res.status(304).end();
