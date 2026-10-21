@@ -13,7 +13,8 @@ import { sendVerificationEmail, sendPremiumWelcomeEmail, sendPasswordResetEmail 
 import { notifyNewUser } from '../utils/telegram';
 import { background } from '../utils/background';
 import { isAuthenticated, isGuest, getAuthUserId } from '../middleware/auth';
-import { FRONTEND_URL, apiLink, isAllowedOrigin } from '../config/urls';
+import { FRONTEND_URL, apiLink, isAllowedOrigin } from '../config/urls'; // Adjust path as necessary
+
 
 const router = require('express').Router();
 const { authLimiter } = require('../../middleware/security');
@@ -698,7 +699,7 @@ router.get('/avatar/:id', async (req: Request, res: Response) => {
 
     const etag = `"${new Date(avatar.avatar_updated_at).getTime()}"`;
     res.set('Cache-Control', 'public, max-age=86400, must-revalidate');
-    res.set('ETag', etag);loginUser
+    res.set('ETag', etag);
 
     if (req.headers['if-none-match'] === etag) {
       return res.status(304).end();
