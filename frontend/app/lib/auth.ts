@@ -4,7 +4,7 @@
  * cookie is written on this site's own domain, so the browser always sends it
  * back. Server-side code (app/lib/api.server.ts) talks to the API directly.
  */
-export const API_BASE = "";
+export const API_BASE = "/api";
 
 export interface User {
   id: number;
