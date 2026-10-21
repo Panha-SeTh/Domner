@@ -8,11 +8,12 @@ import bcrypt from 'bcryptjs';
 import User from '../models/User';
 import EmailVerification from '../models/EmailVerification';
 import PasswordReset from '../models/PasswordReset';
+import OAuthHandover from '../models/OAuthHandover';
 import { sendVerificationEmail, sendPremiumWelcomeEmail, sendPasswordResetEmail } from '../utils/email';
 import { notifyNewUser } from '../utils/telegram';
 import { background } from '../utils/background';
 import { isAuthenticated, isGuest, getAuthUserId } from '../middleware/auth';
-import { FRONTEND_URL, apiLink } from '../config/urls';
+import { FRONTEND_URL, apiLink, isAllowedOrigin } from '../config/urls';
 
 const router = require('express').Router();
 const { authLimiter } = require('../../middleware/security');
@@ -717,6 +718,20 @@ router.get(
     if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
       return res.status(503).json({ error: 'Google OAuth is not configured on the server.' });
     }
+
+    // Where to send the person back to.
+    //
+    // The site that starts the sign-in says where it is (`?site=`), and the
+    // answer is only used when that origin is one the API is allowed to talk
+    // to — so this cannot be turned into an open redirect. Without it, the
+    // return trip uses FRONTEND_URL, which may well be a preview domain.
+    const requested = typeof req.query.site === 'string' ? req.query.site : '';
+    const returnTo = requested && isAllowedOrigin(requested) ? requested : FRONTEND_URL;
+
+    // Carried through the round trip in the session: the browser is on this
+    // host for the whole Google flow, so the session cookie comes back.
+    (req.session as any).oauthReturnTo = returnTo;
+
     passport.authenticate('google', { scope: ['profile', 'email'], prompt: 'select_account consent' })(req, res, next);
   }
 );
@@ -754,20 +769,77 @@ router.get(
         }
         return res.redirect(`${FRONTEND_URL}/auth/verify?email=${encodeURIComponent(user.email)}`);
       }
-      const session = req.session as any;
-      if (session.passport) {
-        delete session.passport;
+
+      // The site that started the sign-in, if it said so. Read before the
+      // session is destroyed.
+      const returnTo = (req.session as any)?.oauthReturnTo || FRONTEND_URL;
+
+      // Hand the signed-in user over to the site instead of creating a session
+      // here.
+      //
+      // Google sends the user back to this API's own host, so a session
+      // created here belongs to that host — and the browser will not send it
+      // with the site's requests when the two live on different domains. The
+      // site exchanges the token below for a session, which puts the cookie
+      // on the site's own domain where it is always sent back.
+      const handover = await OAuthHandover.create(user.id);
+      if (req.session) {
+        req.session.destroy(() => {});
       }
-      session.userId = user.id;
-      session.userName = user.name;
-      session.userRole = user.role;
+
+      return res.redirect(
+        `${returnTo}/auth/google/callback?token=${encodeURIComponent(handover)}`
+      );
     }
-    req.session.save((err) => {
-      if (err) console.error('Session save error on OAuth callback:', err);
-      res.redirect(FRONTEND_URL);
-    });
+
+    res.redirect(FRONTEND_URL);
   }
 );
+
+/**
+ * POST /google/exchange
+ *
+ * Turns a handover token into a session. Called by the site right after it
+ * receives the token, so the session cookie is written on the site's domain.
+ */
+router.post('/google/exchange', async (req: Request, res: Response) => {
+  try {
+    const { token } = req.body;
+
+    if (!token) {
+      return res.status(400).json({ error: 'Token is required.' });
+    }
+
+    const userId = await OAuthHandover.consume(token);
+    if (!userId) {
+      return res.status(400).json({ error: 'This sign-in link has expired. Please try again.' });
+    }
+
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ error: 'User not found.' });
+    }
+
+    const session = req.session as any;
+    if (session.passport) {
+      delete session.passport;
+    }
+    session.userId = user.id;
+    session.userName = user.name;
+    session.userRole = user.role;
+
+    req.session.save((err) => {
+      if (err) {
+        console.error('Session save error on OAuth exchange:', err);
+        return res.status(500).json({ error: 'Server error saving session.' });
+      }
+      res.status(200).json({ message: 'Signed in.', user });
+    });
+  } catch (err) {
+    console.error('OAuth exchange error:', err);
+    res.status(500).json({ error: 'Could not complete the sign-in. Please try again.' });
+  }
+});
 
 // GET /logout
 router.get('/logout', (req: Request, res: Response) => {

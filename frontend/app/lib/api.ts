@@ -6,7 +6,13 @@
  * there is exactly one place to look when the API changes.
  */
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+/**
+ * The browser calls the API through this site, at /api — see the rewrite in
+ * next.config.ts. Same-origin requests need no CORS headers, and the session
+ * cookie is written on this site's own domain. Server-side code
+ * (app/lib/api.server.ts) talks to the API directly.
+ */
+const API_BASE = "";
 
 export interface ApiInfoCheck {
   isRisky: boolean;
@@ -332,15 +338,15 @@ export class ApiError extends Error {
 /**
  * A request that never reached the API.
  *
- * Either the API host in NEXT_PUBLIC_API_URL is unreachable, or the browser
- * discarded the response because the API's CORS allowlist does not include this
- * site. A bare `fetch` failure hides both behind "Failed to fetch", so the API
- * host is named instead.
+ * The browser calls the API through this site (see the rewrite in
+ * next.config.ts), so this means the site's own proxy could not reach the
+ * API, or the proxy itself failed. A bare `fetch` failure hides that behind
+ * "Failed to fetch", so it is spelled out instead.
  */
 const unreachable = (): ApiError =>
   new ApiError(
     0,
-    `Cannot reach the API at ${API_BASE}. Check that it is running and that this site is in its CORS allowlist.`
+    "Cannot reach the API through this site. Check that the API is running and that the site's API URL is correct."
   );
 
 /** fetch, with a network failure turned into an ApiError instead of a TypeError. */

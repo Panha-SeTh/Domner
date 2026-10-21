@@ -68,9 +68,24 @@ const authLimiter = rateLimit({
   standardHeaders: true, // return rate limit info in RateLimit-* headers
   legacyHeaders: false,
   validate: { trustProxy: false },
-  // A shared 10-request budget would make the API test suite fail as soon as
-  // it exercised more than a handful of auth calls. The limiter itself is
-  // covered directly in src/tests/security.test.ts.
+  /**
+   * Counted per account, not per address.
+   *
+   * The browser reaches the API through the site's own proxy, so every request
+   * can arrive from the same address — a per-address limit would then lock
+   * out everybody who signs in at once, and would not slow down an attacker
+   * guessing one password any more than it slows down a real user.
+   *
+   * A limit per account is what actually protects the account: ten tries at
+   * one address, however many people are behind it.
+   */
+  keyGenerator: (req) => {
+    const email = String((req.body && req.body.email) || '').trim().toLowerCase();
+    return email ? `account:${email}` : `ip:${req.ip}`;
+  },
+  // A shared limit for tests would be flaky: the API suite exercises more
+  // than a handful of auth calls. The limiter itself is covered directly in
+  // src/tests/security.test.ts.
   skip: () => process.env.NODE_ENV === 'test',
   message: {
     error: 'Too many attempts. Please try again in 15 minutes.'

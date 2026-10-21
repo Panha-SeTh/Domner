@@ -704,6 +704,15 @@
       "passwordsDoNotMatch": "The two passwords do not match.",
       "passwordTooShort": "The password must be at least 8 characters.",
       "emailAndCodeRequired": "Enter the email address and the code we sent you."
+    },
+    "googleCallback": {
+      "title": "Signing you in",
+      "subtitle": "One moment — we are finishing your Google sign-in.",
+      "signingIn": "Signing you in...",
+      "failed": "We could not complete your Google sign-in.",
+      "noToken": "This sign-in link is incomplete. Please try signing in again.",
+      "serverUnreachable": "We cannot reach the server right now. Please check your connection and try again.",
+      "backToSignIn": "Back to sign in"
     }
   },
   "hero": {

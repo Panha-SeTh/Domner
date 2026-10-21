@@ -1,4 +1,10 @@
-export const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+/**
+ * The browser calls the API through this site, at /api — see the rewrite in
+ * next.config.ts. Same-origin requests need no CORS headers, and the session
+ * cookie is written on this site's own domain, so the browser always sends it
+ * back. Server-side code (app/lib/api.server.ts) talks to the API directly.
+ */
+export const API_BASE = "";
 
 export interface User {
   id: number;
@@ -60,16 +66,14 @@ export class AuthApiError extends AuthError {
 /**
  * The request never reached the API.
  *
- * Almost always one of two things: the API URL in NEXT_PUBLIC_API_URL points
- * somewhere the browser cannot reach, or the browser blocked the response
- * because the API's CORS allowlist does not include this site. The old
- * message ("Unable to reach the server") hid which one it was, so the API
- * host is named here.
+ * The browser calls the API through this site (see the rewrite in
+ * next.config.ts), so this means the site's own proxy could not reach the
+ * API. The old message ("Unable to reach the server") hid which one it was.
  */
 const unreachable = (): AuthError =>
   new AuthError(
     0,
-    `Cannot reach the API at ${API_BASE}. Check that it is running and that this site is in its CORS allowlist.`
+    "Cannot reach the API through this site. Check that the API is running and that the site's API URL is correct."
   );
 
 async function apiFetch<T>(
@@ -235,6 +239,37 @@ export async function removeAvatarRequest(): Promise<AuthResponse> {
   return apiFetch<AuthResponse>("/auth/me/avatar", { method: "DELETE" });
 }
 
+/**
+ * The API's own address, for the one call that cannot go through the proxy.
+ *
+ * The Google round trip has to stay on the API's host: Google sends the
+ * browser back to the registered redirect URI, which lives there, and the
+ * state that belongs to the request is kept in that host's session. So the
+ * sign-in starts on the API, and the API sends the browser back to the site
+ * afterwards.
+ */
+export const API_ORIGIN = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
+).replace(/\/+$/, "");
+
 export function getGoogleAuthUrl(): string {
-  return `${API_BASE}/auth/google`;
+  // The API only accepts a return address it is allowed to talk to, so this
+  // cannot be used to redirect anyone somewhere else.
+  const site = typeof window !== "undefined" ? window.location.origin : "";
+  return `${API_ORIGIN}/auth/google${site ? `?site=${encodeURIComponent(site)}` : ""}`;
+}
+
+/**
+ * Exchanges the one-time token from a finished Google sign-in for a session.
+ *
+ * Google sends the browser back to the API's own address, so the API cannot
+ * write a session cookie that this site would receive. It hands over a token
+ * instead, and the site swaps it for a session here — the cookie is then
+ * written on this site's domain, where the browser always sends it back.
+ */
+export async function exchangeGoogleHandover(token: string): Promise<AuthResponse> {
+  return apiFetch<AuthResponse>("/auth/google/exchange", {
+    method: "POST",
+    body: JSON.stringify({ token }),
+  });
 }

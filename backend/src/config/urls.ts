@@ -23,8 +23,29 @@ import type { Request } from 'express';
 
 const stripTrailingSlash = (value: string): string => value.replace(/\/+$/, '');
 
+const isProduction = () =>
+  process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
+
+/**
+ * The site people visit, and the origins the API answers for.
+ *
+ * The defaults are the production addresses, so a deployment that has not
+ * configured anything still behaves correctly: the CORS allowlist covers the
+ * real site, Google sign-in sends people back to the real site, and the links
+ * in emails point at the real site. FRONTEND_URL and ALLOWED_ORIGINS override
+ * them — set them when the site is served from somewhere else, or when a
+ * preview deployment needs its own origin.
+ */
+export const PRODUCTION_FRONTEND_URL = 'https://www.domner.app';
+
+export const PRODUCTION_ORIGINS = [
+  'https://www.domner.app',
+  'https://domner.app',
+];
+
 export const FRONTEND_URL = stripTrailingSlash(
-  process.env.FRONTEND_URL || 'http://localhost:3000'
+  process.env.FRONTEND_URL ||
+    (isProduction() ? PRODUCTION_FRONTEND_URL : 'http://localhost:3000')
 );
 
 export const API_URL = stripTrailingSlash(process.env.API_URL || '');
@@ -55,8 +76,36 @@ export const frontendLink = (path: string): string => `${FRONTEND_URL}${path}`;
  */
 export const apiLink = (req: Request, path: string): string => `${apiBaseUrl(req)}${path}`;
 
-const isProduction = () =>
-  process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
+/**
+ * The origins the API answers for.
+ *
+ * The production origins are always allowed: the site's own domain is not a
+ * secret and not a wildcard, and a deployment that has not configured anything
+ * must still be able to talk to its own site. Without them the browser
+ * discards every response and the sign-in form reports a network error, even
+ * though the API is running perfectly.
+ */
+export const allowedOrigins = Array.from(new Set([
+  'http://localhost:3000',
+  ...PRODUCTION_ORIGINS,
+  FRONTEND_URL,
+  FRONTEND_URL.includes('://www.')
+    ? FRONTEND_URL.replace('://www.', '://')
+    : FRONTEND_URL.replace('://', '://www.'),
+  ...(process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean),
+].filter(Boolean)));
+
+/**
+ * Whether the API may be called from this browser origin.
+ *
+ * Preview deployments on *.vercel.app are allowed in production, because that
+ * is where the review and test deployments live.
+ */
+export const isAllowedOrigin = (origin: string): boolean =>
+  allowedOrigins.includes(origin) || (isProduction() && origin.endsWith('.vercel.app'));
 
 /**
  * Says out loud what the deployment is actually configured to do.

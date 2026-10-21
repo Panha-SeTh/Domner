@@ -151,11 +151,12 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
       headers: { "Content-Type": "application/json", ...init.headers },
     });
   } catch {
-    // Name the API host: a bare "Unable to reach the server" hides whether the
-    // API is down or the browser blocked the response over CORS.
+    // The browser reaches the API through this site's proxy, so this means the
+    // proxy could not reach the API. Say so, instead of hiding it behind
+    // "Unable to reach the server".
     throw new FindPathError(
       0,
-      `Cannot reach the API at ${API_BASE}. Check that it is running and that this site is in its CORS allowlist.`
+      "Cannot reach the API through this site. Check that the API is running and that the site's API URL is correct."
     );
   }
 

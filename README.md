@@ -109,18 +109,45 @@ The monorepo is deployed to **Vercel** as two synchronized projects connected to
 
 | Variable | Value / Description | Type in Vercel |
 | :--- | :--- | :--- |
-| `NEXT_PUBLIC_API_URL` | `https://<your-backend>.vercel.app` | Config |
+| `NEXT_PUBLIC_API_URL` | `https://<your-backend>.vercel.app` — the API's own address | Config |
 | `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | `ypsu...` (serves award photos directly from Cloudinary CDN) | Config |
 
 5. Click **Deploy**.
 
 ---
 
-### 3. Connect Frontend & Backend (Final Sync)
+### 3. How the browser reaches the API
+
+The browser never calls the API directly. It calls **this site** at `/api/…`,
+and the site forwards the request to the API (a rewrite in
+`frontend/next.config.ts`). One rule, two problems solved:
+
+- **CORS.** A cross-origin request needs the API to send
+  `Access-Control-Allow-Origin` for this site. If it does not — one wrong
+  environment variable and it does not — the browser throws the response away
+  and the sign-in form reports "we cannot reach the server", although the API
+  is running perfectly. Same-origin requests have no such rule.
+- **The session cookie.** A cookie written by the API belongs to the API's
+  host. When the API is on another site (a `*.vercel.app` address), the
+  browser treats that as a third-party cookie and is allowed to drop it — which
+  signs the person out again on the very next request. Through the proxy the
+  cookie is written on this site's own domain, where it is always sent back.
+
+Google sign-in is the one exception: it starts on the API's own address,
+because Google sends the browser back to the registered redirect URI and the
+state of that request lives in that host's session. The API then hands the
+signed-in user back to the site with a one-time token, and the site swaps it
+for a session — so the cookie still ends up on the site's own domain.
+
+### 4. Connect Frontend & Backend (Final Sync)
 1. Go back to your **Backend Project** on Vercel → **Settings** → **Environment Variables**.
 2. Update `FRONTEND_URL` with your exact frontend URL (e.g., `https://www.domner.app`), and
    `ALLOWED_ORIGINS` with every origin the site is served from (comma-separated).
 3. Go to **Deployments** → click the three dots (`...`) on the latest deployment → **Redeploy**.
+
+The production origins (`https://www.domner.app`, `https://domner.app`) are
+allowed by default, so a deployment with no configuration at all still works.
+`FRONTEND_URL` decides where Google sign-in and the links in emails lead.
 
 Check the allowlist from outside the browser — this is the difference between
 "sign-in works" and "sign-in says it cannot reach the server":

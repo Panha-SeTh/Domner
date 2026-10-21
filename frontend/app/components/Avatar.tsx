@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { API_BASE, User } from "@/app/lib/auth";
+import { User } from "@/app/lib/auth";
 
 interface AvatarProps {
   user: Pick<User, "id" | "name" | "avatar_url" | "avatar_updated_at">;
@@ -12,8 +12,9 @@ interface AvatarProps {
 export default function Avatar({ user, size, className = "" }: AvatarProps) {
   const [failed, setFailed] = useState(false);
 
+  // Through the site's own proxy (/api), like every other call to the API.
   const src = user.avatar_updated_at
-    ? `${API_BASE}/auth/avatar/${user.id}?v=${encodeURIComponent(user.avatar_updated_at)}`
+    ? `/api/auth/avatar/${user.id}?v=${encodeURIComponent(user.avatar_updated_at)}`
     : user.avatar_url || null;
 
   if (src && !failed) {

@@ -11,7 +11,13 @@ import cors from 'cors';
 import helmet from 'helmet';
 import passport from './config/passport';
 import pool from './config/db';
-import { FRONTEND_URL, checkDeploymentUrls } from './config/urls';
+import {
+  FRONTEND_URL,
+  PRODUCTION_ORIGINS,
+  allowedOrigins,
+  isAllowedOrigin,
+  checkDeploymentUrls,
+} from './config/urls';
 
 const { generalLimiter, inquiryLimiter } = require('../middleware/security');
 const authRoutes = require('./routes/auth');
@@ -63,26 +69,15 @@ app.use(
 //
 // ALLOWED_ORIGINS (comma-separated) exists so extra origins can be added without
 // a code change, e.g. when the custom domain differs from FRONTEND_URL.
-const extraOrigins = (process.env.ALLOWED_ORIGINS || '')
-  .split(',')
-  .map((value) => value.trim())
-  .filter(Boolean);
-
-const allowedOrigins = Array.from(new Set([
-  'http://localhost:3000',
-  FRONTEND_URL,
-  FRONTEND_URL.includes('://www.')
-    ? FRONTEND_URL.replace('://www.', '://')
-    : FRONTEND_URL.replace('://', '://www.'),
-  ...extraOrigins,
-].filter(Boolean)));
-
+//
+// The allowlist itself lives in config/urls.ts, so the routes can ask the same
+// question ("may I send this person back to this origin?") that CORS asks.
 const corsOptions = {
   origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
     // Allow requests with no origin (mobile apps, Postman, curl)
     if (!origin) return callback(null, true);
 
-    if (allowedOrigins.includes(origin) || (isProduction && origin.endsWith('.vercel.app'))) {
+    if (isAllowedOrigin(origin)) {
       return callback(null, true);
     }
 
