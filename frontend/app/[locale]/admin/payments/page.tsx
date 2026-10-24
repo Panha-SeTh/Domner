@@ -4,7 +4,6 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import { fetchManualPayments, approvePayment, rejectPayment, type ApiManualPayment } from "@/app/lib/api";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 export default function AdminPaymentsPage() {
   const [payments, setPayments] = useState<ApiManualPayment[]>([]);
@@ -48,7 +47,7 @@ export default function AdminPaymentsPage() {
   };
 
   const viewReceipt = (tranId: string) => {
-    setReceiptUrl(`${API_BASE}/payments/${tranId}/receipt`);
+    setReceiptUrl(`/api/payments/${tranId}/receipt`);
   };
 
   if (loading) {

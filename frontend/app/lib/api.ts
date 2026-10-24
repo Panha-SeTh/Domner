@@ -12,7 +12,7 @@
  * cookie is written on this site's own domain. Server-side code
  * (app/lib/api.server.ts) talks to the API directly.
  */
-const API_BASE = "";
+const API_BASE = "/api";
 
 export interface ApiInfoCheck {
   isRisky: boolean;
