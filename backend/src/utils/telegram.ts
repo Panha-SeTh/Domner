@@ -268,7 +268,11 @@ export const notifyVerificationAnswered = async (requestId: string, adminName: s
   return notifyTeam(text);
 };
 
-export const notifyNewUser = async (userId: number, premiumStart: Date | string, premiumEnd: Date | string): Promise<boolean> => {
+export const notifyNewUser = async (
+  userId: number, 
+  premiumStart?: Date | string | null, 
+  premiumEnd?: Date | string | null
+): Promise<boolean> => {
   const time = getCambodiaTimestamp();
   
   const formatDate = (d: Date | string) => new Date(d).toLocaleString('en-GB', { 
@@ -279,11 +283,21 @@ export const notifyNewUser = async (userId: number, premiumStart: Date | string,
     hour: '2-digit', 
     minute: '2-digit' 
   });
+
+  const isPremium = Boolean(
+    premiumEnd &&
+    !isNaN(new Date(premiumEnd).getTime()) &&
+    new Date(premiumEnd).getTime() > Date.now()
+  );
+
+  const planInfo = isPremium
+    ? `*Plan:* ${escape(`Premium (${formatDate(premiumStart || new Date())} to ${formatDate(premiumEnd!)})`)}`
+    : `*Plan:* Free`;
   
   const text = 
     `🎉 *New User Registered*\n\n` +
     `*User ID:* ${escape(String(userId))}\n` +
-    `*Premium:* ${escape(formatDate(premiumStart))} to ${escape(formatDate(premiumEnd))}\n\n` +
+    `${planInfo}\n\n` +
     `⏰ *Time:* ${escape(time)} \\(Cambodia\\)`;
   return notifyTeam(text);
 };
